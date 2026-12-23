@@ -4,7 +4,9 @@ import java.util.Random;
 
 class Sounds {
   public static void main(String[] args) throws Exception {
-    String[] names = {"click", "rattle", "bell", "whistle", "pop", "chime", "roll", "knock"};
+    String[] names = {
+      "click", "rattle", "bell", "whistle", "pop", "chime", "roll", "knock", "low", "mid", "high"
+    };
     Random rng = new Random(82);
     for (String name : names) {
       int rate = 24000, n = rate;
@@ -28,6 +30,13 @@ class Sounds {
             switch (name) {
               case "click" -> (noise + Math.sin(a * 580)) * Math.exp(-65 * t);
               case "rattle" -> (noise + Math.sin(a * 280)) * Math.exp(-65 * (t % .085) - 6 * t);
+              case "low", "mid", "high" -> {
+                double note = name.equals("low") ? 524 : name.equals("mid") ? 660 : 784;
+                yield (.78 * Math.sin(a * note)
+                        + .26 * Math.sin(a * note * 2.01) * Math.exp(-6 * t)
+                        + .08 * noise * Math.exp(-100 * t))
+                    * Math.exp(-6 * t);
+              }
               case "bell" -> (Math.sin(a * 940) + .45 * Math.sin(a * 2346)) * Math.exp(-5 * t);
               case "whistle" ->
                   (Math.sin(a * 394) + .6 * Math.sin(a * 525) + .15 * noise)

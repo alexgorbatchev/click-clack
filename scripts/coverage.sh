@@ -30,7 +30,8 @@ instrument() {
     find "$work/classes/$dir" -name "*.class" ! -name "R.class" ! -name 'R$*.class' -exec cp {} "$work/code/$dir/" \;
     java -jar .cache/cli.jar instrument "$work/code" --dest "$work/instrumented"
     javac --release 11 -classpath "$platform:$work/classes:.cache/agent.jar" -d "$work/tests" tests/*.java
-    inputs=("$work/instrumented/$dir"/*.class "$work/classes/$dir"/R*.class "$work/tests/$dir"/*.class .cache/agent.jar)
+    local resources=("$work/classes/$dir/R.class" "$work/classes/$dir"/'R$'*.class)
+    inputs=("$work/instrumented/$dir"/*.class "${resources[@]}" "$work/tests/$dir"/*.class .cache/agent.jar)
 }
 run_tests() {
     "${device[@]}" install "$apk"

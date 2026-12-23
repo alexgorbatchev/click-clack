@@ -4,6 +4,8 @@ import static java.lang.Math.*;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.*;
 import android.media.*;
 import android.os.*;
@@ -25,6 +27,15 @@ public class Game extends Activity {
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    orient(getResources().getConfiguration());
+    if (Build.VERSION.SDK_INT >= 28) {
+      WindowManager.LayoutParams params = getWindow().getAttributes();
+      params.layoutInDisplayCutoutMode =
+          Build.VERSION.SDK_INT >= 30
+              ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+              : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+      getWindow().setAttributes(params);
+    }
     prefs = getSharedPreferences("play", MODE_PRIVATE);
     audio = prefs.getBoolean("audio", true);
     vibration = prefs.getBoolean("vibration", true);
@@ -65,6 +76,7 @@ public class Game extends Activity {
   @Override
   protected void onDestroy() {
     if (dialog != null) dialog.dismiss();
+    view.art.pieces.stopLoading();
     pool.release();
     super.onDestroy();
   }
@@ -123,10 +135,12 @@ public class Game extends Activity {
     }
     times.check(100 + minutes);
     panel.addView(times);
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(panel);
     dialog =
         new AlertDialog.Builder(this)
             .setTitle("Grown-ups")
-            .setView(panel)
+            .setView(scroll)
             .setNegativeButton("Cancel", null)
             .setPositiveButton(
                 "Start play",
@@ -148,19 +162,53 @@ public class Game extends Activity {
             .show();
   }
 
+  // The activity may still be letterboxed when the hinge opens. Use the display to
+  // release the portrait lock, but use the actual view for layout and hit testing.
+  static boolean roomy(int width, int height, float density) {
+    int shorter = min(width, height);
+    return shorter >= 600 * density && 4 * shorter >= 3 * max(width, height);
+  }
+
+  void orient(Configuration config) {
+    boolean free;
+    if (Build.VERSION.SDK_INT >= 30) {
+      Rect display = getWindowManager().getMaximumWindowMetrics().getBounds();
+      free = roomy(display.width(), display.height(), getResources().getDisplayMetrics().density);
+    } else free = roomy(config.screenWidthDp, config.screenHeightDp, 1);
+    int orientation =
+        free
+            ? ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+    if (getRequestedOrientation() != orientation) setRequestedOrientation(orientation);
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration config) {
+    super.onConfigurationChanged(config);
+    orient(config);
+    view.arrange(view.getWidth(), view.getHeight());
+  }
+
   final class Board extends View {
-    final Mechanisms m = new Mechanisms(this::play);
-    final Painter art = new Painter(getResources(), m);
-    float scale, left, top, x0, y0, start;
+    final Door door = new Door(this::play);
+    final Railway rail = new Railway(this::play);
+    final Marbles marbles = new Marbles(this::play);
+    final Mechanisms[] toys = {door, rail, marbles};
+    final Painter art = new Painter(getResources(), door, rail, marbles);
+    final Pane[] panes = {new Pane(), new Pane()};
+    int focus;
+    boolean dual;
+    float scale, left, top, nav, panelWidth;
+    int upperInset, lowerInset, sideInset;
+    float outer;
     long last, hold;
-    int pointer = -1;
-    String control = "";
-    boolean moved;
 
     Board() {
       super(Game.this);
-      m.board = prefs.getInt("board", 0);
       setKeepScreenOn(true);
+      focus = prefs.getInt("focus", 0);
+      panes[focus].toy = prefs.getInt("board", 0);
+      panes[1 - focus].toy = prefs.getInt("other", (panes[focus].toy + 1) % 3);
     }
 
     final Runnable timeout =
@@ -184,200 +232,168 @@ public class Game extends Activity {
     }
 
     @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+      if (Build.VERSION.SDK_INT >= 28) {
+        DisplayCutout cutout = insets.getDisplayCutout();
+        int upper = cutout == null ? 0 : cutout.getSafeInsetTop();
+        int lower = cutout == null ? 0 : cutout.getSafeInsetBottom();
+        int side = cutout == null ? 0 : max(cutout.getSafeInsetLeft(), cutout.getSafeInsetRight());
+        if (upper != upperInset || lower != lowerInset || side != sideInset) {
+          upperInset = upper;
+          lowerInset = lower;
+          sideInset = side;
+          arrange(getWidth(), getHeight());
+        }
+      }
+      return super.onApplyWindowInsets(insets);
+    }
+
+    @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-      scale = min(w / 400f, h / 780f);
-      left = (w - scale * 400) / 2;
-      top = (h - scale * 780) / 2;
+      arrange(w, h);
+    }
+
+    void arrange(int w, int h) {
+      if (w <= 0 || h <= upperInset + lowerInset) return;
+      cancel();
+      dual = roomy(w, h, getResources().getDisplayMetrics().density);
+      panelWidth = dual ? w * .5f : w;
+      // The camera can sit in the wooden rim, clear of the controls. Keep
+      // the two hinge-side margins equal when the device is turned sideways.
+      outer = dual ? sideInset : 0;
+      float width = panelWidth - (dual ? sideInset : 2 * sideInset);
+      float height = h - lowerInset;
+      scale = min(width / 410, min(height / 780, (height - upperInset) / 756));
+      left = (panelWidth - outer - scale * 400) / 2;
+      float extra = height / scale - 780;
+      top = max(upperInset - 24 * scale, scale * (4 + extra * .38f));
+      nav = 726 + max(0, (height - top) / scale - 776) * .48f;
+    }
+
+    float origin(int side) {
+      return left + (dual ? (side == 0 ? outer : panelWidth) : 0);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
       long now = SystemClock.uptimeMillis();
-      boolean asleep = resting();
-      float dt = last == 0 ? 0 : min(.06f, (now - last) / 1000f);
-      last = now;
+      boolean asleep = resting(), playing = !asleep && hasWindowFocus();
       if (getKeepScreenOn() == asleep) setKeepScreenOn(!asleep);
-      if (!asleep && hasWindowFocus()) m.step(dt);
-      canvas.drawColor(0xff132d37);
-      canvas.translate(left, top);
-      canvas.scale(scale, scale);
+      float dt = last == 0 ? 0 : min(.08f, (now - last) * .001f);
       float progress = hold == 0 ? 0 : (now - hold) / 1800f;
-      art.draw(canvas, asleep, progress);
+      boolean animate = hold != 0;
+      art.background(canvas, getWidth(), getHeight(), dual, asleep);
+      int count = dual ? 2 : 1;
+      for (int i = 0; i < count; i++) {
+        Pane pane = panes[dual ? i : focus];
+        if (playing) {
+          Mechanisms m = toys[pane.toy];
+          m.step(dt);
+          animate |= m.moving();
+        }
+        canvas.save();
+        canvas.translate(i * panelWidth, 0);
+        canvas.clipRect(0, 0, panelWidth, getHeight());
+        canvas.translate(origin(i) - i * panelWidth, top);
+        canvas.scale(scale, scale);
+        art.draw(pane.toy, nav, i == count - 1, asleep, progress);
+        canvas.restore();
+      }
       if (progress >= 1) {
         cancel();
         settings();
         return;
       }
-      if (!hasWindowFocus()) return;
-      if (hold > 0
-          || (!asleep
-              && (m.shake + m.bounce + m.whistle + m.bell + m.dispenser > 0
-                  || (m.board == 0 && m.door != (m.opening ? 1 : 0))
-                  || (m.board == 1 && m.running)
-                  || (m.board == 2 && (abs(m.spin) > 0 || m.gateLift != (m.gate ? 1 : 0)))
-                  || (m.board == 2 && !m.balls.isEmpty() && (!m.waiting || m.gate || moving())))))
-        postInvalidateOnAnimation();
-    }
-
-    boolean moving() {
-      for (Mechanisms.Marble b : m.balls) if (b.speed > 0) return true;
-      return false;
+      last = animate ? now : 0;
+      if (animate && hasWindowFocus()) postInvalidateOnAnimation();
     }
 
     void cancel() {
-      m.dragging = false;
-      pointer = -1;
-      hold = 0;
-      control = "";
+      for (Pane pane : panes) pane.finish(true);
+      last = hold = 0;
       invalidate();
     }
 
+    void select(int side, int toy) {
+      Pane current = panes[side], other = panes[1 - side];
+      if (current.toy == toy && focus == side) return;
+      if (toy == other.toy) {
+        other.finish(true);
+        other.toy = current.toy;
+      }
+      current.toy = toy;
+      focus = side;
+      prefs.edit().putInt("focus", focus).putInt("board", toy).putInt("other", other.toy).apply();
+    }
+
     @Override
-    public boolean onTouchEvent(MotionEvent e) {
-      int action = e.getActionMasked(), index = e.getActionIndex();
+    public boolean onTouchEvent(MotionEvent event) {
+      int action = event.getActionMasked(), index = event.getActionIndex();
       if (action == MotionEvent.ACTION_CANCEL) {
         cancel();
         return true;
       }
-      if (action == MotionEvent.ACTION_DOWN) {
-        pointer = e.getPointerId(0);
-        x0 = (e.getX() - left) / scale;
-        y0 = (e.getY() - top) / scale;
-        moved = false;
-        control = press(x0, y0);
-      } else if (pointer >= 0 && action == MotionEvent.ACTION_MOVE) {
-        int i = e.findPointerIndex(pointer);
-        if (i >= 0) drag((e.getX(i) - left) / scale, (e.getY(i) - top) / scale);
-      } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP)
-          && e.getPointerId(index) == pointer) {
-        drag((e.getX(index) - left) / scale, (e.getY(index) - top) / scale);
-        if (!resting()) release();
-        cancel();
+      if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+        int side = dual ? (event.getX(index) < panelWidth ? 0 : 1) : focus;
+        Pane pane = panes[side];
+        if (pane.pointer == -1) pane.begin(side, event, index);
+      } else {
+        for (Pane pane : panes) {
+          if (pane.pointer < 0) continue;
+          int i = event.findPointerIndex(pane.pointer);
+          if (i == -1) continue;
+          if (action == MotionEvent.ACTION_MOVE) pane.move(event, i);
+          if ((action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP)
+              && i == index) {
+            pane.move(event, i);
+            pane.finish(resting());
+          }
+        }
       }
       invalidate();
       return true;
     }
 
-    String press(float x, float y) {
-      if (x < 0 || x > 400 || y < 0 || y > 780) return "";
-      if (y >= 685 && x >= 313) {
-        hold = SystemClock.uptimeMillis();
-        return "parent";
-      }
-      if (resting()) return "";
-      if (y >= 685) {
-        m.board = min(2, (int) (x / 104));
-        prefs.edit().putInt("board", m.board).apply();
-        play("click");
-        return "";
-      }
-      if (m.board == 0) {
-        if (m.door > 0 || m.opening) {
-          start = m.door;
-          return "handle";
-        }
-        if (y < 305) {
-          m.bounce = .42f;
-          play("knock");
-        } else if (y < 445) {
-          start = m.bolt;
-          return "bolt";
-        } else if (x < 165) {
-          start = m.key;
-          return "key";
-        } else if (m.locked()) m.handle();
-        else {
-          start = 0;
-          return "handle";
-        }
-      } else if (m.board == 1) {
-        if (y < 412) {
-          if (x < 135 && y < 240) {
-            m.running = !m.running;
+    final class Pane {
+      int toy, pointer = -1;
+      float origin;
+      boolean grabbed, parent;
+
+      void begin(int side, MotionEvent event, int index) {
+        origin = origin(side);
+        float x = (event.getX(index) - origin) / scale, y = (event.getY(index) - top) / scale;
+        if (x < 0 || x > 400 || y < 0 || y > nav + 48) return;
+        boolean withGear = !dual || side == 1;
+        pointer = event.getPointerId(index);
+        if (y >= nav - 47 && withGear && x >= 314) {
+          hold = SystemClock.uptimeMillis();
+          parent = true;
+        } else if (!resting()) {
+          if (y >= nav - 47) {
+            int choice = max(0, min(2, round((x - Painter.firstTab(withGear)) / Painter.TAB_STEP)));
+            select(side, choice);
             play("click");
-          } else {
-            m.whistle = .65f;
-            play("whistle");
+          } else if (y <= 676) {
+            select(side, toy);
+            grabbed = true;
+            if (toy == 0 && y >= 300) art.pieces.prepareHinge();
+            toys[toy].down(x, y);
           }
-        } else if (x < 175) {
-          start = m.lever;
-          return "lever";
-        } else {
-          m.bell = .45f;
-          play("bell");
-        }
-      } else {
-        if (y > 540 && x < 250) {
-          m.nextColor = max(0, min(3, Math.round((x - 79) / 40)));
-          play("click");
-        } else if (y < 127 || y > 565) m.launch();
-        else if (y < 275 && x > 155) {
-          m.gate = !m.gate;
-          play("click");
-        } else {
-          m.spin = 370;
-          play("roll");
-          return "wheel";
         }
       }
-      return "";
-    }
 
-    void drag(float x, float y) {
-      float dx = x - x0, dy = y - y0;
-      if (hypot(dx, dy) > 12) moved = true;
-      if (moved) hold = 0;
-      if (!moved || resting()) return;
-      switch (control) {
-        case "handle":
-          m.dragging = true;
-          m.door = Mechanisms.clamp(start - dx / 235);
-          break;
-        case "bolt":
-          m.bolt = Mechanisms.clamp(start + dx / 135);
-          break;
-        case "key":
-          m.key = Mechanisms.clamp(start + (dy - dx) / 90);
-          break;
-        case "lever":
-          m.lever = Mechanisms.clamp(start + dy / 135);
-          break;
-        case "wheel":
-          m.wheel += dx * 1.7f;
-          if (abs(dx) > 1) m.spin = copySign(290f, dx);
-          x0 = x;
-          break;
+      void move(MotionEvent event, int index) {
+        float x = (event.getX(index) - origin) / scale, y = (event.getY(index) - top) / scale;
+        if (parent && hypot(x - 355, y - nav) > 48) hold = 0;
+        if (grabbed && !resting()) toys[toy].move(x, y);
       }
-    }
 
-    float snap(float v) {
-      return !moved ? (v >= .5f ? 0 : 1) : v < .22f ? 0 : v > .78f ? 1 : v;
-    }
-
-    void release() {
-      switch (control) {
-        case "handle":
-          if (moved) {
-            m.opening = m.door > .5f;
-            if (!m.opening && m.door == 0) m.closed();
-            play(m.opening ? "chime" : "knock");
-            return;
-          }
-          m.handle();
-          return;
-        case "bolt":
-          m.bolt = snap(m.bolt);
-          break;
-        case "key":
-          m.key = snap(m.key);
-          break;
-        case "lever":
-          m.lever = snap(m.lever);
-          break;
-        default:
-          return;
+      void finish(boolean cancel) {
+        if (grabbed) toys[toy].up(cancel);
+        if (parent) hold = 0;
+        grabbed = parent = false;
+        pointer = -1;
       }
-      play("click");
     }
   }
 }

@@ -1,439 +1,358 @@
 package com.alexgorbatchev.clickclack;
 
+import static com.alexgorbatchev.clickclack.R.drawable.*;
 import static java.lang.Math.*;
 
 import android.content.res.Resources;
 import android.graphics.*;
-import java.util.Random;
 
 final class Painter {
-  static final int CREAM = 0xffffe6ab,
-      GOLD = 0xffffb326,
-      RED = 0xffef3926,
-      BLUE = 0xff278ed7,
-      DARK = 0xff142937,
-      TEAL = 0xff079790,
-      GREEN = 0xff76c851,
-      SHADOW = 0x660e0b0a;
-  static final int[] COLORS = {RED, BLUE, GREEN, GOLD};
-  final Mechanisms m;
-  final Bitmap friends, night, grain;
+  static final int TAB_STEP = 102;
+  static final int[] BALLS = {redball, blueball, greenball, yellowball};
+  static final int[] BELLS = {redbell, bluebell, greenbell};
+  // The camera sees through the porthole. Later views omit the transparent
+  // columns behind the opening door. All are 1.5 pixels per board unit.
+  static final int[] HINGE = {
+    swing01, swing02, swing03, swing04, swing05, swing06, swing07, swing08, swing09, swing10,
+    swing11, swing12, swing13, swing14, swing15, swing16, swing17, swing18, swing19, swing20,
+    swing21, swing22, swing23, swing24, swing25, swing26, swing27, swing28, swing29, swing30,
+    swing31, swing32, swing33, swing34, swing35, swing36, swing37, swing38, swing39, swing40
+  };
+  final Door door;
+  final Railway rail;
+  final Marbles run;
+  final Pieces pieces;
   final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+  final Rect src = new Rect();
+  final RectF dst = new RectF();
+  final Path mask = new Path();
+  final Shader goldGlow = halo(0xffffbe48),
+      redGlow = halo(0xffff3730),
+      greenGlow = halo(0xff80ff70);
+  final Shader doorShadow =
+      new LinearGradient(0, 0, 1, 0, 0x6c210b03, 0x00210b03, Shader.TileMode.CLAMP);
   Canvas c;
 
-  Painter(Resources resources, Mechanisms state) {
-    m = state;
-    friends = BitmapFactory.decodeResource(resources, R.drawable.friends);
-    night = BitmapFactory.decodeResource(resources, R.drawable.night);
-    grain = Bitmap.createBitmap(800, 1360, Bitmap.Config.ARGB_8888);
-    Canvas texture = new Canvas(grain);
-    Random random = new Random(4);
-    for (int i = 0; i < 7500; i++) {
-      float x = random.nextFloat() * 800, y = random.nextFloat() * 1600 - 300;
-      p.setColor(random.nextBoolean() ? 0x0bffffff : 0x09000000);
-      p.setStrokeWidth(random.nextFloat() * 2);
-      texture.drawLine(x, y, x + random.nextFloat() * 2, y + random.nextFloat() * 350, p);
-    }
+  Painter(Resources resources, Door door, Railway rail, Marbles run) {
+    this.door = door;
+    this.rail = rail;
+    this.run = run;
+    pieces = new Pieces(resources);
   }
 
-  int tint(int color, float amount) {
-    int goal = amount < 0 ? 0 : 255;
-    float f = abs(amount);
-    return Color.rgb(
-        (int) (Color.red(color) * (1 - f) + goal * f),
-        (int) (Color.green(color) * (1 - f) + goal * f),
-        (int) (Color.blue(color) * (1 - f) + goal * f));
+  static Shader halo(int color) {
+    return new RadialGradient(0, 0, 1, color, color & 0xffffff, Shader.TileMode.CLAMP);
   }
 
-  void ink(int color) {
-    p.setShader(null);
-    p.setColor(color);
+  void glow(Shader light, float x, float y, float radius, float opacity) {
+    c.save();
+    c.translate(x, y);
+    c.scale(radius, radius);
     p.setStyle(Paint.Style.FILL);
-  }
-
-  void box(float x, float y, float w, float h, float r, int color) {
-    ink(color);
-    c.drawRoundRect(x, y, x + w, y + h, r, r, p);
-  }
-
-  void dot(float x, float y, float r, int color) {
-    ink(color);
-    c.drawCircle(x, y, r, p);
-  }
-
-  void line(float x, float y, float u, float v, float width, int color) {
-    ink(color);
-    p.setStrokeWidth(width);
-    p.setStrokeCap(Paint.Cap.ROUND);
-    c.drawLine(x, y, u, v, p);
-  }
-
-  void block(float x, float y, float w, float h, float r, int color) {
-    float d = min(7, h * .12f);
-    box(x + 1, y + d + 3, w, h, r, SHADOW);
-    box(x, y + d, w, h, r, tint(color, -.46f));
-    box(x, y, w, h, r, tint(color, .52f));
-    p.setShader(
-        new LinearGradient(
-            x,
-            y,
-            x + 3,
-            y + h,
-            new int[] {tint(color, .22f), color, tint(color, -.18f)},
-            null,
-            Shader.TileMode.CLAMP));
-    c.drawRoundRect(x + 1, y + 2, x + w - 1, y + h, r, r, p);
+    p.setShader(light);
+    p.setAlpha(round(255 * opacity));
+    c.drawCircle(0, 0, 1, p);
     p.setShader(null);
+    p.setColor(Color.WHITE);
+    c.restore();
   }
 
-  void ball(float x, float y, float r, int color) {
-    dot(x + 1, y + 4, r + 1, SHADOW);
-    ink(color);
-    p.setShader(
-        new RadialGradient(
-            x - r * .35f,
-            y - r * .45f,
-            r * 1.55f,
-            new int[] {tint(color, .48f), color, tint(color, -.53f)},
-            new float[] {0, .47f, 1},
-            Shader.TileMode.CLAMP));
-    c.drawCircle(x, y, r, p);
-    dot(x - r * .36f, y - r * .47f, r * .14f, 0x95ffffff);
-  }
-
-  void brass(float x, float y, float w, float h, float r) {
-    box(x + 1, y + 4, w, h, r, SHADOW);
-    box(x, y, w, h, r, 0xff82460f);
-    p.setShader(
-        new LinearGradient(
-            x,
-            y,
-            x,
-            y + h,
-            new int[] {0xffb96b20, 0xffffedb0, 0xffe9a535, 0xffa35a17, 0xffffce65},
-            new float[] {0, .2f, .5f, .85f, 1},
-            Shader.TileMode.CLAMP));
-    c.drawRoundRect(x + 1, y + 1, x + w - 1, y + h - 1, r, r, p);
-    p.setShader(null);
-  }
-
-  void screw(float x, float y) {
-    ball(x, y, 7, GOLD);
-    line(x - 3, y + 2, x + 3, y - 2, 2, 0xff97541d);
-  }
-
-  void wood() {
-    ink(Color.WHITE);
-    c.drawBitmap(grain, null, new RectF(0, 0, 400, 680), p);
-  }
-
-  void portrait(int index, float x, float y, float r) {
-    int size = friends.getWidth() / 2, u = index % 2 * size, v = index / 2 * size;
-    c.save();
-    Path mask = new Path();
-    mask.addCircle(x, y, r, Path.Direction.CW);
+  void clip(float x, float y, float w, float h, float r) {
+    mask.rewind();
+    mask.addRoundRect(x, y, x + w, y + h, r, r, Path.Direction.CW);
     c.clipPath(mask);
-    ink(Color.WHITE);
-    c.drawBitmap(
-        friends, new Rect(u, v, u + size, v + size), new RectF(x - r, y - r, x + r, y + r), p);
+  }
+
+  void portrait(int index, float x, float y, float w, float h, float radius, float lift) {
+    Bitmap photo = pieces.image(friends);
+    int size = photo.getWidth() / 2, left = index % 2 * size, top = index / 2 * size;
+    src.set(left, top, left + size, top + size);
+    c.save();
+    clip(x - w / 2, y - h / 2, w, h, radius);
+    float half = max(w, h) / 2;
+    dst.set(x - half, y - half - lift, x + half, y + half - lift);
+    c.drawBitmap(photo, src, dst, p);
     c.restore();
   }
 
-  void draw(Canvas canvas, boolean asleep, float progress) {
-    c = canvas;
+  void background(Canvas canvas, int w, int h, boolean dual, boolean asleep) {
+    c = pieces.canvas = canvas;
     if (asleep) {
-      ink(Color.WHITE);
-      c.drawBitmap(night, null, new RectF(-160, 0, 600, 760), p);
-      dot(200, 319, 94, DARK);
-      dot(200, 319, 77, CREAM);
-      dot(228, 292, 69, DARK);
-    } else {
-      if (m.board == 0) door();
-      else if (m.board == 1) railway();
-      else marbles();
+      float side = max(w * 1.28f, h * 1.32f);
+      pieces.draw(night, (w - side) / 2, h - side, side, side);
+      float r = min(w, h) * .18f;
+      glow(goldGlow, w * .5f, h * .37f, 1.45f * r, .26f);
+      pieces.raised(moon, w * .5f - r, h * .37f - r, 2 * r, 2 * r, .07f * r);
+      return;
+    }
+    float width = dual ? w * .5f : w;
+    pieces.draw(walnut, 0, 0, width, h);
+    if (dual) pieces.draw(walnut, width, 0, width, h);
+  }
+
+  static int firstTab(boolean withGear) {
+    return withGear ? 56 : 98;
+  }
+
+  void draw(int board, float nav, boolean withGear, boolean asleep, float progress) {
+    if (!asleep) {
+      if (board == 0) drawDoor();
+      if (board == 1) drawRail();
+      if (board == 2) drawRun();
       for (int i = 0; i < 3; i++) {
-        float x = 53 + i * 103;
-        boolean active = i == m.board;
-        block(x - 45, 688, 90, 69, 19, active ? GOLD : 0xff375567);
-        if (i == 0) portrait(0, x, 723, 27);
-        if (i == 1) {
+        float x = firstTab(withGear) + i * TAB_STEP;
+        pieces.raised(i == board ? active : idle, x - 47, nav - 44, 94, 88, 4);
+        if (i == 0) {
           c.save();
-          c.translate(x - 33, 696);
-          c.scale(.315f, .315f);
-          engine();
+          clip(x - 30, nav - 35, 60, 60, 30);
+          pieces.draw(fox, x - 31, nav - 36, 62, 62);
           c.restore();
+        } else if (i == 1) {
+          c.save();
+          c.translate(x - 36, nav - 31);
+          c.scale(.295f, .295f);
+          loco(0, 0);
+          c.restore();
+        } else {
+          marble(0, x - 15, nav + 5, 15);
+          marble(1, x + 15, nav + 5, 15);
+          marble(2, x, nav - 18, 15);
         }
-        if (i == 2) {
-          ball(x - 14, 734, 13, RED);
-          ball(x + 14, 734, 13, BLUE);
-          ball(x, 710, 13, GREEN);
-        }
+      }
+      if (!withGear) {
+        pieces.draw(stud, 12, nav - 12, 24, 24);
+        pieces.draw(stud, 364, nav - 12, 24, 24);
       }
     }
-    float x = 355, y = 723;
-    dot(x, y, 29, DARK);
-    for (int i = 0; i < 8; i++) {
+    if (withGear) {
       c.save();
-      c.rotate(i * 45, x, y);
-      box(x - 4, y - 20, 8, 12, 2, 0xffaac1c5);
+      c.rotate(progress * 60, 355, nav);
+      pieces.raised(cog, 323, nav - 32, 64, 64, 4);
       c.restore();
-    }
-    dot(x, y, 16, 0xffaac1c5);
-    dot(x, y, 8, DARK);
-    if (progress > 0) {
-      ink(GOLD);
-      p.setStyle(Paint.Style.STROKE);
-      p.setStrokeWidth(5);
-      c.drawArc(x - 30, y - 30, x + 30, y + 30, -90, 360 * progress, false, p);
+      if (progress > 0) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(0xffffd56a);
+        p.setStrokeWidth(5);
+        c.drawArc(322, nav - 33, 388, nav + 33, -90, 360 * progress, false, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.WHITE);
+      }
     }
   }
 
-  void door() {
-    block(1, 2, 398, 666, 32, 0xff015652);
-    block(21, 20, 358, 627, 26, 0xff713f25);
-    if (m.door > 0) {
-      portrait(m.friend, 200, 298, 171);
-      block(85, 496, 230, 88, 26, TEAL);
-      brass(114, 522, 173, 39, 18);
-      for (int x : new int[] {176, 205}) {
-        line(x, 531, x + 11, 541, 6, 0xff774519);
-        line(x, 551, x + 11, 541, 6, 0xff774519);
+  void drawDoor() {
+    float t = Mechanisms.clamp(door.swing.value);
+    pieces.draw(doorframe, 0, 0, 400, 676);
+    float reveal = Mechanisms.clamp((t - .18f) * 1.45f);
+    reveal = reveal * reveal * (3 - 2 * reveal);
+    float hop = (float) sin(door.peek * 19) * door.peek * 14;
+    if (reveal > 0) {
+      for (int i = -1; i <= 1; i++) {
+        float size = (i == 0 ? 49 : 34) * reveal;
+        float y = 74 + abs(i) * 6;
+        pieces.raised(star, 200 + i * 59 - size / 2, y - size / 2, size, size, 4);
       }
     }
+    portrait(
+        door.friend,
+        200,
+        166 + 113 * reveal,
+        216 + 78 * reveal,
+        216 + 94 * reveal,
+        108 - 89 * reveal,
+        hop);
+    int frame = round(t * HINGE.length);
+    if (frame == 0) {
+      pieces.raised(leaf, 21, 21, 358, 638, 5);
+      float jiggle = (float) sin(door.shake * 61) * door.shake * 9;
+      float x = 89 + 106 * door.bolt.value + jiggle;
+      pieces.raised(bolt, x - 66, 305, 283, 156, 9);
+      pieces.raised(sleeve, 222, 311, 102, 126, 4);
+      boolean shut = door.key.target > .04f;
+      pieces.raised(shut ? locked : unlocked, 96, 440, 40, 40, 3);
+      c.save();
+      c.rotate(90 * door.key.value + (shut ? jiggle : 0), 116, 545);
+      pieces.raised(key, 44, 496, 150, 106, 5);
+      c.restore();
+      float lift = door.pull.value;
+      pieces.raised(pull, 168 + jiggle, 478 - 5 * lift, 212, 138, 11 + lift * 6);
+    } else {
+      int id = HINGE[frame - 1];
+      Bitmap view = pieces.image(id);
+      // As the door turns toward us its shadow spreads across the recess.
+      float angle = t * (float) toRadians(92);
+      float edge = 27 + 344 * (float) cos(angle) + 60 * (float) sin(angle);
+      c.save();
+      clip(23, 22, 354, 630, 23);
+      c.translate(edge, 0);
+      c.scale(16 + 112 * (float) sin(angle), 1);
+      p.setShader(doorShadow);
+      c.drawRect(-32, 0, 1, 676, p);
+      p.setShader(null);
+      c.restore();
+      pieces.draw(id, 0, -27, 730f * view.getWidth() / view.getHeight(), 730);
+    }
+    pieces.raised(hinge, -5, 35, 62, 132, 4);
+    pieces.raised(hinge, -5, 515, 62, 132, 4);
+    pieces.raised(keeper, 330, 288, 86, 176, 5);
+  }
+
+  void loco(float rotation, float bob) {
+    pieces.draw(engine, -4, bob, 264, 184);
+    for (int x = 66; x <= 198; x += 66) {
+      c.save();
+      c.rotate(rotation, x, 151);
+      pieces.draw(wheel, x - 32, 119, 64, 64);
+      c.restore();
+    }
+    float a = (float) toRadians(rotation);
+    pieces.raised(rod, 56 - 11 * (float) sin(a), 141 + 11 * (float) cos(a), 152, 20, 2);
+  }
+
+  void train(float x) {
+    float speed = rail.speed / 126;
+    float rotation = -rail.travel * 180 / ((float) PI * 30);
+    float bob = (float) sin(rail.travel / 15) * 1.35f * speed;
+    bob -= rail.whistle * 3 * (float) sin((.86f - rail.whistle) * 27);
     c.save();
-    if (m.door < .97f) {
-      float angle = m.door * (float) PI / 2;
-      float far = 20 + 349 * (float) cos(angle), lift = 41 * (float) sin(angle);
-      Matrix hinge = new Matrix();
-      hinge.setPolyToPoly(
-          new float[] {20, 16, 369, 16, 369, 653, 20, 653},
-          0,
-          new float[] {20, 16, far, 16 - lift, far, 653 + lift, 20, 653},
-          0,
-          4);
-      c.concat(hinge);
-      block(19, 16, 350, 637, 25, TEAL);
-      wood();
-      brass(66, 34, 256, 256, 128);
-      dot(194, 162, 112, 0xff6a3616);
-      dot(194, 162, 106, DARK);
-      if (m.door < .28f) {
-        portrait(m.friend, 194, 162, 106 + 4 * (float) sin(m.bounce * 15));
-        dot(194, 162, 107, Color.argb((int) (m.door * 900), 20, 41, 55));
+    c.translate(x, 137);
+    if (x < 400 && x > -280) {
+      for (int i = 5; i >= 0; i--) {
+        float t = (rail.steam + i) / 6;
+        float size = 23 + 46 * t + rail.whistle * 17;
+        float dx = 60 + t * (56 + 50 * speed) + 4 * (float) sin(t * 17);
+        float dy = 17 - t * (118 + rail.whistle * 24);
+        pieces.draw(
+            puff, dx - size * .5f, dy - size * .5f, size, size * .87f, round(250 * (1 - t * t)));
       }
-      for (int i = 0; i < 4; i++)
-        screw(194 + (float) cos(i * PI / 2) * 119, 162 + (float) sin(i * PI / 2) * 119);
-      float jiggle = sinShake();
-      block(49, 319, 287, 111, 16, 0xffd4902a);
-      for (int x : new int[] {66, 318}) for (int y : new int[] {335, 414}) screw(x, y);
-      float boltX = 29 + 135 * m.bolt + jiggle;
-      box(59, 354, 244, 43, 19, 0xff643313);
-      brass(boltX - 16, 355, 221, 41, 14);
-      brass(229, 338, 45, 76, 11);
-      ball(boltX + 24, 374, 40, RED);
-      float turn = m.key * 90 + (m.bolt <= .04f ? jiggle : 0);
-      ball(102, 543, 63, GOLD);
-      dot(102, 543, 48, 0xff623313);
-      dot(102, 543, 40, 0xffd88922);
-      c.save();
-      c.rotate(turn, 102, 543);
-      block(54, 530, 88, 23, 8, BLUE);
-      ball(130, 542, 27, BLUE);
-      dot(130, 542, 12, 0xff54371b);
-      box(56, 516, 10, 21, 3, BLUE);
-      box(73, 521, 9, 16, 3, BLUE);
-      c.restore();
-      boolean locked = m.key > .04f;
-      float lx = 102 + (locked ? jiggle : 0);
-      dot(lx, 465, 18, DARK);
-      int status = locked ? CREAM : 0xff9bee63;
-      box(lx - 7, 454, 14, 14, 7, status);
-      box(lx - 4, 457, 8, 10, 4, DARK);
-      if (!locked) box(lx + 2, 461, 6, 6, 1, DARK);
-      box(lx - 9, locked ? 463 : 466, 18, 10, 3, status);
-      c.translate(jiggle, 0);
-      for (int x : new int[] {209, 313}) {
-        ball(x, 512, 26, GOLD);
-        line(x, 512, x, 561, 36, 0xffa95c10);
-      }
-      line(209, 560, 313, 560, 41, 0xffa95c10);
-      line(209, 512, 209, 554, 34, GOLD);
-      line(313, 512, 313, 554, 34, GOLD);
-      line(209, 554, 313, 554, 34, GOLD);
-      line(211, 545, 311, 545, 5, 0xffffdb69);
-    } else block(14, 15, 22, 634, 6, TEAL);
-    c.restore();
-    for (int y : new int[] {85, 472}) {
-      brass(2, y + 10, 43, 79, 8);
-      brass(6, y, 21, 101, 8);
-      screw(35, y + 30);
-      screw(35, y + 68);
+      loco(rotation, bob);
+      glow(goldGlow, 32, 84 + bob, 41, .46f + rail.whistle * .45f);
     }
-    brass(354, 332, 43, 84, 10);
-    screw(376, 344);
-    screw(376, 404);
-    brass(355, 355, 42, 41, 5);
-  }
-
-  float sinShake() {
-    return (float) sin(m.shake * 65) * m.shake * 12;
-  }
-
-  void engine() {
-    block(127, 17, 73, 103, 10, RED);
-    block(117, 7, 94, 18, 8, 0xffb1211d);
-    block(140, 32, 45, 49, 8, DARK);
-    box(145, 37, 35, 39, 5, CREAM);
-    block(36, 30, 26, 51, 6, DARK);
-    brass(29, 23, 40, 16, 6);
-    ball(95, 62, 21, GOLD);
-    block(15, 59, 121, 61, 24, RED);
-    for (int x : new int[] {43, 112}) brass(x, 59, 9, 60, 4);
-    block(5, 113, 204, 15, 6, DARK);
-    ball(18, 81, 17, GOLD);
-    dot(18, 80, 12, 0xfffff7c1);
-    for (int x : new int[] {42, 102, 162}) {
-      dot(x, 134, 30, DARK);
-      ball(x, 134, 24, RED);
-      c.save();
-      c.rotate(-m.travel * 1.91f, x, 134);
-      for (int i = 0; i < 3; i++) {
-        c.rotate(60, x, 134);
-        line(x - 19, 134, x + 19, 134, 4, 0xff93201a);
-      }
-      c.restore();
-    }
-    float dx = (float) cos(m.travel / 30) * 11, dy = -(float) sin(m.travel / 30) * 11;
-    brass(34 + dx, 127 + dy, 136, 14, 7);
-  }
-
-  void railway() {
-    c.save();
-    Path clip = new Path();
-    clip.addRoundRect(0, 0, 400, 455, 24, 24, Path.Direction.CW);
-    c.clipPath(clip);
-    ink(Color.WHITE);
-    c.drawBitmap(night, null, new RectF(0, 0, 400, 430), p);
-    for (int i = -10; i < 415; i += 33) block(i, 327, 23, 31, 3, 0xffad713b);
-    brass(-5, 329, 410, 13, 3);
     for (int j = 0; j < 2; j++) {
-      float offset = 152 - m.travel + 860 * j;
-      c.save();
-      c.translate(offset, 165);
-      engine();
-      for (int i = 0; i < 2; i++) {
-        int x = 220 + i * 205;
-        block(x, 49, 194, 77, 9, i == 0 ? BLUE : GREEN);
-        block(x - 5, 42, 204, 15, 6, GOLD);
-        for (int k = 0; k < 4; k++) box(x + 11 + k * 46, 66, 33, 35, 6, CREAM);
-        for (int k : new int[] {34, 157}) {
-          dot(x + k, 141, 23, DARK);
-          ball(x + k, 141, 14, GOLD);
-        }
+      int start = 257 + 201 * j;
+      if (x + start > 420 || x + start < -203) continue;
+      float y = 27 + (float) sin(rail.travel / 19 + j) * speed * 1.5f;
+      pieces.draw(j == 0 ? coachblue : coachgreen, start - 20, y + 25, 220, 116);
+      portrait(1 + j, start + 90, y + 84, 42, 46, 9, 0);
+      for (int k = 0; k < 2; k++) {
+        int cx = start + 31 + k * 118;
+        c.save();
+        c.rotate(rotation * 64 / 46, cx, 159);
+        pieces.draw(wheel, cx - 23, 136, 46, 46);
+        c.restore();
       }
-      for (int i = 0; i < 5; i++) {
-        float t = (i + (m.travel % 28) / 28) / 5;
-        dot(
-            49 + t * 82,
-            15 - t * 117 - m.whistle * 16,
-            8 + t * 20,
-            (int) (210 * (1 - t)) << 24 | 0xfff0d5);
-      }
-      c.restore();
     }
-    block(43, 55, 28, 350, 7, 0xffca8438);
-    for (int angle : new int[] {35, -35}) {
-      c.save();
-      c.rotate(angle, 57, 77);
-      block(0, 68, 114, 17, 5, CREAM);
-      box(4, 70, 22, 13, 2, RED);
-      box(88, 70, 22, 13, 2, RED);
-      c.restore();
-    }
-    block(4, 123, 111, 69, 31, DARK);
-    ball(33, 157, 23, m.running ? 0xff6c2625 : RED);
-    ball(86, 157, 23, m.running ? 0xff6aea63 : 0xff245943);
-    c.save();
-    c.rotate(-60 * (1 - m.lever), 57, 385);
-    block(44, 372, 334, 25, 9, CREAM);
-    for (int i = 82; i < 348; i += 58) box(i, 373, 28, 23, 1, RED);
-    c.restore();
-    ball(57, 385, 27, GOLD);
-    c.restore();
-    block(2, 421, 396, 246, 26, 0xff284965);
-    c.save();
-    c.clipRect(6, 428, 394, 660);
-    wood();
-    c.restore();
-    block(31, 444, 118, 195, 28, DARK);
-    box(71, 456, 38, 175, 19, 0xff061323);
-    float y = 478 + m.lever * 135;
-    line(90, 550, 90, y, 24, 0xffbd7020);
-    line(85, 550, 85, y, 6, CREAM);
-    ball(90, y, 46, GOLD);
-    ball(275, 544, 101, DARK);
-    brass(186, 455, 178, 178, 89);
-    float by = m.bell > .25f ? 550 : 538;
-    ball(275, by, 79, RED);
-    c.save();
-    c.rotate((float) sin(m.bell * 42) * m.bell * 28, 275, by);
-    dot(275, by + 29, 11, CREAM);
-    dot(275, by - 34, 8, CREAM);
-    box(248, by - 32, 54, 57, 26, CREAM);
-    box(248, by - 5, 54, 24, 6, CREAM);
-    line(242, by + 18, 308, by + 18, 11, CREAM);
     c.restore();
   }
 
-  void marbles() {
-    block(2, 3, 396, 665, 29, 0xffefa545);
-    block(17, 18, 366, 632, 22, 0xffffd48b);
-    wood();
-    for (int i : new int[] {0, 2, 4}) {
-      float x = Mechanisms.X[i],
-          y = Mechanisms.Y[i] + 21,
-          u = Mechanisms.X[i + 1],
-          v = Mechanisms.Y[i + 1] + 21;
-      line(x, y + 6, u, v + 6, 22, SHADOW);
-      line(x, y, u, v, 21, 0xff874622);
-      line(x, y - 4, u, v - 4, 16, TEAL);
-      line(x, y - 9, u, v - 9, 3, 0xff98f8da);
-      screw(x, y);
-      screw(u, v);
+  void drawRail() {
+    c.save();
+    clip(2, 1, 396, 510, 31);
+    pieces.draw(night, 0, 0, 400, 426);
+    pieces.raised(track, 0, 310, 400, 45, 5);
+    float origin = 138 - rail.travel;
+    train(origin);
+    if (origin + Railway.PERIOD < 405) train(origin + Railway.PERIOD);
+    pieces.draw(trim, 0, 0, 400, 676);
+    pieces.raised(signal, 0, 20, 127, 413, 6);
+    pieces.draw(rail.running ? redoff : stop, 12, 136, 44, 44);
+    pieces.draw(rail.running ? go : greenoff, 68, 136, 44, 44);
+    glow(rail.running ? greenGlow : redGlow, rail.running ? 90 : 34, 158, 43, .46f);
+    c.save();
+    c.rotate(-64 * (1 - rail.arm.value), 62, 370);
+    pieces.raised(arm, 52, 351, 332, 38, 9);
+    c.restore();
+    pieces.raised(pivot, 34, 342, 56, 56, 5);
+    c.restore();
+    pieces.raised(console, 0, 412, 400, 264, 5);
+    float cy = 480 + rail.lever.value * 124;
+    float rodLength = abs(cy - 542) + 38;
+    pieces.draw(lever, 78, (cy + 542 - rodLength) / 2, 34, rodLength);
+    pieces.raised(knob, 51, cy - 44, 88, 88, 10);
+    float down = rail.button.value;
+    float y = 536 + down * 7;
+    float size = 1 - .049f * down;
+    c.save();
+    c.translate(269, y);
+    c.scale(size, size);
+    pieces.raised(bellcap, -80, -80, 160, 168, 8 - down * 5);
+    c.rotate(rail.ring * 24 * (float) sin(rail.ring * 34));
+    pieces.raised(bellmark, -38, -43, 76, 85, 4);
+    c.restore();
+    if (rail.ring > 0) {
+      float t = rail.ring / .86f;
+      for (int i = 0; i < 2; i++) {
+        float r = 8 + 14 * t;
+        float x = 269 + (i == 0 ? -1 : 1) * (81 + (1 - t) * 22);
+        float sy = 495 - 38 * (1 - t);
+        pieces.draw(star, x - r / 2, sy - r / 2, r, r, (int) (255 * t));
+      }
     }
-    block(31, 39, 78, 79, 15, DARK);
-    for (int i = 0; i < 3; i++) ball(69, 50 + 29 * i, 17, COLORS[(m.nextColor + 2 - i) % 4]);
-    block(130, 39, 218, 81, 32, 0xffad621d);
+  }
+
+  void marble(int color, float x, float y, float radius) {
+    float r = radius * 19 / 18;
+    pieces.raised(BALLS[color], x - r, y - r, 2 * r, 2 * r, r * .24f);
+  }
+
+  void drawRun() {
+    pieces.draw(runway, 0, 0, 400, 676);
     c.save();
-    c.translate(0, m.dispenser > 0 ? 6 : 0);
-    block(135, 39, 208, 72, 29, RED);
-    ball(193, 76, 20, COLORS[m.nextColor % 4]);
-    line(269, 54, 269, 93, 10, CREAM);
-    line(249, 75, 269, 94, 10, CREAM);
-    line(289, 75, 269, 94, 10, CREAM);
-    c.restore();
-    c.save();
-    c.rotate(m.wheel, 200, 293);
-    for (int i = 0; i < 6; i++) {
-      c.rotate(60, 200, 293);
-      block(187, 225, 26, 68, 12, i % 2 == 0 ? BLUE : RED);
+    clip(39, 36, 48, 85, 5);
+    for (int i = 0; i < 4; i++) {
+      marble((run.nextColor + i) % 4, 63, 112 - 34 * i - 34 * run.feed / .22f, 17);
     }
     c.restore();
-    ball(200, 293, 23, GOLD);
-    screw(200, 293);
+    pieces.raised(chute, 28, 25, 70, 109, 3);
+    float y = 74 + 6 * run.button.value;
+    pieces.raised(drop, 122, y - 37, 204, 80, 8 - run.button.value * 5);
+    marble(run.nextColor, 182, y, 18);
     c.save();
-    c.rotate(-100 * m.gateLift, 298, 159);
-    block(287, 145, 22, 64, 9, DARK);
+    c.rotate(run.angle, 198, 287);
+    pieces.raised(paddle, 129, 218, 138, 138, 7);
     c.restore();
-    ball(298, 159, 26, m.gate ? GREEN : RED);
-    for (Mechanisms.Marble b : m.balls) ball(b.x(), b.y(), 17, COLORS[b.color]);
-    block(284, 577, 91, 56, 20, BLUE);
-    brass(275, 569, 109, 19, 8);
-    if (m.bounce > 0)
-      for (int i = -2; i <= 2; i++)
-        dot(333 + i * 20, 567 - (.4f - m.bounce) * 170 + i * i * 5, 6, COLORS[(i + 2) % 4]);
-    block(44, 550, 190, 74, 33, TEAL);
-    dot(79 + m.nextColor * 40, 585, 20, Color.WHITE);
-    for (int i = 0; i < 4; i++) ball(79 + i * 40, 585, 16, COLORS[i]);
+    pieces.raised(pivot, 177, 266, 42, 42, 3);
+    c.save();
+    c.rotate(-86 * run.gate.value, 291, 156);
+    pieces.raised(gate, 267, 132, 48, 90, 4);
+    c.restore();
+    marble(run.gate.target == 1 ? 2 : 0, 291, 156, 19);
+    for (int i = 0; i < 3; i++) {
+      float x = Marbles.BELL_X[i], top = 424 + i * 18;
+      c.save();
+      c.rotate(-run.bells[i].value, x, top);
+      pieces.raised(BELLS[i], x - 23, top - 12, 46, 58, 5);
+      c.restore();
+    }
+    for (int i = 0; i < 4; i++) {
+      int x = 63 + i * 54;
+      if (i == run.nextColor) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(0xffffe496);
+        p.setStrokeWidth(4);
+        c.drawCircle(x, 594, 23, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.WHITE);
+      }
+      marble(i, x, 594, i == run.nextColor ? 21 : 18);
+    }
+    for (Marbles.Ball ball : run.balls) {
+      float x = ball.x(), cy = ball.y();
+      marble(ball.color, x, cy, 18);
+      c.save();
+      c.rotate(ball.rotation, x, cy);
+      pieces.draw(star, x + 3, cy - 5, 10, 10, 222);
+      c.restore();
+    }
+    pieces.raised(cup, 272, 562 + run.cup.value, 116, 78, 6);
+    if (run.sparkle > 0) {
+      float t = 1 - run.sparkle / .58f;
+      for (int i = -2; i <= 2; i++) {
+        float r = 18 - 8 * t;
+        float x = 330 + i * (9 + 21 * t), cy = 571 - (float) sin(t * 2.35f) * (84 - 12 * abs(i));
+        pieces.draw(star, x - r / 2, cy - r / 2, r, r, (int) (255 * (1 - t * t)));
+      }
+    }
   }
 }

@@ -2,7 +2,11 @@
 
 [Download Click Clack for Android](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) · Android 8.0 or later
 
-An offline Android busy board. Open the game in portrait and play immediately. There are no scores, ads, accounts, network permissions or puzzles to finish.
+An offline Android busy board with a wooden door, a toy railway and a musical marble run. There are no scores, ads, accounts, network permissions or puzzles to finish.
+
+<img src="docs/fold.png" width="100%" alt="Click Clack on an unfolded phone, with the fox door on the left and the railway on the right">
+
+On the cover screen, play with one toy in portrait. Open a large foldable to play with two toys at once, one with each hand. Folding keeps the last toy you touched on the cover. Unfold to pick up where you left off on both sides.
 
 <p>
   <img src="docs/door.png" width="32%" alt="Fox peeking through a door with a sliding bolt and a blue key">
@@ -14,9 +18,9 @@ An offline Android busy board. Open the game in portrait and play immediately. T
 
 - **Door** — Slide the red bolt left, turn the blue key sideways and pull the yellow handle. Taps also work. Close the door for a different animal. Try the handle with either lock engaged to hear it rattle.
 - **Train** — Tap the signal lights to start or stop the train. Move the yellow lever to raise or lower the barrier. Tap the engine for a whistle and the red button for a bell.
-- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate on the first ramp to release the queue. Spin the wheel by hand or let the marbles do it.
+- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate to release the queue. Marbles spin the wheel and ring three bells on their way down. Try turning the wheel or playing the bells by hand.
 
-The picture tabs switch toys. The last tab is remembered across launches.
+Use the picture tabs to switch toys. Choosing a toy that's already on the other side swaps the two boards. The game remembers the selected toys across launches.
 
 Hold the gear for about two seconds to change sounds, haptic clicks or play time. Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The timer includes time away from the app. The hold gesture discourages accidental changes and does not restrict access to Android itself.
 
@@ -34,7 +38,7 @@ The universal APK in `dist/click-clack.apk` runs on Android 8.0 and later. The b
 
 ## Verification
 
-Use a dedicated unlocked emulator. The test installs a separate package, sends touch events through the Android view, exercises each board and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
+Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all three toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
 
 ```sh
 export ANDROID_SERIAL=emulator-5554

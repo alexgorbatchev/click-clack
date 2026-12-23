@@ -247,10 +247,11 @@ final class Painter {
         pieces.raised(star, 200 + i * 59 - size / 2, y - size / 2, size, size, 4);
       }
     }
-    // The animal climbs down from the window to the shelf while the door hides its feet.
+    // The animal climbs down from the window to the shelf while the door hides its feet, and leans
+    // out past the edge of the open door.
     float down = Mechanisms.clamp((t - .1f) * 1.7f);
     down = down * down * (3 - 2 * down);
-    pieces.friend(door.friend, 200, 283 + 156 * down - hop, 234 + 62 * down);
+    pieces.friend(door.friend, 200 + 36 * down, 283 + 156 * down - hop, 234 + 30 * down);
 
     hinged.set(t, 27, 60, 200, 338, 3100);
     float open = hinged.open();
@@ -279,15 +280,15 @@ final class Painter {
     hinged.part(shut ? locked : unlocked, 96, 440, 40, 40, 14, 22, BRASS);
     hinged.rotate(turn, 116, 545);
     hinged.shadow(key, 44, 496, 150, 106, 37, 5);
-    hinged.part(key, 44, 496, 150, 106, 37, 52, 0xff083f78);
+    hinged.part(key, 44, 496, 150, 106, 26, 52, 0xff083f78);
     hinged.shadow(boltrod, x - 48, 347, 240, 50, 28, 9);
-    hinged.part(boltrod, x - 48, 347, 240, 50, 28, 54, BRASS);
+    hinged.part(boltrod, x - 48, 347, 240, 50, 13, 54, BRASS);
     hinged.shadow(boltknob, x - 47, 328, 86, 86, 28, 9);
     hinged.shadow(sleeve, 222, 311, 102, 126, 28, 4);
-    hinged.part(sleeve, 222, 311, 102, 126, 28, 62, BRASS);
+    hinged.part(sleeve, 222, 311, 102, 126, 13, 62, BRASS);
     hinged.ball(boltknob, x - 4, 371, 86, 54);
     hinged.shadow(pull, 168 + jiggle, grip, 212, 138, 28, 11 + lift * 6);
-    hinged.part(pull, 168 + jiggle, grip, 212, 138, 30, 52, 0xffa8680c);
+    hinged.part(pull, 168 + jiggle, grip, 212, 138, 16, 52, 0xffa8680c);
     pieces.raised(keeper, 330, 288, 86, 176, 5);
   }
 

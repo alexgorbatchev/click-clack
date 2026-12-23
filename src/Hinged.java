@@ -7,7 +7,8 @@ import android.graphics.*;
 // Turns flat parts about an upright hinge. Every part sits at its own height above the door, so
 // hardware leans over the wood as the door opens and lies exactly in place when it is shut.
 final class Hinged {
-  static final float WIDEST = (float) toRadians(86);
+  // Stop short of edge on, where hardware loses its face and shows only its sides.
+  static final float WIDEST = (float) toRadians(79);
   private final Pieces pieces;
   private final Matrix matrix = new Matrix();
   private final float[] flat = new float[8], seen = new float[8], exact = new float[9];
@@ -101,7 +102,7 @@ final class Hinged {
       c.save();
       turn(z);
       c.rotate(angle, pivotX, pivotY);
-      if (i < layers) pieces.edge(id, x, y, w, h, edge, h <= 250);
+      if (i < layers) pieces.edge(id, x, y, w, h, edge, h <= 250 && abs(angle) < 45);
       else {
         pieces.light(bright);
         pieces.draw(id, x, y, w, h);

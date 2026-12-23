@@ -159,6 +159,15 @@ def cubbyframe():
     corners((14, 386), (14, 662), 9, 5)
 
 
+def slot(r):
+    """Outline of the knob's path up, across and down, r to either side."""
+    def arc(x, y, start, end):
+        return [(x + r * cos(radians(start + (end - start) * i / 24)),
+                 y + r * sin(radians(start + (end - start) * i / 24))) for i in range(25)]
+    return (arc(38, 246, 0, 180) + arc(38, 170, 180, 270) + arc(112, 170, 270, 360) + arc(112, 246, 0, 180)
+            + [(112 - r, 170 + r), (38 + r, 170 + r)])
+
+
 def cubbyleaf(m, kind):
     def build():
         face = plate(75, 152, 0, W, H, 18, 14, 5, m)
@@ -193,11 +202,8 @@ def cubbyleaf(m, kind):
         if kind == 'maze':
             plate(75, 208, 12, 134, 142, 9, 24, 4, bronze)
             plate(75, 207, 16, 130, 138, 8, 23, 3, ivory)
-            # Slightly different heights, so the overlapping corners do not fight.
-            path = ((38, 246), (38, 170), (112, 170), (112, 246))
-            for i, (a, b) in enumerate(zip(path, path[1:])):
-                bar(*a, 20 + .04 * i, *b, 34, 5, .8, bronze)
-                bar(*a, 23.5 + .04 * i, *b, 25, 4, 0, ink)
+            shape(0, 0, 20, slot(17), 5, 2, bronze)
+            shape(0, 0, 23.5, slot(12.5), 4, 1.2, ink)
             star(112, 266, 21, 7, coral)
     return build
 

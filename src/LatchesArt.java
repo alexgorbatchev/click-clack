@@ -42,7 +42,7 @@ final class LatchesArt {
     float left = toy.hop[i], hop = abs((float) sin((1 - left) * PI * 2.5)) * left * 9;
     c.save();
     c.clipRect(-3, -3, 153, 307);
-    pieces.friend(toy.friend[i], 75, 124 + 103 * down - hop, 106 + 38 * down);
+    pieces.friend(toy.friend[i], 75 + 16 * down, 124 + 103 * down - hop, 106 + 12 * down);
     c.restore();
 
     hinged.set(open, 3, 30, 75, 152, 1700);
@@ -74,14 +74,14 @@ final class LatchesArt {
     float angle = -135 * (1 - toy.latch[Latches.HOOK].value) + jiggle;
     hinged.rotate(angle, HOOK_X, HOOK_Y);
     hinged.shadow(cub_arm, HOOK_X - 19.8f, HOOK_Y - 19.8f, 131.4f, 52.2f, PLATE, 6);
-    hinged.part(cub_arm, HOOK_X - 19.8f, HOOK_Y - 19.8f, 131.4f, 52.2f, PLATE, 34, 0xff9c640a);
+    hinged.part(cub_arm, HOOK_X - 19.8f, HOOK_Y - 19.8f, 131.4f, 52.2f, FACE, 34, 0xff9c640a);
   }
 
   private void dial(float jiggle) {
     float x = Latches.DIAL_X, y = Latches.DIAL_Y;
     hinged.rotate(toy.dialAngle() + jiggle * 3, x, y);
     hinged.shadow(cub_knob, x - 46, y - 46, 92, 92, PLATE, 8);
-    hinged.part(cub_knob, x - 46, y - 46, 92, 92, PLATE, 46, 0xff8a1f12);
+    hinged.part(cub_knob, x - 46, y - 46, 92, 92, FACE, 46, 0xff8a1f12);
   }
 
   private void button(int b) {
@@ -94,7 +94,7 @@ final class LatchesArt {
         y - r,
         2 * r,
         2 * r,
-        PLATE,
+        FACE,
         36 - 9 * at,
         CAP_EDGES[b]);
     if (toy.down[b])

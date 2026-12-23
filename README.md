@@ -1,5 +1,7 @@
 # Click Clack
 
+[Download Click Clack for Android](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) · Android 8.0 or later
+
 An offline Android busy board. Open the game in portrait and play immediately. There are no scores, ads, accounts, network permissions or puzzles to finish.
 
 <p>

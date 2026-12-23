@@ -1,0 +1,8 @@
+#!/bin/bash
+# Renders the named pieces (or "all") of a model to .tmp/art/. PX and SAMPLES override quality.
+#   art/render games lift_front cub_frame
+set -euo pipefail
+cd "$(dirname "$0")/.."
+model=$1; shift
+export SAMPLES=${SAMPLES:-48}
+exec uv run --no-project --python 3.13 --with bpy==5.3.1 python -B "art/$model.py" "$@"

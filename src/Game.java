@@ -4,7 +4,6 @@ import static java.lang.Math.*;
 
 import android.app.*;
 import android.content.*;
-import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.*;
 import android.media.*;
@@ -27,7 +26,6 @@ public class Game extends Activity {
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
-    orient(getResources().getConfiguration());
     if (Build.VERSION.SDK_INT >= 28) {
       WindowManager.LayoutParams params = getWindow().getAttributes();
       params.layoutInDisplayCutoutMode =
@@ -162,30 +160,15 @@ public class Game extends Activity {
             .show();
   }
 
-  // The activity may still be letterboxed when the hinge opens. Use the display to
-  // release the portrait lock, but use the actual view for layout and hit testing.
+  // Large, nearly square screens such as an open foldable.
   static boolean roomy(int width, int height, float density) {
     int shorter = min(width, height);
     return shorter >= 600 * density && 4 * shorter >= 3 * max(width, height);
   }
 
-  void orient(Configuration config) {
-    boolean free;
-    if (Build.VERSION.SDK_INT >= 30) {
-      Rect display = getWindowManager().getMaximumWindowMetrics().getBounds();
-      free = roomy(display.width(), display.height(), getResources().getDisplayMetrics().density);
-    } else free = roomy(config.screenWidthDp, config.screenHeightDp, 1);
-    int orientation =
-        free
-            ? ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-    if (getRequestedOrientation() != orientation) setRequestedOrientation(orientation);
-  }
-
   @Override
   public void onConfigurationChanged(Configuration config) {
     super.onConfigurationChanged(config);
-    orient(config);
     view.arrange(view.getWidth(), view.getHeight());
   }
 
@@ -194,14 +177,18 @@ public class Game extends Activity {
     final Railway rail = new Railway(this::play);
     final Marbles marbles = new Marbles(this::play);
     final Switchboard switches = new Switchboard(this::play);
-    final Mechanisms[] toys = {door, rail, marbles, switches};
-    final Painter art = new Painter(getResources(), door, rail, marbles, switches);
+    final Lift lift = new Lift(this::play);
+    final Latches latches = new Latches(this::play);
+    final Rocket rocket = new Rocket(this::play);
+    final Mechanisms[] toys = {door, rail, marbles, switches, lift, latches, rocket};
+    final Painter art = new Painter(getResources(), toys);
     final Pane[] panes = {new Pane(), new Pane()};
     int focus;
     boolean dual;
-    float scale, left, top, nav, panelWidth;
+    float scale, top, panelWidth;
+    final float[] corner = new float[2];
+    final Shelf[] shelves = {new Shelf(), new Shelf()};
     int upperInset, lowerInset, sideInset;
-    float outer;
     long last, hold;
 
     Board() {
@@ -228,7 +215,7 @@ public class Game extends Activity {
       if (!hasWindowFocus() || resting()) return;
       Integer id = sounds.get(name);
       if (audio && id != null) pool.play(id, .65f, .65f, 1, 0, 1);
-      if (vibration && !name.equals("roll") && !name.equals("chuff"))
+      if (vibration && !name.equals("roll") && !name.equals("chuff") && !name.equals("rumble"))
         performHapticFeedback(
             name.equals("ratchet")
                 ? HapticFeedbackConstants.CLOCK_TICK
@@ -260,22 +247,45 @@ public class Game extends Activity {
     void arrange(int w, int h) {
       if (w <= 0 || h <= upperInset + lowerInset) return;
       cancel();
-      dual = roomy(w, h, getResources().getDisplayMetrics().density);
+      // Two toys fit side by side on an open foldable or a phone lying on its side.
+      dual = roomy(w, h, getResources().getDisplayMetrics().density) || 2 * w >= 3 * h;
       panelWidth = dual ? w * .5f : w;
-      // The camera can sit in the wooden rim, clear of the controls. Keep
-      // the two hinge-side margins equal when the device is turned sideways.
-      outer = dual ? sideInset : 0;
-      float width = panelWidth - (dual ? sideInset : 2 * sideInset);
-      float height = h - lowerInset;
-      scale = min(width / 410, min(height / 780, (height - upperInset) / 756));
-      left = (panelWidth - outer - scale * 400) / 2;
-      float extra = height / scale - 780;
-      top = max(upperInset - 24 * scale, scale * (4 + extra * .38f));
-      nav = 726 + max(0, (height - top) / scale - 776) * .48f;
+      // The camera can sit in the wooden rim, clear of the controls. Keep the two
+      // outer margins equal when the device is turned sideways.
+      float width = panelWidth - (dual ? sideInset : 2 * sideInset), height = h - lowerInset;
+      float upright = min(width / 410, min(height / 842, (height - upperInset) / 818));
+      float sideways = min(width / 640, (height - upperInset) / 684);
+      if (sideways > upright) {
+        // The buttons go to the outer edges, under the thumbs, and the toys to the middle.
+        scale = sideways;
+        top = upperInset + (height - upperInset - 676 * scale) / 2;
+        float room = width / scale - 420;
+        for (int i = 0; i < 2; i++) {
+          boolean before = dual && i == 0;
+          corner[i] =
+              before ? panelWidth - 410 * scale : (dual ? panelWidth : sideInset) + 10 * scale;
+          shelves[i].beside(before ? -room / 2 : 400 + room / 2, min(126, room / 2));
+        }
+      } else {
+        scale = upright;
+        float extra = height / scale - 842;
+        top = max(upperInset - 24 * scale, scale * (4 + extra * .25f));
+        float room = (height - top) / scale - 676, step = max(76, min(92, (room - 6) / 2));
+        for (int i = 0; i < 2; i++) {
+          float edge = dual ? (i == 0 ? sideInset : panelWidth) : sideInset;
+          corner[i] = edge + (width - 400 * scale) / 2;
+          shelves[i].below(676 + room / 2, step);
+        }
+      }
     }
 
+    // On a single screen both toys share the one place.
     float origin(int side) {
-      return left + (dual ? (side == 0 ? outer : panelWidth) : 0);
+      return corner[dual ? side : 1];
+    }
+
+    Shelf shelf(int side) {
+      return shelves[dual ? side : 1];
     }
 
     @Override
@@ -287,6 +297,7 @@ public class Game extends Activity {
       float progress = hold == 0 ? 0 : (now - hold) / 1800f;
       boolean animate = hold != 0;
       art.background(canvas, getWidth(), getHeight(), dual, asleep);
+      art.pieces.scale = scale;
       int count = dual ? 2 : 1;
       for (int i = 0; i < count; i++) {
         Pane pane = panes[dual ? i : focus];
@@ -300,11 +311,11 @@ public class Game extends Activity {
         canvas.clipRect(0, 0, panelWidth, getHeight());
         canvas.translate(origin(i) - i * panelWidth, top);
         canvas.scale(scale, scale);
-        art.draw(pane.toy, nav, i == count - 1, asleep, progress);
+        art.draw(pane.toy, shelf(i), i == count - 1, asleep, progress);
         canvas.restore();
       }
       // Start after the first board has drawn, leaving startup free to load its own parts.
-      if (playing) art.pieces.prepareWheel();
+      if (playing) art.pieces.prepare(Painter.RAISED, Painter.FLAT);
       if (progress >= 1) {
         cancel();
         settings();
@@ -362,35 +373,36 @@ public class Game extends Activity {
 
     final class Pane {
       int toy, pointer = -1;
-      float origin;
+      float origin, startX, startY;
       boolean grabbed, parent;
 
       void begin(int side, MotionEvent event, int index) {
         origin = origin(side);
         float x = (event.getX(index) - origin) / scale, y = (event.getY(index) - top) / scale;
-        if (x < 0 || x > 400 || y < 0 || y > nav + 48) return;
-        boolean withGear = !dual || side == 1;
+        int slot = shelf(side).at(x, y);
+        boolean board = x >= 0 && x <= 400 && y >= 0 && y <= 676;
+        if (!board && slot == -1) return;
         pointer = event.getPointerId(index);
-        if (y >= nav - 47 && withGear && x >= Painter.TAB_WIDTH) {
+        if (board) {
+          if (resting()) return;
+          select(side, toy);
+          grabbed = true;
+          toys[toy].down(x, y);
+        } else if (slot == toys.length) {
+          if (dual && side == 0) return;
           hold = SystemClock.uptimeMillis();
           parent = true;
+          startX = x;
+          startY = y;
         } else if (!resting()) {
-          if (y >= nav - 47) {
-            int choice = (int) ((x - Painter.tabStart(withGear)) / Painter.TAB_STEP);
-            select(side, max(0, min(toys.length - 1, choice)));
-            play("click");
-          } else if (y <= 676) {
-            select(side, toy);
-            grabbed = true;
-            if (toy == 0 && y >= 300) art.pieces.prepareHinge();
-            toys[toy].down(x, y);
-          }
+          select(side, slot);
+          play("click");
         }
       }
 
       void move(MotionEvent event, int index) {
         float x = (event.getX(index) - origin) / scale, y = (event.getY(index) - top) / scale;
-        if (parent && hypot(x - 355, y - nav) > 48) hold = 0;
+        if (parent && hypot(x - startX, y - startY) > 48) hold = 0;
         if (grabbed && !resting()) toys[toy].move(x, y);
       }
 

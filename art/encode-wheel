@@ -1,0 +1,28 @@
+#!/bin/bash
+# Packs .tmp/art/ renders into res/drawable-nodpi/: strips for turning parts, blurred
+# silhouettes for shadows that must fall one way while their part turns.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+art=.tmp/art
+pack() { cwebp -quiet -q 91 -m 6 -sharp_yuv -alpha_filter best -alpha_q 92 "$1" -o "res/drawable-nodpi/$2.webp"; }
+shade() { # name frame margin blur scale
+    magick "$art/$1-00.png" -strip -alpha extract -background black -gravity center -extent "$3" -blur "0x$4" -resize "$5" \
+        "$art/$1.mask.png"
+    magick "$art/$1.mask.png" -fill '#190702' -colorize 100 \( "$art/$1.mask.png" -evaluate multiply .55 \) \
+        -alpha off -compose copy_opacity -composite "$art/$1shade.png"
+    pack "$art/$1shade.png" "$1shade"
+}
+for piece in sb_wheel sb_gear sb_pinion sb_arm; do
+    magick "$art/$piece"-[0-9][0-9].png -append "$art/$piece.png"
+    pack "$art/$piece.png" "$piece"
+done
+# Shadow canvases match the draw boxes: 288 of the wheel's 268, 122x68 of the arm's 102x48.
+read -r w h < <(magick identify -format '%w %h\n' "$art/sb_wheel-00.png")
+shade sb_wheel 0 "$((w * 288 / 268))x$((h * 288 / 268))" "$((w / 90))" 40%
+read -r w h < <(magick identify -format '%w %h\n' "$art/sb_arm-00.png")
+shade sb_arm 0 "$((w * 122 / 102))x$((h * 68 / 48))" "$((w / 60))" 50%
+for file in "$art"/sb_*.png; do
+    name=$(basename "$file" .png)
+    case $name in *-[0-9][0-9] | *.mask | *shade | sb_wheel | sb_gear | sb_pinion | sb_arm) continue ;; esac
+    pack "$file" "$name"
+done

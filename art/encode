@@ -1,0 +1,6 @@
+#!/bin/bash
+# Packs finished renders from .tmp/art/ into the app. With no names, packs everything there.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+(($#)) || set -- $(cd .tmp/art && ls *.png | sed 's/\.png$//')
+printf '%s\n' "$@" | xargs -P 6 -I{} cwebp -quiet -q 91 -m 6 -sharp_yuv -alpha_filter best -alpha_q 92 ".tmp/art/{}.png" -o "res/drawable-nodpi/{}.webp"

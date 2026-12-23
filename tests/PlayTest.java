@@ -111,6 +111,18 @@ public class PlayTest extends Game {
     event(MotionEvent.ACTION_UP, u, v);
   }
 
+  float slotX(int slot) {
+    return view.shelf(view.dual ? 0 : view.focus).x(slot);
+  }
+
+  float slotY(int slot) {
+    return view.shelf(view.dual ? 0 : view.focus).y(slot);
+  }
+
+  void tab(int toy) {
+    tap(slotX(toy), slotY(toy));
+  }
+
   void draw() {
     view.last = 0;
     view.onDraw(frame);
@@ -130,6 +142,10 @@ public class PlayTest extends Game {
     train();
     marbles();
     fourthTab();
+    lift();
+    latches();
+    rocket();
+    sideways();
     fold();
     grownups();
   }
@@ -177,7 +193,7 @@ public class PlayTest extends Game {
   }
 
   void train() {
-    tap(117, view.nav);
+    tab(1);
     Railway r = view.rail;
     check(view.panes[view.focus].toy == 1, "train tab");
     tap(89, 510);
@@ -252,7 +268,7 @@ public class PlayTest extends Game {
   }
 
   void marbles() {
-    tap(195, view.nav);
+    tab(2);
     Marbles m = view.marbles;
     check(view.panes[view.focus].toy == 2, "marble tab");
     for (int i = 0; i < 4; i++) {
@@ -339,15 +355,15 @@ public class PlayTest extends Game {
   }
 
   void fourthTab() {
-    event(MotionEvent.ACTION_DOWN, 309, view.nav);
-    check(view.hold == 0 && view.panes[view.focus].toy == 3, "fourth tab next to the gear");
-    event(MotionEvent.ACTION_UP, 309, view.nav);
+    event(MotionEvent.ACTION_DOWN, slotX(3), slotY(3));
+    check(view.hold == 0 && view.panes[view.focus].toy == 3, "fourth tab");
+    event(MotionEvent.ACTION_UP, slotX(3), slotY(3));
     draw();
     fairground();
     view.arrange(2076, 2152);
     check(view.panes[0].toy == 3 && view.panes[1].toy == 0, "unfold keeps the new toy");
-    touch(MotionEvent.ACTION_DOWN, new int[] {9}, 273, view.nav);
-    touch(MotionEvent.ACTION_UP, new int[] {9}, 273, view.nav);
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(3), slotY(3));
+    touch(MotionEvent.ACTION_UP, new int[] {9}, slotX(3), slotY(3));
     check(view.focus == 1 && view.panes[0].toy == 0 && view.panes[1].toy == 3, "swap right");
     draw();
     touch(MotionEvent.ACTION_DOWN, new int[] {9}, 158, 533);
@@ -363,7 +379,7 @@ public class PlayTest extends Game {
             && view.panes[1].pointer == -1,
         "fold during cranking keeps the angle and releases the grip");
     view.arrange(2076, 2152);
-    tap(317, view.nav);
+    tab(3);
     check(view.focus == 0 && view.panes[0].toy == 3 && view.panes[1].toy == 0, "swap left");
     view.arrange(1080, 2342);
     check(prefs.getInt("board", -1) == 3 && prefs.getInt("other", -1) == 0, "save new pair");
@@ -434,9 +450,205 @@ public class PlayTest extends Game {
         "two crank turns play six notes in order");
   }
 
+  void lift() {
+    tab(4);
+    Lift l = view.lift;
+    check(view.panes[view.focus].toy == 4 && sounds.containsKey("slide"), "lift tab");
+    tap(340, 152);
+    check(l.calls.contains(0) && !l.calls.contains(3), "button lights");
+    step(l, 30);
+    check(l.door.value < .5f && l.at == 3, "doors shut before leaving");
+    draw();
+    step(l, 90);
+    check(l.at < 3 && l.at > 0, "cabin on its way");
+    tap(340, 432);
+    int frames = 0;
+    while (l.walk == 0 && frames++ < 400) step(l, 1);
+    step(l, 20);
+    check(l.at == 0 && l.walk > 0, "fox steps off at the top");
+    draw();
+    step(l, 45);
+    check(l.rooms[0] == 0 && l.rider == 1, "fox and bunny trade places");
+    step(l, 600);
+    check(l.at == 2 && l.rider == 3 && l.rooms[2] == 1, "second call is remembered");
+    check(!l.moving(), "lift rests");
+    tap(220, 292);
+    check(l.hop[2] == 1, "bear hops");
+    tap(220, 572);
+    tap(200, 40);
+    check(l.bell.speed > 0, "bell");
+    tap(87, 432);
+    step(l, 60);
+    check(l.door.value < .1f, "tap the cabin to shut it");
+    tap(87, 152);
+    check(l.calls.contains(0), "tap the shaft to call");
+    event(MotionEvent.ACTION_DOWN, 87, 440);
+    event(MotionEvent.ACTION_MOVE, 87, 570);
+    step(l, 30);
+    check(l.at > 2.8f && l.calls.isEmpty(), "carry the cabin by hand");
+    event(MotionEvent.ACTION_UP, 87, 570);
+    step(l, 400);
+    check(l.at == 3 && l.rooms[3] == 3 && l.rider == Lift.EMPTY, "snaps to the floor");
+    tap(340, 572);
+    step(l, 200);
+    check(l.rider == 3 && l.rooms[3] == Lift.EMPTY, "call again to climb back in");
+  }
+
+  void latches() {
+    tab(5);
+    Latches k = view.latches;
+    check(view.panes[view.focus].toy == 5, "latch tab");
+    tap(97, 90);
+    check(k.hop[0] == 1 && k.swing[0].target == 0, "peek");
+    draw();
+    drag(180, 216, 160, 190);
+    step(k, 60);
+    check(k.latch[0].value == 1, "a nudged hook drops back");
+    drag(180, 216, 120, 110);
+    step(k, 60);
+    check(k.latch[0].value < .01f && k.swing[0].value > .1f, "lifted hook lets the door ajar");
+    for (int way = -1; way <= 1; way += 2) {
+      Latches fresh = new Latches(name -> {});
+      fresh.down(289, 278);
+      for (int i = 1; i <= 17; i++) {
+        double a = Math.toRadians(90 + way * 10 * i);
+        fresh.move(289 + 50 * (float) Math.cos(a), 228 + 50 * (float) Math.sin(a));
+      }
+      check(fresh.latch[1].value > .02f && fresh.latch[1].value < .1f, "dial turns " + way);
+      fresh.up(false);
+      step(fresh, 60);
+      check(fresh.swing[1].value > .1f, "either way opens the dial");
+    }
+    tap(289, 228);
+    step(k, 12);
+    draw();
+    tap(65, 530);
+    tap(129, 530);
+    check(k.latch[2].target == 1 && k.down[0] && !k.down[2], "two buttons are not enough");
+    tap(65, 530);
+    check(!k.down[0], "press again to release");
+    tap(65, 530);
+    tap(97, 588);
+    event(MotionEvent.ACTION_DOWN, 252, 598);
+    event(MotionEvent.ACTION_MOVE, 326, 598);
+    check(k.latch[3].value > .7f, "the knob cannot jump across the slot");
+    event(MotionEvent.ACTION_MOVE, 252, 560);
+    event(MotionEvent.ACTION_MOVE, 252, 522);
+    event(MotionEvent.ACTION_MOVE, 290, 522);
+    check(k.latch[3].value > .4f && k.latch[3].value < .6f, "along the slot");
+    event(MotionEvent.ACTION_MOVE, 326, 522);
+    event(MotionEvent.ACTION_MOVE, 326, 598);
+    check(k.latch[3].value == 0, "end of the slot");
+    step(k, 120);
+    event(MotionEvent.ACTION_UP, 326, 598);
+    for (int i = 0; i < 4; i++) check(k.swing[i].target == Latches.AJAR, "ajar " + i);
+    for (int i = 0; i < 4; i++) tap(Latches.X[i] + 75, Latches.Y[i] + 200);
+    step(k, 40);
+    check(k.party > 0, "all four open");
+    draw();
+    step(k, 200);
+    check(!k.moving(), "doors rest open");
+    tap(97, 200);
+    step(k, 100);
+    check(k.swing[0].value == 0 && k.latch[0].value == 1 && k.friend[0] == 0, "closes and locks");
+    event(MotionEvent.ACTION_DOWN, 129, 552);
+    event(MotionEvent.ACTION_MOVE, 260, 552);
+    event(MotionEvent.ACTION_UP, 260, 552);
+    step(k, 100);
+    check(!k.down[1] && k.friend[2] == 0 && k.friend[0] == 2, "pushed shut, friends swap");
+    event(MotionEvent.ACTION_DOWN, 180, 216);
+    event(MotionEvent.ACTION_MOVE, 160, 180);
+    event(MotionEvent.ACTION_CANCEL, 160, 180);
+    step(k, 100);
+    check(k.latch[0].value == 1 && !k.moving(), "cancelled touch leaves it locked");
+    // The door drawn a hair open must match the closed door, with nothing swapped or shifted.
+    Hinged hinge = view.art.hinged;
+    hinge.set(0, 27, 60, 200, 338, 3100);
+    check(hinge.x(300, 70) == 300 && hinge.y(300, 90, 70) == 90, "closed parts lie flat");
+    hinge.set(.004f, 27, 60, 200, 338, 3100);
+    check(
+        Math.abs(hinge.x(300, 70) - 300) < 1 && Math.abs(hinge.grow(379, 13) - 1) < .001f,
+        "first movement does not jump");
+  }
+
+  void rocket() {
+    tab(6);
+    Rocket r = view.rocket;
+    check(view.panes[view.focus].toy == 6 && sounds.containsKey("rumble"), "rocket tab");
+    tap(200, 260);
+    check(r.hop == 1 && r.height == 0, "pilot hops");
+    tap(170, 484);
+    check(r.lamp, "lamp");
+    tap(170, 600);
+    step(r, 60);
+    check(r.legs.value == 0, "legs fold");
+    draw();
+    drag(76, 612, 76, 541);
+    step(r, 240);
+    check(Math.abs(r.height - .5f) < .03f && r.burn > 0, "throttle sets the height");
+    drag(200, 200, 270, 200);
+    step(r, 60);
+    check(r.steer.value > 60, "steer");
+    draw();
+    drag(76, 541, 76, 625);
+    step(r, 55);
+    check(r.legs.target == 1 && r.climb < 0, "legs unfold for landing");
+    step(r, 420);
+    check(r.height == 0 && r.friend == 1 && r.steer.value == 0, "lands with the next pilot");
+    check(!r.moving(), "rocket rests");
+    tap(301, 560);
+    check(r.cover.target == 1 && r.boost == 0, "guard lifts first");
+    step(r, 40);
+    tap(301, 560);
+    step(r, 25);
+    check(r.lever.target == 1 && r.dust > 0, "button throws the lever");
+    draw();
+    step(r, 95);
+    check(r.boost > 0 && r.roll() > 20, "loop through space");
+    draw();
+    step(r, 300);
+    check(r.boost == 0 && r.height > .95f && r.moving(), "keeps flying");
+    tap(301, 440);
+    step(r, 60);
+    check(r.cover.value == 0, "guard closes");
+    tap(76, 480);
+    step(r, 500);
+    check(r.height == 0 && r.friend == 2, "tap the lever to come home");
+  }
+
+  void sideways() {
+    view.arrange(2342, 1080);
+    check(view.dual && view.shelf(0).x(0) < 0 && view.shelf(1).x(0) > 400, "buttons outside");
+    check(view.origin(1) - view.origin(0) > 400 * view.scale, "toys do not overlap");
+    for (int side = 0; side < 2; side++) {
+      Shelf shelf = view.shelf(side);
+      for (int i = 0; i < Shelf.SLOTS; i++) {
+        float x = view.origin(side) + shelf.x(i) * view.scale;
+        check(x > 60 && x < 2282 && shelf.at(shelf.x(i), shelf.y(i)) == i, "slot " + i);
+      }
+    }
+    draw();
+    int kept = view.panes[1].toy;
+    tab(4);
+    check(view.panes[0].toy == 4 && view.panes[1].toy == kept, "choose on the left");
+    tap(slotX(7), slotY(7));
+    check(view.hold == 0, "no gear on the left");
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, view.shelf(1).x(7), view.shelf(1).y(7));
+    check(view.hold > 0, "gear on the right");
+    float at = view.lift.at;
+    view.arrange(1080, 2342);
+    check(!view.dual && view.hold == 0 && view.lift.at == at, "turning back keeps the game");
+    view.arrange(1000, 900);
+    check(!view.dual && view.shelf(0).x(0) > 400, "one toy with buttons beside it");
+    view.arrange(1080, 2342);
+    check(
+        getRequestedOrientation() == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER,
+        "free to rotate");
+  }
+
   void fold() {
-    tap(117, view.nav);
-    tap(39, view.nav);
+    tab(1);
+    tab(0);
     view.arrange(2076, 2152);
     check(view.dual && view.panes[0].toy == 0 && view.panes[1].toy == 1, "unfold restores pair");
     draw();
@@ -467,25 +679,25 @@ public class PlayTest extends Game {
     check(
         view.dual && view.rail.running && view.rail.travel == travel && view.door.bolt.value == 0,
         "progress survives resize");
-    tap(161, view.nav);
+    tab(1);
     check(view.panes[0].toy == 1 && view.panes[1].toy == 0, "choosing visible toy swaps boards");
     draw();
-    touch(MotionEvent.ACTION_DOWN, new int[] {9}, 355, view.nav);
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(7), slotY(7));
     check(view.hold > 0, "only outer gear starts timer");
     view.arrange(1080, 2342);
     check(view.hold == 0 && view.panes[1].pointer == -1, "resizing releases touches");
-    tap(195, view.nav);
+    tab(2);
     check(prefs.getInt("board", -1) == 2 && prefs.getInt("other", -1) == 0, "remember boards");
   }
 
   void grownups() {
-    tap(355, view.nav);
+    tap(slotX(7), slotY(7));
     check(dialog == null, "short tap excluded");
-    event(MotionEvent.ACTION_DOWN, 355, view.nav);
-    event(MotionEvent.ACTION_MOVE, 250, view.nav);
+    event(MotionEvent.ACTION_DOWN, slotX(7), slotY(7));
+    event(MotionEvent.ACTION_MOVE, slotX(7) - 60, slotY(7));
     check(view.hold == 0, "moving away cancels hold");
-    event(MotionEvent.ACTION_UP, 250, view.nav);
-    event(MotionEvent.ACTION_DOWN, 355, view.nav);
+    event(MotionEvent.ACTION_UP, slotX(7) - 60, slotY(7));
+    event(MotionEvent.ACTION_DOWN, slotX(7), slotY(7));
     view.hold = SystemClock.uptimeMillis() - 1900;
     draw();
     check(dialog.isShowing(), "parent hold");
@@ -503,12 +715,12 @@ public class PlayTest extends Game {
       deadline = 1;
       view.timeout.run();
       draw();
-      tap(98, view.nav);
+      tab(1);
       check(
           view.panes[0].toy == 2 && !view.getKeepScreenOn(),
           "sleep blocks input and releases wake lock");
-      touch(MotionEvent.ACTION_DOWN, new int[] {9}, 355, view.nav);
-      touch(MotionEvent.ACTION_CANCEL, new int[] {9}, 355, view.nav);
+      touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(7), slotY(7));
+      touch(MotionEvent.ACTION_CANCEL, new int[] {9}, slotX(7), slotY(7));
       check(view.hold == 0, "cancel parent hold");
       finishTest("PASS");
     } catch (Throwable e) {

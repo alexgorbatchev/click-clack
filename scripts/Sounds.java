@@ -6,7 +6,7 @@ class Sounds {
   public static void main(String[] args) throws Exception {
     String[] names = {
       "click", "rattle", "bell", "whistle", "pop", "chime", "roll", "knock", "low", "mid", "high",
-      "chuff", "ratchet"
+      "chuff", "ratchet", "slide", "rumble"
     };
     Random rng = new Random(82);
     for (String name : names) {
@@ -57,6 +57,16 @@ class Sounds {
                 yield (.77 * air + .1 * Math.sin(a * (153 - 170 * t)))
                     * Math.min(1, 45 * t)
                     * Math.exp(-14 * t);
+              }
+              case "slide" -> {
+                air += .32 * (noise - air);
+                yield .9 * air * Math.sin(Math.PI * Math.min(1, t / .34));
+              }
+              case "rumble" -> {
+                air += .055 * (noise - air);
+                yield (2.6 * air + .16 * Math.sin(a * (52 + 24 * t)))
+                    * Math.sin(Math.PI * Math.min(1, t))
+                    * 1.2;
               }
               case "ratchet" ->
                   (.35 * noise + .4 * Math.sin(a * 1500)) * Math.exp(-160 * t)

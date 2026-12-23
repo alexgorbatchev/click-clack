@@ -8,34 +8,6 @@ import android.graphics.*;
 // Parts that spin are strips of one pose lit from successive angles. Turning the picture
 // one way and choosing the light that turned the other keeps every highlight in place.
 final class SwitchboardArt {
-  static final int[] LAYERS = {
-    sb_back,
-    sb_wheel,
-    friends,
-    sb_gear,
-    sb_arm,
-    sb_pinion,
-    sb_wheelshade,
-    sb_fox,
-    sb_bunny,
-    sb_bear,
-    sb_raccoon,
-    sb_armshade,
-    sb_beadoff,
-    sb_beadon,
-    sb_gong,
-    sb_grip,
-    sb_shaft,
-    sb_tipred,
-    sb_tipsun,
-    sb_tipsky,
-    sb_redoff,
-    sb_sunoff,
-    sb_skyoff,
-    sb_redon,
-    sb_sunon,
-    sb_skyon
-  };
   private static final int[] CABINS = {sb_fox, sb_bunny, sb_bear, sb_raccoon};
   private static final int[] DARK = {sb_redoff, sb_sunoff, sb_skyoff};
   private static final int[] LIT = {sb_redon, sb_sunon, sb_skyon};
@@ -48,7 +20,6 @@ final class SwitchboardArt {
   private final Pieces pieces;
   private final Switchboard toy;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-  private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Rect src = new Rect();
   private final RectF dst = new RectF();
   private final Shader[] halos = {
@@ -60,7 +31,6 @@ final class SwitchboardArt {
   SwitchboardArt(Pieces pieces, Switchboard toy) {
     this.pieces = pieces;
     this.toy = toy;
-    light.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
   }
 
   void icon(Canvas canvas, float cx, float cy) {
@@ -84,14 +54,7 @@ final class SwitchboardArt {
   }
 
   private void glow(Shader shader, float x, float y, float radius, float opacity) {
-    if (opacity <= .004f) return;
-    c.save();
-    c.translate(x, y);
-    c.scale(radius, radius);
-    light.setShader(shader);
-    light.setAlpha(round(255 * min(1, opacity)));
-    c.drawCircle(0, 0, 1, light);
-    c.restore();
+    pieces.glow(shader, x, y, radius, opacity);
   }
 
   // Strips hold count poses over sector degrees, the angle at which the part looks the same again.

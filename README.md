@@ -2,17 +2,24 @@
 
 [Download Click Clack for Android](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) · Android 8.0 or later
 
-An offline Android busy board with a wooden door, a toy railway, a marble run and a musical Ferris wheel. There are no scores, ads, accounts, network permissions or puzzles to finish.
+An offline Android busy board with a wooden door, a toy railway, a marble run, a musical Ferris wheel, a lift, a wall of latches and a rocket. There are no scores, ads, accounts, network permissions or puzzles to finish.
 
-<img src="docs/fold.png" width="100%" alt="A lit Ferris wheel beside a moving steam train on an unfolded phone">
+<img src="docs/fold.png" width="100%" alt="A rocket and a lift side by side on an unfolded phone">
 
-On the cover screen, play with one toy in portrait. Open a large foldable to play with two toys at once, one with each hand. Folding keeps the last toy you touched on the cover. Unfold to pick up where you left off on both sides.
+Held upright, a phone shows one toy. Turn it sideways, or open a large foldable, to play with two toys at once, one with each hand. Turning back or folding keeps the last toy you touched. The game follows the phone's auto-rotate setting, so turn that off to hold the screen still.
+
+<img src="docs/sideways.png" width="100%" alt="A rocket in space beside a four-storey lift on a phone held sideways">
 
 <p>
-  <img src="docs/door.png" width="24%" alt="Fox peeking through a door with a sliding bolt and a blue key">
+  <img src="docs/door.png" width="24%" alt="A half-open door with a sliding bolt and a blue key">
   <img src="docs/train.png" width="24%" alt="Toy train crossing at night with a barrier lever and a bell">
   <img src="docs/marbles.png" width="24%" alt="Marble dispenser, pinwheel and three hanging bells">
   <img src="docs/wheel.png" width="24%" alt="Four animals riding a Ferris wheel with a hand crank and three switches">
+</p>
+<p>
+  <img src="docs/lift.png" width="24%" alt="Animals waiting for a lift with four coloured buttons">
+  <img src="docs/latches.png" width="24%" alt="Four small doors standing open with an animal behind each">
+  <img src="docs/rocket.png" width="24%" alt="Fox flying a rocket among the stars with a throttle and a guarded launch button">
 </p>
 
 ## Play
@@ -21,6 +28,10 @@ On the cover screen, play with one toy in portrait. Open a large foldable to pla
 - **Train** — Tap the signal lights to start or stop the train. Push the train in either direction, even on red. Lift the striped barrier by hand or use the yellow lever. Tap the engine for a whistle and the red button for a bell.
 - **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate to release the queue. Marbles spin the pinwheel and ring three bells on their way down. Sweep a finger across the bells to play them in either direction.
 - **Ferris wheel** — Flip the switches to light the bulbs. Each colour plays its own note as it passes the bell. Turn the crank or spin the wheel by hand. Quick taps add speed and holding still brakes the ride. Tap a cabin to make its passenger hop. Light the whole border to ring the bell and make everyone jump.
+
+- **Lift** — Press a coloured button to send the lift to that floor. Whoever is riding gets off and whoever is waiting gets on. Press several buttons to queue the stops, or carry the cabin up and down by hand.
+- **Latches** — Lift the hook, turn the dial to the star, press all three buttons and steer the knob around its slot. Each door pops ajar when its latch is undone. Closing a door fastens it again, and the animals trade places. Open all four for a shower of stars.
+- **Rocket** — Slide the throttle to fly higher or come back down to land. Drag the sky to steer. Lift the striped guard and press the red button to launch straight into a loop. The switches work the lights and the landing legs. Each landing brings a new pilot.
 
 Use the picture tabs to switch toys. Choosing a toy that's already on the other side swaps the two boards. The game remembers the selected toys across launches.
 
@@ -38,9 +49,20 @@ just run SERIAL
 
 The universal APK in `dist/click-clack.apk` runs on Android 8.0 and later. The build uses the Android SDK directly, shrinks with R8 and generates a local signing key on the first build. Keep the ignored key in `.state/` private and preserve it for compatible updates. A separate checkout generates its own key.
 
+## Artwork
+
+The wooden and metal parts are Blender models in `art/`. Render named parts to `.tmp/art/` and pack them into the app with [uv](https://docs.astral.sh/uv/) and `cwebp`:
+
+```sh
+art/render games lift_front cub_frame
+art/encode lift_front cub_frame
+```
+
+`art/games.py` holds the lift, latches and rocket, `art/wheel.py` the Ferris wheel (pack that one with `art/encode-wheel`), and `art/boards.py` everything else. `art/cutout.swift` cuts the animals out of their background on macOS.
+
 ## Verification
 
-Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all four toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
+Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all seven toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
 
 ```sh
 export ANDROID_SERIAL=emulator-5554

@@ -7,21 +7,94 @@ import android.content.res.Resources;
 import android.graphics.*;
 
 final class Painter {
-  static final int TAB_COUNT = 4, TAB_WIDTH = 312, TAB_STEP = TAB_WIDTH / TAB_COUNT;
+  static final int TOYS = 7, BRASS = 0xff6b4c1c;
+  static final int[] FRIENDS = {pal0, pal1, pal2, pal3};
   static final int[] BALLS = {redball, blueball, greenball, yellowball};
   static final int[] BELLS = {redbell, bluebell, greenbell};
-  // The camera sees through the porthole. Later views omit the transparent
-  // columns behind the opening door. All are 1.5 pixels per board unit.
-  static final int[] HINGE = {
-    swing01, swing02, swing03, swing04, swing05, swing06, swing07, swing08, swing09, swing10,
-    swing11, swing12, swing13, swing14, swing15, swing16, swing17, swing18, swing19, swing20,
-    swing21, swing22, swing23, swing24, swing25, swing26, swing27, swing28, swing29, swing30,
-    swing31, swing32, swing33, swing34, swing35, swing36, swing37, swing38, swing39, swing40
+  // Parts that cast their own shadow come first, because those take the longest to prepare.
+  static final int[] RAISED = {
+    leaf,
+    lift_front,
+    sb_fox,
+    sb_bunny,
+    sb_bear,
+    sb_raccoon,
+    sb_gong,
+    sb_grip,
+    sb_shaft,
+    sb_tipred,
+    sb_tipsun,
+    sb_tipsky,
+    lift_frame,
+    cub_hook,
+    cub_dial,
+    cub_buttons,
+    cub_maze,
+    cub_arm,
+    cub_eye,
+    cub_strike,
+    cub_knob,
+    cub_slider,
+    cub_hinge,
+    rk_panel,
+    rk_launch,
+    rk_cover,
+    boltknob,
+    console,
+    arm,
+    signal,
+    bellcap,
+    knob,
+    paddle,
+    drop,
+    cup
+  };
+  static final int[] FLAT = {
+    friends,
+    night,
+    sb_back,
+    sb_wheel,
+    sb_gear,
+    sb_arm,
+    sb_pinion,
+    sb_wheelshade,
+    sb_armshade,
+    sb_beadoff,
+    sb_beadon,
+    sb_redoff,
+    sb_sunoff,
+    sb_skyoff,
+    sb_redon,
+    sb_sunon,
+    sb_skyon,
+    pal0,
+    pal1,
+    pal2,
+    pal3,
+    lift_back,
+    lift_cabin,
+    lift_door,
+    cub_frame,
+    rk_frame,
+    rk_ship,
+    rk_flame,
+    rk_planet,
+    rk_pad,
+    runway,
+    trim,
+    engine,
+    coachblue,
+    coachgreen,
+    walnutwide
   };
   final Door door;
   final Railway rail;
   final Marbles run;
   final SwitchboardArt switchboard;
+  final LiftArt lift;
+  final LatchesArt latches;
+  final RocketArt rocket;
+  final Hinged hinged;
   final Pieces pieces;
   final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
   final Rect src = new Rect();
@@ -34,12 +107,16 @@ final class Painter {
       new LinearGradient(0, 0, 1, 0, 0x6c210b03, 0x00210b03, Shader.TileMode.CLAMP);
   Canvas c;
 
-  Painter(Resources resources, Door door, Railway rail, Marbles run, Switchboard switches) {
-    this.door = door;
-    this.rail = rail;
-    this.run = run;
+  Painter(Resources resources, Mechanisms[] toys) {
+    door = (Door) toys[0];
+    rail = (Railway) toys[1];
+    run = (Marbles) toys[2];
     pieces = new Pieces(resources);
-    switchboard = new SwitchboardArt(pieces, switches);
+    hinged = new Hinged(pieces);
+    switchboard = new SwitchboardArt(pieces, (Switchboard) toys[3]);
+    lift = new LiftArt(pieces, (Lift) toys[4]);
+    latches = new LatchesArt(pieces, hinged, (Latches) toys[5]);
+    rocket = new RocketArt(pieces, (Rocket) toys[6]);
   }
 
   static Shader halo(int color) {
@@ -88,60 +165,72 @@ final class Painter {
       return;
     }
     float width = dual ? w * .5f : w;
-    pieces.draw(walnut, 0, 0, width, h);
-    if (dual) pieces.draw(walnut, width, 0, width, h);
+    int wood = width > .8f * h ? walnutwide : walnut;
+    pieces.draw(wood, 0, 0, width, h);
+    if (dual) pieces.draw(wood, width, 0, width, h);
   }
 
-  static int tabStart(boolean withGear) {
-    return withGear ? 0 : (400 - TAB_WIDTH) / 2;
-  }
-
-  void draw(int board, float nav, boolean withGear, boolean asleep, float progress) {
+  void draw(int board, Shelf shelf, boolean withGear, boolean asleep, float progress) {
     if (!asleep) {
       if (board == 0) drawDoor();
       if (board == 1) drawRail();
       if (board == 2) drawRun();
       if (board == 3) switchboard.draw(c);
-      for (int i = 0; i < TAB_COUNT; i++) {
+      if (board == 4) lift.draw(c);
+      if (board == 5) latches.draw(c);
+      if (board == 6) rocket.draw(c);
+      for (int i = 0; i < TOYS; i++) {
         c.save();
-        c.translate(tabStart(withGear) + (i + .5f) * TAB_STEP, nav);
-        c.scale(.8f, .8f);
+        c.translate(shelf.x(i), shelf.y(i));
+        c.scale(shelf.size, shelf.size);
         pieces.raised(i == board ? active : idle, -47, -44, 94, 88, 4);
-        if (i == 0) {
-          clip(-30, -35, 60, 60, 30);
-          pieces.draw(fox, -31, -36, 62, 62);
-        } else if (i == 1) {
-          c.translate(-36, -31);
-          c.scale(.295f, .295f);
-          loco(0, 0);
-        } else if (i == 2) {
-          marble(0, -15, 5, 15);
-          marble(1, 15, 5, 15);
-          marble(2, 0, -18, 15);
-        } else {
-          switchboard.icon(c, 0, -5);
-        }
+        icon(i);
         c.restore();
       }
-      if (!withGear) {
-        pieces.draw(stud, 12, nav - 12, 24, 24);
-        pieces.draw(stud, 364, nav - 12, 24, 24);
-      }
+      if (!withGear) pieces.draw(stud, shelf.x(TOYS) - 12, shelf.y(TOYS) - 12, 24, 24);
     }
     if (withGear) {
       c.save();
-      c.rotate(progress * 60, 355, nav);
-      pieces.raised(cog, 323, nav - 32, 64, 64, 4);
+      c.translate(shelf.x(TOYS), shelf.y(TOYS));
+      c.scale(shelf.size / .8f, shelf.size / .8f);
+      c.save();
+      c.rotate(progress * 60);
+      pieces.raised(cog, -32, -32, 64, 64, 4);
       c.restore();
       if (progress > 0) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setColor(0xffffd56a);
         p.setStrokeWidth(5);
-        c.drawArc(322, nav - 33, 388, nav + 33, -90, 360 * progress, false, p);
+        c.drawArc(-33, -33, 33, 33, -90, 360 * progress, false, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(Color.WHITE);
       }
+      c.restore();
+    }
+  }
+
+  private void icon(int toy) {
+    if (toy == 0) {
+      clip(-30, -35, 60, 60, 30);
+      pieces.draw(fox, -31, -36, 62, 62);
+    } else if (toy == 1) {
+      c.translate(-36, -31);
+      c.scale(.295f, .295f);
+      loco(0, 0);
+    } else if (toy == 2) {
+      marble(0, -15, 5, 15);
+      marble(1, 15, 5, 15);
+      marble(2, 0, -18, 15);
+    } else if (toy == 3) {
+      switchboard.icon(c, 0, -5);
+    } else if (toy == 4) {
+      pieces.raised(icon_lift, -31, -37, 62, 65, 3);
+    } else if (toy == 5) {
+      pieces.raised(icon_latch, -30, -39, 60, 69, 3);
+    } else {
+      c.rotate(24, 0, -5);
+      pieces.draw(rk_ship, -21, -40, 42, 71);
     }
   }
 
@@ -150,7 +239,7 @@ final class Painter {
     pieces.draw(doorframe, 0, 0, 400, 676);
     float reveal = Mechanisms.clamp((t - .18f) * 1.45f);
     reveal = reveal * reveal * (3 - 2 * reveal);
-    float hop = (float) sin(door.peek * 19) * door.peek * 14;
+    float hop = abs((float) sin(door.peek * 19)) * door.peek * 14;
     if (reveal > 0) {
       for (int i = -1; i <= 1; i++) {
         float size = (i == 0 ? 49 : 34) * reveal;
@@ -158,47 +247,47 @@ final class Painter {
         pieces.raised(star, 200 + i * 59 - size / 2, y - size / 2, size, size, 4);
       }
     }
-    portrait(
-        door.friend,
-        200,
-        166 + 113 * reveal,
-        216 + 78 * reveal,
-        216 + 94 * reveal,
-        108 - 89 * reveal,
-        hop);
-    int frame = round(t * HINGE.length);
-    if (frame == 0) {
-      pieces.raised(leaf, 21, 21, 358, 638, 5);
-      float jiggle = (float) sin(door.shake * 61) * door.shake * 9;
-      float x = 89 + 106 * door.bolt.value + jiggle;
-      pieces.raised(bolt, x - 66, 305, 283, 156, 9);
-      pieces.raised(sleeve, 222, 311, 102, 126, 4);
-      boolean shut = door.key.target > .04f;
-      pieces.raised(shut ? locked : unlocked, 96, 440, 40, 40, 3);
-      c.save();
-      c.rotate(90 * door.key.value + (shut ? jiggle : 0), 116, 545);
-      pieces.raised(key, 44, 496, 150, 106, 5);
-      c.restore();
-      float lift = door.pull.value;
-      pieces.raised(pull, 168 + jiggle, 478 - 5 * lift, 212, 138, 11 + lift * 6);
-    } else {
-      int id = HINGE[frame - 1];
-      Bitmap view = pieces.image(id);
-      // As the door turns toward us its shadow spreads across the recess.
-      float angle = t * (float) toRadians(92);
-      float edge = 27 + 344 * (float) cos(angle) + 60 * (float) sin(angle);
-      c.save();
-      clip(23, 22, 354, 630, 23);
-      c.translate(edge, 0);
-      c.scale(16 + 112 * (float) sin(angle), 1);
-      p.setShader(doorShadow);
-      c.drawRect(-32, 0, 1, 676, p);
-      p.setShader(null);
-      c.restore();
-      pieces.draw(id, 0, -27, 730f * view.getWidth() / view.getHeight(), 730);
-    }
+    // The animal climbs down from the window to the shelf while the door hides its feet.
+    float down = Mechanisms.clamp((t - .1f) * 1.7f);
+    down = down * down * (3 - 2 * down);
+    pieces.friend(door.friend, 200, 283 + 156 * down - hop, 234 + 62 * down);
+
+    hinged.set(t, 27, 60, 200, 338, 3100);
+    float open = hinged.open();
+    // As the door turns toward us its shadow spreads across the recess.
+    c.save();
+    clip(23, 22, 354, 630, 23);
+    c.translate(hinged.x(379, 0), 0);
+    c.scale(16 + 112 * open, 1);
+    p.setShader(doorShadow);
+    p.setAlpha(round(255 * open));
+    c.drawRect(-32, 0, 1, 676, p);
+    p.setShader(null);
+    p.setAlpha(255);
+    c.restore();
+
+    float jiggle = (float) sin(door.shake * 61) * door.shake * 9;
+    boolean shut = door.key.target > .04f;
+    float x = 89 + 106 * door.bolt.value + jiggle, lift = door.pull.value;
+    float turn = 90 * door.key.value + (shut ? jiggle : 0), grip = 478 - 5 * lift;
+    hinged.shadow(leaf, 21, 21, 358, 638, -10, 5);
+    hinged.part(leaf, 21, 21, 358, 638, -10, 13, 0xff045750);
+    for (int y = 98; y <= 578; y += 480) hinged.strap(strap, y - 60, 47, 120, 13);
     pieces.raised(hinge, -5, 35, 62, 132, 4);
     pieces.raised(hinge, -5, 515, 62, 132, 4);
+    hinged.shadow(shut ? locked : unlocked, 96, 440, 40, 40, 14, 3);
+    hinged.part(shut ? locked : unlocked, 96, 440, 40, 40, 14, 22, BRASS);
+    hinged.rotate(turn, 116, 545);
+    hinged.shadow(key, 44, 496, 150, 106, 37, 5);
+    hinged.part(key, 44, 496, 150, 106, 37, 52, 0xff083f78);
+    hinged.shadow(boltrod, x - 48, 347, 240, 50, 28, 9);
+    hinged.part(boltrod, x - 48, 347, 240, 50, 28, 54, BRASS);
+    hinged.shadow(boltknob, x - 47, 328, 86, 86, 28, 9);
+    hinged.shadow(sleeve, 222, 311, 102, 126, 28, 4);
+    hinged.part(sleeve, 222, 311, 102, 126, 28, 62, BRASS);
+    hinged.ball(boltknob, x - 4, 371, 86, 54);
+    hinged.shadow(pull, 168 + jiggle, grip, 212, 138, 28, 11 + lift * 6);
+    hinged.part(pull, 168 + jiggle, grip, 212, 138, 30, 52, 0xffa8680c);
     pieces.raised(keeper, 330, 288, 86, 176, 5);
   }
 

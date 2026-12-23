@@ -193,8 +193,9 @@ public class Game extends Activity {
     final Door door = new Door(this::play);
     final Railway rail = new Railway(this::play);
     final Marbles marbles = new Marbles(this::play);
-    final Mechanisms[] toys = {door, rail, marbles};
-    final Painter art = new Painter(getResources(), door, rail, marbles);
+    final Switchboard switches = new Switchboard(this::play);
+    final Mechanisms[] toys = {door, rail, marbles, switches};
+    final Painter art = new Painter(getResources(), door, rail, marbles, switches);
     final Pane[] panes = {new Pane(), new Pane()};
     int focus;
     boolean dual;
@@ -208,7 +209,7 @@ public class Game extends Activity {
       setKeepScreenOn(true);
       focus = prefs.getInt("focus", 0);
       panes[focus].toy = prefs.getInt("board", 0);
-      panes[1 - focus].toy = prefs.getInt("other", (panes[focus].toy + 1) % 3);
+      panes[1 - focus].toy = prefs.getInt("other", (panes[focus].toy + 1) % toys.length);
     }
 
     final Runnable timeout =
@@ -227,8 +228,11 @@ public class Game extends Activity {
       if (!hasWindowFocus() || resting()) return;
       Integer id = sounds.get(name);
       if (audio && id != null) pool.play(id, .65f, .65f, 1, 0, 1);
-      if (vibration && !name.equals("roll"))
-        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+      if (vibration && !name.equals("roll") && !name.equals("chuff"))
+        performHapticFeedback(
+            name.equals("ratchet")
+                ? HapticFeedbackConstants.CLOCK_TICK
+                : HapticFeedbackConstants.KEYBOARD_TAP);
     }
 
     @Override
@@ -299,6 +303,8 @@ public class Game extends Activity {
         art.draw(pane.toy, nav, i == count - 1, asleep, progress);
         canvas.restore();
       }
+      // Start after the first board has drawn, leaving startup free to load its own parts.
+      if (playing) art.pieces.prepareWheel();
       if (progress >= 1) {
         cancel();
         settings();
@@ -365,13 +371,13 @@ public class Game extends Activity {
         if (x < 0 || x > 400 || y < 0 || y > nav + 48) return;
         boolean withGear = !dual || side == 1;
         pointer = event.getPointerId(index);
-        if (y >= nav - 47 && withGear && x >= 314) {
+        if (y >= nav - 47 && withGear && x >= Painter.TAB_WIDTH) {
           hold = SystemClock.uptimeMillis();
           parent = true;
         } else if (!resting()) {
           if (y >= nav - 47) {
-            int choice = max(0, min(2, round((x - Painter.firstTab(withGear)) / Painter.TAB_STEP)));
-            select(side, choice);
+            int choice = (int) ((x - Painter.tabStart(withGear)) / Painter.TAB_STEP);
+            select(side, max(0, min(toys.length - 1, choice)));
             play("click");
           } else if (y <= 676) {
             select(side, toy);

@@ -7,7 +7,7 @@ import android.content.res.Resources;
 import android.graphics.*;
 
 final class Painter {
-  static final int TAB_STEP = 102;
+  static final int TAB_COUNT = 4, TAB_WIDTH = 312, TAB_STEP = TAB_WIDTH / TAB_COUNT;
   static final int[] BALLS = {redball, blueball, greenball, yellowball};
   static final int[] BELLS = {redbell, bluebell, greenbell};
   // The camera sees through the porthole. Later views omit the transparent
@@ -21,6 +21,7 @@ final class Painter {
   final Door door;
   final Railway rail;
   final Marbles run;
+  final SwitchboardArt switchboard;
   final Pieces pieces;
   final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
   final Rect src = new Rect();
@@ -33,11 +34,12 @@ final class Painter {
       new LinearGradient(0, 0, 1, 0, 0x6c210b03, 0x00210b03, Shader.TileMode.CLAMP);
   Canvas c;
 
-  Painter(Resources resources, Door door, Railway rail, Marbles run) {
+  Painter(Resources resources, Door door, Railway rail, Marbles run, Switchboard switches) {
     this.door = door;
     this.rail = rail;
     this.run = run;
     pieces = new Pieces(resources);
+    switchboard = new SwitchboardArt(pieces, switches);
   }
 
   static Shader halo(int color) {
@@ -90,8 +92,8 @@ final class Painter {
     if (dual) pieces.draw(walnut, width, 0, width, h);
   }
 
-  static int firstTab(boolean withGear) {
-    return withGear ? 56 : 98;
+  static int tabStart(boolean withGear) {
+    return withGear ? 0 : (400 - TAB_WIDTH) / 2;
   }
 
   void draw(int board, float nav, boolean withGear, boolean asleep, float progress) {
@@ -99,25 +101,27 @@ final class Painter {
       if (board == 0) drawDoor();
       if (board == 1) drawRail();
       if (board == 2) drawRun();
-      for (int i = 0; i < 3; i++) {
-        float x = firstTab(withGear) + i * TAB_STEP;
-        pieces.raised(i == board ? active : idle, x - 47, nav - 44, 94, 88, 4);
+      if (board == 3) switchboard.draw(c);
+      for (int i = 0; i < TAB_COUNT; i++) {
+        c.save();
+        c.translate(tabStart(withGear) + (i + .5f) * TAB_STEP, nav);
+        c.scale(.8f, .8f);
+        pieces.raised(i == board ? active : idle, -47, -44, 94, 88, 4);
         if (i == 0) {
-          c.save();
-          clip(x - 30, nav - 35, 60, 60, 30);
-          pieces.draw(fox, x - 31, nav - 36, 62, 62);
-          c.restore();
+          clip(-30, -35, 60, 60, 30);
+          pieces.draw(fox, -31, -36, 62, 62);
         } else if (i == 1) {
-          c.save();
-          c.translate(x - 36, nav - 31);
+          c.translate(-36, -31);
           c.scale(.295f, .295f);
           loco(0, 0);
-          c.restore();
+        } else if (i == 2) {
+          marble(0, -15, 5, 15);
+          marble(1, 15, 5, 15);
+          marble(2, 0, -18, 15);
         } else {
-          marble(0, x - 15, nav + 5, 15);
-          marble(1, x + 15, nav + 5, 15);
-          marble(2, x, nav - 18, 15);
+          switchboard.icon(c, 0, -5);
         }
+        c.restore();
       }
       if (!withGear) {
         pieces.draw(stud, 12, nav - 12, 24, 24);
@@ -213,7 +217,7 @@ final class Painter {
   void train(float x) {
     float speed = rail.speed / 126;
     float rotation = -rail.travel * 180 / ((float) PI * 30);
-    float bob = (float) sin(rail.travel / 15) * 1.35f * speed;
+    float bob = (float) sin(rail.travel / 15) * 1.35f * abs(speed);
     bob -= rail.whistle * 3 * (float) sin((.86f - rail.whistle) * 27);
     c.save();
     c.translate(x, 137);
@@ -232,7 +236,7 @@ final class Painter {
     for (int j = 0; j < 2; j++) {
       int start = 257 + 201 * j;
       if (x + start > 420 || x + start < -203) continue;
-      float y = 27 + (float) sin(rail.travel / 19 + j) * speed * 1.5f;
+      float y = 27 + (float) sin(rail.travel / 19 + j) * abs(speed) * 1.5f;
       pieces.draw(j == 0 ? coachblue : coachgreen, start - 20, y + 25, 220, 116);
       portrait(1 + j, start + 90, y + 84, 42, 46, 9, 0);
       for (int k = 0; k < 2; k++) {
@@ -260,10 +264,10 @@ final class Painter {
     pieces.draw(rail.running ? go : greenoff, 68, 136, 44, 44);
     glow(rail.running ? greenGlow : redGlow, rail.running ? 90 : 34, 158, 43, .46f);
     c.save();
-    c.rotate(-64 * (1 - rail.arm.value), 62, 370);
-    pieces.raised(arm, 52, 351, 332, 38, 9);
+    c.rotate(rail.armAngle(), Railway.HINGE_X, Railway.HINGE_Y);
+    pieces.raised(arm, Railway.HINGE_X - 10, Railway.HINGE_Y - 19, 332, 38, 9);
     c.restore();
-    pieces.raised(pivot, 34, 342, 56, 56, 5);
+    pieces.raised(pivot, Railway.HINGE_X - 28, Railway.HINGE_Y - 28, 56, 56, 5);
     c.restore();
     pieces.raised(console, 0, 412, 400, 264, 5);
     float cy = 480 + rail.lever.value * 124;
@@ -320,9 +324,16 @@ final class Painter {
     marble(run.gate.target == 1 ? 2 : 0, 291, 156, 19);
     for (int i = 0; i < 3; i++) {
       float x = Marbles.BELL_X[i], top = 424 + i * 18;
+      Mechanisms.Spring shell = run.bells[i];
+      float strength = Mechanisms.clamp((abs(shell.speed) + 16 * abs(shell.value)) / 690);
+      if (strength > .02f) glow(goldGlow, x, top + 28, 60, .62f * strength);
       c.save();
-      c.rotate(-run.bells[i].value, x, top);
-      pieces.raised(BELLS[i], x - 23, top - 12, 46, 58, 5);
+      c.rotate(-run.clappers[i].value, x, top);
+      pieces.raised(clapper, x - 10, top - 2, 20, 52, 3);
+      c.restore();
+      c.save();
+      c.rotate(-shell.value, x, top);
+      pieces.raised(BELLS[i], x - 29, top - 12, 58, 52, 5);
       c.restore();
     }
     for (int i = 0; i < 4; i++) {

@@ -2,23 +2,25 @@
 
 [Download Click Clack for Android](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) · Android 8.0 or later
 
-An offline Android busy board with a wooden door, a toy railway and a musical marble run. There are no scores, ads, accounts, network permissions or puzzles to finish.
+An offline Android busy board with a wooden door, a toy railway, a marble run and a musical Ferris wheel. There are no scores, ads, accounts, network permissions or puzzles to finish.
 
-<img src="docs/fold.png" width="100%" alt="Click Clack on an unfolded phone, with the fox door on the left and the railway on the right">
+<img src="docs/fold.png" width="100%" alt="A lit Ferris wheel beside a moving steam train on an unfolded phone">
 
 On the cover screen, play with one toy in portrait. Open a large foldable to play with two toys at once, one with each hand. Folding keeps the last toy you touched on the cover. Unfold to pick up where you left off on both sides.
 
 <p>
-  <img src="docs/door.png" width="32%" alt="Fox peeking through a door with a sliding bolt and a blue key">
-  <img src="docs/train.png" width="32%" alt="Toy train crossing at night with a barrier lever and a bell">
-  <img src="docs/marbles.png" width="32%" alt="Marbles waiting at a gate above a pinwheel and ramps">
+  <img src="docs/door.png" width="24%" alt="Fox peeking through a door with a sliding bolt and a blue key">
+  <img src="docs/train.png" width="24%" alt="Toy train crossing at night with a barrier lever and a bell">
+  <img src="docs/marbles.png" width="24%" alt="Marble dispenser, pinwheel and three hanging bells">
+  <img src="docs/wheel.png" width="24%" alt="Four animals riding a Ferris wheel with a hand crank and three switches">
 </p>
 
 ## Play
 
 - **Door** — Slide the red bolt left, turn the blue key sideways and pull the yellow handle. Taps also work. Close the door for a different animal. Try the handle with either lock engaged to hear it rattle.
-- **Train** — Tap the signal lights to start or stop the train. Move the yellow lever to raise or lower the barrier. Tap the engine for a whistle and the red button for a bell.
-- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate to release the queue. Marbles spin the wheel and ring three bells on their way down. Try turning the wheel or playing the bells by hand.
+- **Train** — Tap the signal lights to start or stop the train. Push the train in either direction, even on red. Lift the striped barrier by hand or use the yellow lever. Tap the engine for a whistle and the red button for a bell.
+- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate to release the queue. Marbles spin the pinwheel and ring three bells on their way down. Sweep a finger across the bells to play them in either direction.
+- **Ferris wheel** — Flip the switches to light the bulbs. Each colour plays its own note as it passes the bell. Turn the crank or spin the wheel by hand. Quick taps add speed and holding still brakes the ride. Tap a cabin to make its passenger hop. Light the whole border to ring the bell and make everyone jump.
 
 Use the picture tabs to switch toys. Choosing a toy that's already on the other side swaps the two boards. The game remembers the selected toys across launches.
 
@@ -38,7 +40,7 @@ The universal APK in `dist/click-clack.apk` runs on Android 8.0 and later. The b
 
 ## Verification
 
-Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all three toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
+Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all four toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint.
 
 ```sh
 export ANDROID_SERIAL=emulator-5554

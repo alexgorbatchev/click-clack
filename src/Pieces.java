@@ -12,7 +12,7 @@ final class Pieces {
   private final SparseArray<Bitmap> shadows = new SparseArray<>();
   private final RectF dst = new RectF();
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-  private Thread loader;
+  private Thread hingeLoader, wheelLoader;
   Canvas canvas;
 
   Pieces(Resources res) {
@@ -35,22 +35,31 @@ final class Pieces {
   }
 
   void prepareHinge() {
-    if (loader != null) return;
-    loader =
+    if (hingeLoader == null) hingeLoader = prepare("Door artwork", Painter.HINGE);
+  }
+
+  void prepareWheel() {
+    if (wheelLoader == null) wheelLoader = prepare("Wheel artwork", SwitchboardArt.LAYERS);
+  }
+
+  private Thread prepare(String name, int[] parts) {
+    Thread loader =
         new Thread(
             () -> {
               android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-              for (int id : Painter.HINGE) {
+              for (int id : parts) {
                 if (Thread.currentThread().isInterrupted()) return;
                 image(id).prepareToDraw();
               }
             },
-            "Door artwork");
+            name);
     loader.start();
+    return loader;
   }
 
   void stopLoading() {
-    if (loader != null) loader.interrupt();
+    if (hingeLoader != null) hingeLoader.interrupt();
+    if (wheelLoader != null) wheelLoader.interrupt();
   }
 
   void draw(int id, float x, float y, float w, float h) {

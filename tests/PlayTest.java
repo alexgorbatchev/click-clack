@@ -7,6 +7,8 @@ import android.view.MotionEvent;
 import android.widget.Button;
 import android.widget.RadioButton;
 import java.io.*;
+import java.util.ArrayList;
+import java.util.Arrays;
 import org.jacoco.agent.rt.RT;
 
 public class PlayTest extends Game {
@@ -127,6 +129,7 @@ public class PlayTest extends Game {
     door();
     train();
     marbles();
+    fourthTab();
     fold();
     grownups();
   }
@@ -174,7 +177,7 @@ public class PlayTest extends Game {
   }
 
   void train() {
-    tap(155, view.nav);
+    tap(117, view.nav);
     Railway r = view.rail;
     check(view.panes[view.focus].toy == 1, "train tab");
     tap(89, 510);
@@ -185,6 +188,18 @@ public class PlayTest extends Game {
     drag(99, 480, 99, 650);
     step(r, 75);
     check(r.arm.value == 1, "lower barrier");
+    event(MotionEvent.ACTION_DOWN, 300, 370);
+    event(MotionEvent.ACTION_MOVE, 264, 244);
+    check(
+        Math.abs(r.arm.value - .5f) < .01f && r.arm.value == r.lever.value && r.whistle == 0,
+        "striped arm follows the finger and drives the lever");
+    draw();
+    event(MotionEvent.ACTION_UP, 166, 156);
+    step(r, 70);
+    check(r.arm.value == 0, "arm snaps up");
+    tap(166, 156);
+    step(r, 70);
+    check(r.arm.value == 1, "tap the raised arm to lower it");
     tap(280, 536);
     tap(210, 228);
     check(r.ring > 0 && r.whistle > 0, "train sounds");
@@ -204,10 +219,40 @@ public class PlayTest extends Game {
     float stopped = r.travel;
     step(r, 10);
     check(stopped == r.travel && !r.moving(), "train rests");
+    drag(95, 245, 213, 245);
+    check(r.speed < 0 && !r.running, "push the train backwards on red");
+    float pushed = r.travel;
+    step(r, 6);
+    check(r.travel < pushed || r.travel > pushed + 800, "reverse coast");
+    draw();
+    event(MotionEvent.ACTION_DOWN, 283, 240);
+    event(MotionEvent.ACTION_MOVE, 163, 240);
+    check(r.speed > 0, "reverse direction by hand");
+    float held = r.travel;
+    step(r, 66);
+    event(MotionEvent.ACTION_UP, 163, 240);
+    step(r, 60);
+    check(r.travel == held && !r.moving(), "brake by holding still");
+    check(sounds.containsKey("chuff"), "wheel sound packaged");
+    for (int hz : new int[] {15, 60, 120}) {
+      Railway manual = new Railway(name -> {});
+      manual.down(200, 250);
+      for (int i = 1; i <= hz; i++) {
+        manual.step(1f / hz);
+        manual.move(200 + 132f * i / hz, 250);
+      }
+      manual.up(false);
+      float released = manual.travel;
+      step(manual, 90);
+      check(
+          Math.abs(released - (Railway.PERIOD - 132)) < .01f
+              && Math.abs(released - manual.travel - 32) < 1,
+          "reverse across the loop and coast the same distance at " + hz + " Hz");
+    }
   }
 
   void marbles() {
-    tap(260, view.nav);
+    tap(195, view.nav);
     Marbles m = view.marbles;
     check(view.panes[view.focus].toy == 2, "marble tab");
     for (int i = 0; i < 4; i++) {
@@ -266,16 +311,132 @@ public class PlayTest extends Game {
     check(m.balls.isEmpty(), "rapid releases drain");
     tap(125, 446);
     check(m.bells[0].speed > 0, "ring by hand");
+    step(m, 4);
+    float lag = m.bells[0].value - m.clappers[0].value;
+    check(lag > 15 && lag <= 23, "clapper trails the bell and stays inside the rim");
+    drag(126, 442, 278, 482);
+    check(m.bells[1].speed > 0 && m.bells[2].speed > 0, "fast sweep strikes all bells");
+    step(m, 7);
+    draw();
+    ArrayList<String> notes = new ArrayList<>();
+    Marbles chimes = new Marbles(notes::add);
+    chimes.down(278, 480);
+    chimes.move(126, 442);
+    chimes.move(168, 450);
+    chimes.move(162, 451);
+    chimes.move(281, 486);
+    chimes.up(false);
+    check(
+        notes.equals(Arrays.asList("high", "mid", "low", "mid", "high")),
+        "reverse sweeping and finger jitter play only the crossed notes");
     float wheel = m.angle;
     drag(205, 325, 275, 340);
     check(m.angle > wheel && m.spin > 0, "hand spin");
     step(m, 60);
     check(m.spin == 0, "wheel friction");
+    step(m, 150);
+    check(!m.moving(), "the bells and clappers settle");
+  }
+
+  void fourthTab() {
+    event(MotionEvent.ACTION_DOWN, 309, view.nav);
+    check(view.hold == 0 && view.panes[view.focus].toy == 3, "fourth tab next to the gear");
+    event(MotionEvent.ACTION_UP, 309, view.nav);
+    draw();
+    fairground();
+    view.arrange(2076, 2152);
+    check(view.panes[0].toy == 3 && view.panes[1].toy == 0, "unfold keeps the new toy");
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, 273, view.nav);
+    touch(MotionEvent.ACTION_UP, new int[] {9}, 273, view.nav);
+    check(view.focus == 1 && view.panes[0].toy == 0 && view.panes[1].toy == 3, "swap right");
+    draw();
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, 158, 533);
+    touch(MotionEvent.ACTION_MOVE, new int[] {9}, 104, 479);
+    step(view.switches, 9);
+    float angle = view.switches.turn;
+    check(view.switches.speed < 0 && view.switches.grip.target == 1, "reverse on the right");
+    view.arrange(1080, 2342);
+    check(
+        view.focus == 1
+            && view.switches.turn == angle
+            && view.switches.grip.target == 0
+            && view.panes[1].pointer == -1,
+        "fold during cranking keeps the angle and releases the grip");
+    view.arrange(2076, 2152);
+    tap(317, view.nav);
+    check(view.focus == 0 && view.panes[0].toy == 3 && view.panes[1].toy == 0, "swap left");
+    view.arrange(1080, 2342);
+    check(prefs.getInt("board", -1) == 3 && prefs.getInt("other", -1) == 0, "save new pair");
+  }
+
+  void fairground() {
+    Switchboard wheel = view.switches;
+    check(!wheel.moving() && sounds.containsKey("ratchet"), "quiet wheel and packaged ratchet");
+    tap(200, 40);
+    check(wheel.gong.moving() && wheel.speed == 0, "ring the bell independently");
+    for (int i = 0; i < 3; i++) {
+      float y = 455 + 78 * i;
+      drag(247, y, 307, y);
+      step(wheel, 2);
+      check(
+          wheel.on[i] && wheel.glow[2 - i] > 0 && wheel.glow[5 - i] == 0,
+          "switch lights travel around the rim");
+      step(wheel, 40);
+      check(wheel.glow[11 - i] == 1 && wheel.levers[i].value == 1, "all four lamps light");
+      drag(307, y, 247, y);
+      step(wheel, 40);
+      check(!wheel.on[i] && wheel.glow[2 - i] == 0, "slide back to turn off");
+      event(MotionEvent.ACTION_DOWN, 306, y);
+      event(MotionEvent.ACTION_MOVE, 240, y);
+      event(MotionEvent.ACTION_CANCEL, 240, y);
+      step(wheel, 6);
+      check(!wheel.on[i] && wheel.glow[11 - i] == 0, "no phantom lights after a reversal");
+      tap(250, y);
+      step(wheel, 40);
+    }
+    tap(200, 122);
+    step(wheel, 6);
+    check(wheel.hop[0] > 0 && wheel.tilt[0] != 0 && wheel.speed > 0, "fox hops and cabin sways");
+    event(MotionEvent.ACTION_DOWN, 104, 533);
+    step(wheel, 80);
+    event(MotionEvent.ACTION_UP, 104, 533);
+    check(wheel.speed == 0, "release after braking must not restart the ride");
+    drag(200, 80, 300, 135);
+    check(wheel.speed > 0, "even a flick between two frames turns the wheel");
+    for (int i = 0; i < 4; i++) tap(104, 533);
+    step(wheel, 28);
+    check(
+        wheel.burst > 0 && wheel.power > .9f && wheel.hop[3] > 0,
+        "full marquee and all riders hop");
+    draw();
+    step(wheel, 720);
+    check(!wheel.moving(), "ride coasts to rest");
+
+    ArrayList<String> soundsPlayed = new ArrayList<>();
+    Switchboard music = new Switchboard(soundsPlayed::add);
+    for (int i = 0; i < 3; i++) {
+      music.down(250, 455 + i * 78);
+      music.up(false);
+    }
+    soundsPlayed.clear();
+    music.down(158, 533);
+    for (int i = 1; i <= 120; i++) {
+      double angle = Math.toRadians(6 * i);
+      music.move(104 + 54 * (float) Math.cos(angle), 533 + 54 * (float) Math.sin(angle));
+      step(music, 1);
+    }
+    music.up(false);
+    check(soundsPlayed.contains("ratchet"), "turning teeth click");
+    soundsPlayed.removeIf("ratchet"::equals);
+    soundsPlayed.removeIf("click"::equals);
+    check(
+        soundsPlayed.equals(Arrays.asList("low", "mid", "high", "low", "mid", "high")),
+        "two crank turns play six notes in order");
   }
 
   void fold() {
-    tap(155, view.nav);
-    tap(55, view.nav);
+    tap(117, view.nav);
+    tap(39, view.nav);
     view.arrange(2076, 2152);
     check(view.dual && view.panes[0].toy == 0 && view.panes[1].toy == 1, "unfold restores pair");
     draw();
@@ -306,14 +467,14 @@ public class PlayTest extends Game {
     check(
         view.dual && view.rail.running && view.rail.travel == travel && view.door.bolt.value == 0,
         "progress survives resize");
-    tap(200, view.nav);
+    tap(161, view.nav);
     check(view.panes[0].toy == 1 && view.panes[1].toy == 0, "choosing visible toy swaps boards");
     draw();
     touch(MotionEvent.ACTION_DOWN, new int[] {9}, 355, view.nav);
     check(view.hold > 0, "only outer gear starts timer");
     view.arrange(1080, 2342);
     check(view.hold == 0 && view.panes[1].pointer == -1, "resizing releases touches");
-    tap(260, view.nav);
+    tap(195, view.nav);
     check(prefs.getInt("board", -1) == 2 && prefs.getInt("other", -1) == 0, "remember boards");
   }
 

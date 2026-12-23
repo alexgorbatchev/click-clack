@@ -12,8 +12,9 @@ final class Marbles extends Mechanisms {
   static final float GRAVITY = 1120;
   final Spring gate = new Spring(0), button = new Spring(0), cup = new Spring(0);
   final Spring[] bells = {new Spring(0), new Spring(0), new Spring(0)};
+  final Spring[] clappers = {new Spring(0), new Spring(0), new Spring(0)};
   final ArrayList<Ball> balls = new ArrayList<>();
-  int nextColor;
+  int nextColor, handBell = -1;
   float spin, angle, sparkle, lastX, feed;
   boolean hand;
 
@@ -72,7 +73,8 @@ final class Marbles extends Mechanisms {
       gate.target = 1 - gate.target;
       feedback.play("click");
     } else if (y > 404 && y < 495 + (x - 126) * .24f && x > 85 && x < 322) {
-      ring(max(0, min(2, round((x - 126) / 76))));
+      handBell = max(0, min(2, round((x - 126) / 76)));
+      ring(handBell, 1);
     } else {
       lastX = x;
       hand = true;
@@ -81,13 +83,19 @@ final class Marbles extends Mechanisms {
     }
   }
 
-  void ring(int index) {
-    bells[index].speed = 445;
+  void ring(int index, int direction) {
+    bells[index].speed = 690 * direction;
     feedback.play(NOTES[index]);
   }
 
   @Override
   void drag(float x, float y) {
+    if (handBell >= 0 && y > 383 && y < 544) {
+      // Cross each boundary once, even if a fast sweep skips a whole bell.
+      // A small overlap keeps tiny finger tremors from repeating a note.
+      while (handBell < BELL_X.length - 1 && x > BELL_X[handBell] + 44) ring(++handBell, 1);
+      while (handBell > 0 && x < BELL_X[handBell] - 44) ring(--handBell, -1);
+    }
     if (!hand) return;
     float dx = x - lastX;
     angle += dx * 1.7f;
@@ -97,6 +105,7 @@ final class Marbles extends Mechanisms {
 
   @Override
   void release(boolean cancel) {
+    handBell = -1;
     hand = false;
     button.target = 0;
   }
@@ -122,7 +131,17 @@ final class Marbles extends Mechanisms {
     cup.advance(dt, 23, .44f);
     sparkle = max(0, sparkle - dt);
     feed = max(0, feed - dt);
-    for (Spring bell : bells) bell.advance(dt, 19, .29f);
+    for (int i = 0; i < bells.length; i++) {
+      Spring shell = bells[i], clapper = clappers[i];
+      shell.advance(dt, 16, .25f);
+      clapper.advance(dt, 22, .19f);
+      // The weight hangs free until the lip catches it, then rebounds inside the bell.
+      float gap = clapper.value - shell.value;
+      if (abs(gap) > 23) {
+        clapper.value = shell.value + copySign(23, gap);
+        clapper.speed = shell.speed - .52f * (clapper.speed - shell.speed);
+      }
+    }
     angle += spin * dt;
     spin = copySign(max(0, abs(spin) - dt * 435), spin);
     Ball front = null;
@@ -171,7 +190,7 @@ final class Marbles extends Mechanisms {
       if (b.segment == 4) {
         for (int j = 0; j < BELL_X.length; j++) {
           float at = (BELL_X[j] - X[4]) * length / (X[5] - X[4]);
-          if (old < at && b.distance >= at) ring(j);
+          if (old < at && b.distance >= at) ring(j, 1);
         }
       }
     }
@@ -194,7 +213,8 @@ final class Marbles extends Mechanisms {
   boolean moving() {
     if (spin != 0 || feed + sparkle > 0 || gate.moving() || button.moving() || cup.moving())
       return true;
-    for (Spring bell : bells) if (bell.moving()) return true;
+    for (int i = 0; i < bells.length; i++)
+      if (bells[i].moving() || clappers[i].moving()) return true;
     for (Ball b : balls) if (!b.waiting || b.height > 0) return true;
     return false;
   }

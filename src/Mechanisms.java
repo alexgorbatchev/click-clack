@@ -74,14 +74,16 @@ abstract class Mechanisms {
 
   final void up(boolean cancel) {
     if (slide != null) {
-      float v = slide.target;
-      if (!cancel) {
-        slide.target = !moved ? (v < .5f ? 1 : 0) : v < .22f ? 0 : v > .78f ? 1 : v;
-        feedback.play("click");
-      }
+      if (!cancel) settle(slide);
       slide = null;
     }
     release(cancel);
+  }
+
+  void settle(Spring control) {
+    float v = control.target;
+    control.target = !moved ? (v < .5f ? 1 : 0) : v < .22f ? 0 : v > .78f ? 1 : v;
+    feedback.play("click");
   }
 
   abstract void press(float x, float y);

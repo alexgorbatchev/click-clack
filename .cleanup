@@ -1,0 +1,3 @@
+[clean]
+    path = .cache/
+    path = dist/

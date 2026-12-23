@@ -1,0 +1,2 @@
+-keep public class com.alexgorbatchev.clickclack.Game { public <init>(); }
+-keepattributes SourceFile,LineNumberTable

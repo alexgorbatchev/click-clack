@@ -1,7 +1,9 @@
 package com.alexgorbatchev.clickclack;
 
+import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.widget.Button;
@@ -722,6 +724,23 @@ public class PlayTest extends Game {
       touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(7), slotY(7));
       touch(MotionEvent.ACTION_CANCEL, new int[] {9}, slotX(7), slotY(7));
       check(view.hold == 0, "cancel parent hold");
+      onBackPressed();
+      check(!isFinishing(), "back stays in the game");
+      check(
+          view.getSystemGestureExclusionRects()
+              .contains(new Rect(0, 0, view.getWidth(), view.getHeight())),
+          "edge drags reach the toys");
+      settings();
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+      view.post(this::verifyExit);
+    } catch (Throwable e) {
+      finishTest(e.toString());
+    }
+  }
+
+  void verifyExit() {
+    try {
+      check(isFinishing(), "exit from the resting screen");
       finishTest("PASS");
     } catch (Throwable e) {
       finishTest(e.toString());

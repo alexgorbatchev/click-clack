@@ -35,7 +35,9 @@ Held upright, a phone shows one toy. Turn it sideways, or open a large foldable,
 
 Use the picture tabs to switch toys. Choosing a toy that's already on the other side swaps the two boards. The game remembers the selected toys across launches.
 
-Hold the gear for about two seconds to change sounds, haptic clicks or play time. Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The timer includes time away from the app. The hold gesture discourages accidental changes and does not restrict access to Android itself.
+Hold the gear for about two seconds to change sounds, haptic clicks or play time. Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The timer includes time away from the app. The hold gesture discourages accidental changes.
+
+Android's back gesture and back button do nothing during play, so a drag from the edge of the screen can't close the game. To leave, hold the gear and choose **Exit game**. The home gesture still works. To block that too, turn on Android's app pinning.
 
 ## Build and run
 

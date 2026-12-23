@@ -10,8 +10,10 @@ import android.media.*;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
+import android.window.OnBackInvokedDispatcher;
 import java.io.*;
 import java.util.HashMap;
+import java.util.List;
 
 public class Game extends Activity {
   Board view;
@@ -61,7 +63,16 @@ public class Game extends Activity {
     view = new Board();
     setContentView(view);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
+    if (Build.VERSION.SDK_INT >= 33) {
+      getOnBackInvokedDispatcher()
+          .registerOnBackInvokedCallback(
+              OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+    }
   }
+
+  // Small hands go back by accident. The grown-ups' panel has the way out.
+  @Override
+  public void onBackPressed() {}
 
   @Override
   protected void onPause() {
@@ -139,6 +150,7 @@ public class Game extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("Grown-ups")
             .setView(scroll)
+            .setNeutralButton("Exit game", (d, w) -> finish())
             .setNegativeButton("Cancel", null)
             .setPositiveButton(
                 "Start play",
@@ -242,6 +254,9 @@ public class Game extends Activity {
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
       arrange(w, h);
+      // A drag that starts at the edge of the screen belongs to the toy, not to Android.
+      if (Build.VERSION.SDK_INT >= 29)
+        setSystemGestureExclusionRects(List.of(new Rect(0, 0, w, h)));
     }
 
     void arrange(int w, int h) {

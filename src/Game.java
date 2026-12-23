@@ -315,7 +315,7 @@ public class Game extends Activity {
         canvas.restore();
       }
       // Start after the first board has drawn, leaving startup free to load its own parts.
-      if (playing) art.pieces.prepare(Painter.RAISED, Painter.FLAT);
+      if (playing) art.prepare();
       if (progress >= 1) {
         cancel();
         settings();

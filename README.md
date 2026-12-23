@@ -58,7 +58,7 @@ art/render games lift_front cub_frame
 art/encode lift_front cub_frame
 ```
 
-`art/games.py` holds the lift, latches and rocket, `art/wheel.py` the Ferris wheel (pack that one with `art/encode-wheel`), and `art/boards.py` everything else. `art/cutout.swift` cuts the animals out of their background on macOS.
+`art/games.py` holds the lift, latches and rocket, `art/swing.py` the hardware on opening doors at each angle of the swing (render `door` or `latch`), `art/wheel.py` the Ferris wheel (pack that one with `art/encode-wheel`), and `art/boards.py` everything else. `art/cutout.swift` cuts the animals out of their background on macOS.
 
 ## Verification
 

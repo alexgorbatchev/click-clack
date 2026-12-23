@@ -28,6 +28,17 @@ final class Pieces {
     glow.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
   }
 
+  // The pictures of one part at each angle of a swinging door.
+  int[] views(String part) {
+    String owner = res.getResourcePackageName(R.drawable.leaf);
+    int[] ids = new int[Hinged.VIEWS];
+    for (int i = 0; i < ids.length; i++) {
+      String name = part + (i < 10 ? "_0" : "_") + i;
+      ids[i] = res.getIdentifier(name, "drawable", owner);
+    }
+    return ids;
+  }
+
   Bitmap image(int id) {
     synchronized (images) {
       Bitmap b = images.get(id);
@@ -46,7 +57,7 @@ final class Pieces {
   }
 
   // Decode everything once the first toy is on screen, so changing toys never waits.
-  void prepare(int[] raised, int[] flat) {
+  void prepare(int[] raised, int[]... flat) {
     if (loader != null) return;
     loader =
         new Thread(
@@ -57,9 +68,11 @@ final class Pieces {
                 silhouette(id).prepareToDraw();
                 image(id).prepareToDraw();
               }
-              for (int id : flat) {
-                if (Thread.currentThread().isInterrupted()) return;
-                image(id).prepareToDraw();
+              for (int[] ids : flat) {
+                for (int id : ids) {
+                  if (Thread.currentThread().isInterrupted()) return;
+                  image(id).prepareToDraw();
+                }
               }
             },
             "Toy artwork");

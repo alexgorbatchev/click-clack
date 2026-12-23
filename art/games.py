@@ -254,7 +254,7 @@ def dialknob():
     slab(0, 0, 4, pts, 18, 5, coral)
     disc(0, 0, 12, 30, 9, 3, red)
     plate(0, 0, 20, 17, 74, 18, 8, 5, ivory)
-    shape(0, 0, 30, [(0, -34), (7, -21), (-7, -21)], 3, 1, coral)
+    shape(0, 0, 28.4, [(0, -34), (7, -21), (-7, -21)], 3, 1, coral)
     disc(0, 0, 28, 6, 5, 2, gold)
 
 
@@ -454,7 +454,7 @@ def widedeck():
 
 
 def boltrod():
-    disc(72, 0, 22, 22, 231, 6, gold, 'x')
+    disc(90, 0, 22, 22, 195, 6, gold, 'x')
     disc(-4, 0, 42, 17, 22, 4, bronze)
     disc(-4, 0, 47, 15, 20, 4, bright)
 

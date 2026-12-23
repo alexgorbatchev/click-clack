@@ -9,6 +9,7 @@ import android.graphics.*;
 final class Hinged {
   // Stop short of edge on, where hardware loses its face and shows only its sides.
   static final float WIDEST = (float) toRadians(79);
+  static final int VIEWS = 28;
   private final Pieces pieces;
   private final Matrix matrix = new Matrix();
   private final float[] flat = new float[8], seen = new float[8], exact = new float[9];
@@ -111,6 +112,15 @@ final class Hinged {
     }
     pieces.light(1);
     angle = 0;
+  }
+
+  // Round hardware is rendered from its model at evenly spaced angles. The nearest view is
+  // stretched to the exact angle, by placing the two edges that bound it at every angle.
+  void view(int[] views, float x0, float x1, float y0, float y1, float z, float high, int alpha) {
+    float middle = (x0 + x1) / 2, left = x(x0, z + high), right = x(x1, z);
+    float top = y(middle, y0, z + high / 2), bottom = y(middle, y1, z + high / 2);
+    int nearest = round((float) atan2(sin, cos) / WIDEST * (VIEWS - 1));
+    pieces.draw(views[nearest], left, top, right - left, bottom - top, alpha);
   }
 
   // A ball looks round from every side.

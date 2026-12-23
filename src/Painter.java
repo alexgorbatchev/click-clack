@@ -87,6 +87,7 @@ final class Painter {
     coachgreen,
     walnutwide
   };
+  final int[] boltViews, keyViews, pullViews;
   final Door door;
   final Railway rail;
   final Marbles run;
@@ -112,11 +113,27 @@ final class Painter {
     rail = (Railway) toys[1];
     run = (Marbles) toys[2];
     pieces = new Pieces(resources);
+    boltViews = pieces.views("door_bolt");
+    keyViews = pieces.views("door_key");
+    pullViews = pieces.views("door_pull");
     hinged = new Hinged(pieces);
     switchboard = new SwitchboardArt(pieces, (Switchboard) toys[3]);
     lift = new LiftArt(pieces, (Lift) toys[4]);
     latches = new LatchesArt(pieces, hinged, (Latches) toys[5]);
     rocket = new RocketArt(pieces, (Rocket) toys[6]);
+  }
+
+  void prepare() {
+    pieces.prepare(
+        RAISED,
+        boltViews,
+        keyViews,
+        pullViews,
+        latches.hookViews,
+        latches.dialViews,
+        latches.pressViews,
+        latches.slideViews,
+        FLAT);
   }
 
   static Shader halo(int color) {
@@ -279,16 +296,29 @@ final class Painter {
     hinged.shadow(shut ? locked : unlocked, 96, 440, 40, 40, 14, 3);
     hinged.part(shut ? locked : unlocked, 96, 440, 40, 40, 14, 22, BRASS);
     hinged.rotate(turn, 116, 545);
-    hinged.shadow(key, 44, 496, 150, 106, 37, 5);
-    hinged.part(key, 44, 496, 150, 106, 26, 52, 0xff083f78);
-    hinged.shadow(boltrod, x - 48, 347, 240, 50, 28, 9);
-    hinged.part(boltrod, x - 48, 347, 240, 50, 13, 54, BRASS);
-    hinged.shadow(boltknob, x - 47, 328, 86, 86, 28, 9);
-    hinged.shadow(sleeve, 222, 311, 102, 126, 28, 4);
-    hinged.part(sleeve, 222, 311, 102, 126, 13, 62, BRASS);
-    hinged.ball(boltknob, x - 4, 371, 86, 54);
-    hinged.shadow(pull, 168 + jiggle, grip, 212, 138, 28, 11 + lift * 6);
-    hinged.part(pull, 168 + jiggle, grip, 212, 138, 16, 52, 0xffa8680c);
+    hinged.shadow(key, 44, 496, 150, 106, 13, 8);
+    hinged.rotate(0, 0, 0);
+    hinged.shadow(boltrod, x - 48, 347, 240, 50, 13, 9);
+    hinged.shadow(boltknob, x - 47, 328, 86, 86, 13, 9);
+    hinged.shadow(sleeve, 222, 311, 102, 126, 13, 4);
+    hinged.shadow(pull, 168 + jiggle, grip, 212, 138, 13, 11 + lift * 6);
+    // The door only turns once the bolt and key are open, so their views show them that way. The
+    // movable parts fade into those views over the first few degrees.
+    int turned = round(255 * Mechanisms.clamp(open * 12));
+    if (turned < 255) {
+      hinged.rotate(turn, 116, 545);
+      hinged.part(key, 44, 496, 150, 106, 26, 52, 0xff083f78);
+      hinged.part(boltrod, x - 48, 347, 240, 50, 13, 54, BRASS);
+      hinged.ball(boltknob, x - 4, 371, 86, 55);
+      hinged.part(sleeve, 222, 311, 102, 126, 13, 62, BRASS);
+      hinged.part(pull, 168 + jiggle, grip, 212, 138, 16, 52, 0xffa8680c);
+    }
+    if (turned > 0) {
+      float raise = 521 - 5 * lift;
+      hinged.view(keyViews, 60, 178, 511, 579, 13, 32, turned);
+      hinged.view(boltViews, 38, 302, 319, 423, 13, 88, turned);
+      hinged.view(pullViews, 193, 345, raise - 26, raise + 60, 13, 66, turned);
+    }
     pieces.raised(keeper, 330, 288, 86, 176, 5);
   }
 

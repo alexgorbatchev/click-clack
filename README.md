@@ -20,6 +20,7 @@ Held upright, a phone shows one toy. Turn it sideways, or open a large foldable,
   <img src="docs/lift.png" width="24%" alt="Animals waiting for a lift with four coloured buttons">
   <img src="docs/latches.png" width="24%" alt="Four small doors standing open with an animal behind each">
   <img src="docs/rocket.png" width="24%" alt="Fox flying a rocket among the stars with a throttle and a guarded launch button">
+  <img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptic and play time settings and an Exit game button">
 </p>
 
 ## Play

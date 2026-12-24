@@ -1,0 +1,25 @@
+/* This file belongs to the project: change it to suit the application, with a value for both themes.
+   Everything else on the page comes from glossary.css, which updates replace. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("cormorant-garamond-latin-600-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --ink: light-dark(#24170e, #f3e9da);
+  --muted: light-dark(#64564a, #b9a995);
+  --paper: light-dark(#fbf6ec, #1a110b);
+  --line: light-dark(#dccfbb, #45352a);
+  --edge: light-dark(#907e6b, #83705f);
+  --empty: light-dark(#24160e, #24160e);
+  --accent: light-dark(#0b6b63, #4fcdbf);
+
+  /* The page title only. */
+  --title-font: italic 600 1em/0.98 "Cormorant Garamond", Georgia, serif;
+  --title-size: clamp(64px, 7vw, 100px);
+  --title-size-narrow: clamp(43px, 13vw, 68px);
+  --title-spacing: -0.045em;
+}

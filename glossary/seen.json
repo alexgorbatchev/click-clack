@@ -1,0 +1,443 @@
+{
+  "C01": {
+    "src/Wall.java#void press(": "e301dcf14c50",
+    "src/WallArt.java#void draw(Canvas c) {": "8e20311f6e5f"
+  },
+  "C02": {
+    "src/Wall.java#void fire() {": "632f10f94bba",
+    "src/Wall.java#private Ball add(": "4c5d4d65303d",
+    "src/WallArt.java#pieces.raised(wl_cannon,": "0c93ed02ce70"
+  },
+  "C03": {
+    "src/Wall.java#void thump(": "0e9eb7191512",
+    "src/Wall.java#private void kick(": "bfefb025ac89",
+    "src/WallArt.java#private void bumpers(": "7b5d3808963f"
+  },
+  "C04": {
+    "src/Wall.java#void flip(": "0a27c471b986",
+    "src/Wall.java#private void seesaw(": "d53808c32d41",
+    "src/Wall.java#float angle() {": "d809ea5df37e",
+    "src/WallArt.java#pieces.raised(wl_plank,": "17c90d906286"
+  },
+  "C05": {
+    "src/Wall.java#void pushToast() {": "86f4ad885cbc",
+    "src/Wall.java#private void throwUp(": "d80fe3275279",
+    "src/WallArt.java#private void toaster() {": "952a80612bea"
+  },
+  "C06": {
+    "src/Wall.java#void popJack() {": "6e53bdb8dd22",
+    "src/Wall.java#private void throwUp(": "d80fe3275279",
+    "src/WallArt.java#private void jack(": "a641e72716e9"
+  },
+  "C07": {
+    "src/Wall.java#void topple(": "ff835fb2cbc0",
+    "src/Wall.java#private void dominoes(": "1be792d71ca9",
+    "src/Wall.java#void ring() {": "06c47ed31119",
+    "src/WallArt.java#private void dominoes(": "c7b57d2915b2",
+    "src/WallArt.java#private void bell(": "832ea94559f6"
+  },
+  "C08": {
+    "src/Wall.java#void blow() {": "b11c4fa8d118",
+    "src/Wall.java#if (fan > 0 && b.y > 392": "2bce5cf899a9",
+    "src/WallArt.java#private void fan(": "5d5e71d09935"
+  },
+  "C09": {
+    "src/Wall.java#void openTrap() {": "3797b2866bf8",
+    "src/Wall.java#if (waiting >= 4": "5c1f3ff2f523",
+    "src/WallArt.java#private void trap(": "617f931c31f3"
+  },
+  "C10": {
+    "src/Wall.java#void cheer() {": "aa532f425571",
+    "src/WallArt.java#private void face(": "e700c6de3d4d"
+  },
+  "C11": {
+    "src/Wall.java#private void wave(": "468df0b3a86b",
+    "src/WallArt.java#pieces.raised(wl_star, -41": "1f3bdaa526d8"
+  },
+  "C12": {
+    "src/Wall.java#private void drop(": "9b73fd3f1d53",
+    "src/Wall.java#void drag(": "c0b53f142e14",
+    "src/Wall.java#private Ball add(": "4c5d4d65303d"
+  },
+  "D01": {
+    "src/Painter.java#void drawDoor() {": "48a402b21241"
+  },
+  "D02": {
+    "src/Door.java#peek = .65f;": "e0a7606dec6c",
+    "src/Door.java#peek = max(": "1029ea6669bc",
+    "src/Painter.java#float hop = abs((float) sin(door.peek": "9b8a347048de"
+  },
+  "D03": {
+    "src/Door.java#grab(bolt,": "38708f58bcb1",
+    "src/Door.java#bolt.advance(": "f4de2bf3b6f3",
+    "src/Painter.java#hinged.part(boltrod,": "805db4d0c4fd",
+    "src/Painter.java#hinged.ball(boltknob,": "9afbdbca0ce6",
+    "src/Painter.java#hinged.part(sleeve,": "3b0c2ed2fab7"
+  },
+  "D04": {
+    "src/Painter.java#pieces.raised(keeper,": "6297cfe4dab0"
+  },
+  "D05": {
+    "src/Door.java#grab(key,": "d22460c4a5d8",
+    "src/Door.java#key.advance(": "478eb4b5db59",
+    "src/Painter.java#float turn = 90 *": "5f2671a8e55a",
+    "src/Painter.java#hinged.part(key,": "e35c2222ac8c"
+  },
+  "D06": {
+    "src/Painter.java#hinged.part(shut ? locked": "6404499debff"
+  },
+  "D07": {
+    "src/Painter.java#hinged.part(pull,": "99c34c7acd8a"
+  },
+  "D08": {
+    "src/Door.java#} else if (locked()) {": "d3c78c4303cb",
+    "src/Door.java#boolean locked() {": "ba2bd7a0ce5b",
+    "src/Painter.java#float jiggle =": "868788e10c0a"
+  },
+  "D09": {
+    "src/Hinged.java": "0b2bbd11b9de",
+    "src/Door.java#void drag(": "ef68b681f449",
+    "src/Door.java#void release(": "6503cfca359f",
+    "src/Door.java#swing.advance(": "2ebb2b4b9f4d"
+  },
+  "D10": {
+    "src/Door.java#void close() {": "3bd6966e58d6",
+    "src/Painter.java#if (reveal > 0) {": "46fccd315105",
+    "src/Painter.java#pieces.friend(door.friend": "33156484da2f"
+  },
+  "G01": {
+    "src/Game.java#float progress =": "4d702c27ca01",
+    "src/Painter.java#if (withGear) {": "d951b90f9efc"
+  },
+  "G02": {
+    "src/Game.java#void settings() {": "0041dbd49777"
+  },
+  "G03": {
+    "src/Game.java#for (int value : new int[]": "14bdb085063d",
+    "src/Game.java#times.check(": "471c1230b149"
+  },
+  "G04": {
+    "src/Game.java#.setNeutralButton(": "ca237f76d73d",
+    "src/Game.java#.setNegativeButton(": "e10a4074d001",
+    "src/Game.java#.setPositiveButton(": "56aca0f8ac6b"
+  },
+  "G05": {
+    "src/Game.java#boolean resting() {": "0fb4459ec5ab",
+    "src/Painter.java#if (asleep) {": "bcae1b213505"
+  },
+  "K01": {
+    "src/LatchesArt.java#void draw(Canvas c) {": "0a5a53d54606",
+    "src/LatchesArt.java#private void cubby(": "b6d5fc000785"
+  },
+  "K02": {
+    "src/Latches.java#latch[i].advance(": "8be803534749",
+    "src/LatchesArt.java#private void hook(": "fa1d6606131a"
+  },
+  "K03": {
+    "src/Latches.java#private void turn(": "aa5dffc8fb10",
+    "src/LatchesArt.java#private void dial(": "fa8f41991d40"
+  },
+  "K04": {
+    "src/Latches.java#private void push(": "8c7d1c9e7ff2",
+    "src/LatchesArt.java#private void button(": "e2d09ca2cee1"
+  },
+  "K05": {
+    "src/Latches.java#private void slide(": "285aee32f4ac",
+    "src/Latches.java#static float slotX(": "8f88fb7c5c77",
+    "src/Latches.java#static float slotY(": "d772e9b9cf63"
+  },
+  "K06": {
+    "src/Hinged.java": "0b2bbd11b9de",
+    "src/LatchesArt.java#private void cubby(": "b6d5fc000785"
+  },
+  "K07": {
+    "src/Latches.java#private void shut(": "4837016c3bbf"
+  },
+  "K08": {
+    "src/Latches.java#if (all && !celebrated) {": "b51abfab74fd",
+    "src/LatchesArt.java#private void party(": "e903aca92d9a"
+  },
+  "L01": {
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+  },
+  "L02": {
+    "src/Lift.java#void release(": "3182b89f7703",
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+  },
+  "L03": {
+    "src/Lift.java#void call(": "e4424baa271f",
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+  },
+  "L04": {
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+  },
+  "L05": {
+    "src/Lift.java#private void ding(": "f691b957f2be",
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+  },
+  "L06": {
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19",
+    "src/LiftArt.java#private void friend(": "d2d44669dbb3"
+  },
+  "L07": {
+    "src/Lift.java#private void ride(": "85904dc68845",
+    "src/Lift.java#private void travel(": "1096728c2898",
+    "src/Lift.java#private void arrive(": "5dca6c70af4b"
+  },
+  "L08": {
+    "src/Lift.java#if (walk > 0) {": "0deceb879abe",
+    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19",
+    "src/LiftArt.java#private void friend(": "d2d44669dbb3"
+  },
+  "M01": {
+    "src/Painter.java#void drawRun() {": "9c6a1089461b"
+  },
+  "M02": {
+    "src/Marbles.java#if (y > 550 && x < 263) {": "a9133b9c67fa",
+    "src/Painter.java#int x = 63 + i * 54;": "6cbcba343da6",
+    "src/Painter.java#if (i == run.nextColor) {": "cfd08911f951"
+  },
+  "M03": {
+    "src/Painter.java#marble((run.nextColor + i) % 4": "a318feeed925",
+    "src/Painter.java#pieces.raised(chute,": "5cb1aa63ede2"
+  },
+  "M04": {
+    "src/Marbles.java#void launch() {": "6ff761d2a7de",
+    "src/Painter.java#pieces.raised(drop,": "4945e7d86774",
+    "src/Painter.java#marble(run.nextColor, 182": "10106fd26ea0"
+  },
+  "M05": {
+    "src/Marbles.java#gate.target = 1 - gate.target;": "07e507949096",
+    "src/Painter.java#pieces.raised(gate,": "c82ae7c3bdc3",
+    "src/Painter.java#marble(run.gate.target": "84fabd0a3981"
+  },
+  "M06": {
+    "src/Marbles.java#boolean advanceBall(": "3c3362af2929"
+  },
+  "M07": {
+    "src/Marbles.java#static final class Ball {": "c0354ff13325",
+    "src/Marbles.java#boolean advanceBall(": "3c3362af2929",
+    "src/Painter.java#for (Marbles.Ball ball": "091a4d837dd0"
+  },
+  "M08": {
+    "src/Marbles.java#spin = 430;": "ce9e959fa8e4",
+    "src/Marbles.java#spin = copySign(max(": "de7d9363ff22",
+    "src/Painter.java#pieces.raised(paddle,": "eb99e56f6f3e"
+  },
+  "M09": {
+    "src/Marbles.java#void ring(": "c0ca869be401",
+    "src/Marbles.java#for (int i = 0; i < bells.length; i++) {": "e0d3b282be56",
+    "src/Painter.java#float x = Marbles.BELL_X[i]": "2e549baaa294",
+    "src/Painter.java#pieces.raised(clapper,": "83262ff61b80",
+    "src/Painter.java#pieces.raised(BELLS[i]": "110c86175c3b"
+  },
+  "M10": {
+    "src/Marbles.java#cup.speed = 135;": "9d46aeee44c1",
+    "src/Painter.java#pieces.raised(cup,": "caa597a0b62c",
+    "src/Painter.java#if (run.sparkle > 0) {": "5657d13b5e35"
+  },
+  "R01": {
+    "src/RocketArt.java#void draw(Canvas c) {": "c425262a4912",
+    "src/RocketArt.java#private void ship(Canvas c) {": "3f8aafa2920b"
+  },
+  "R02": {
+    "src/RocketArt.java#private void ship(Canvas c) {": "3f8aafa2920b"
+  },
+  "R03": {
+    "src/Rocket.java#grab(lever,": "6ced1f561613",
+    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
+    "src/Rocket.java#float y() {": "060e5f980334",
+    "src/RocketArt.java#float y = 612 -": "bf734b15aa9c",
+    "src/RocketArt.java#pieces.raised(boltknob,": "f194ef9dd26b"
+  },
+  "R04": {
+    "src/Rocket.java#if (x < 188) {": "99825c343c51",
+    "src/RocketArt.java#if (toy.lamp) {": "1a4453888bba",
+    "src/RocketArt.java#rocker(toy.lamp": "0b76bfac4c00",
+    "src/RocketArt.java#private void rocker(": "25159b8481eb"
+  },
+  "R05": {
+    "src/Rocket.java#} else if (x < 248) {": "31d1b4fa232f",
+    "src/Rocket.java#legs.advance(": "34a6a755dbed",
+    "src/RocketArt.java#for (int side = -1; side <= 1; side += 2) {": "c4c697728bb9",
+    "src/RocketArt.java#private void rocker(": "25159b8481eb"
+  },
+  "R06": {
+    "src/Rocket.java#} else if (cover.target == 0": "e724725b0446",
+    "src/Rocket.java#cover.advance(": "5b5e48136a3d",
+    "src/RocketArt.java#double angle = toRadians(100": "e9d934a8f0cc",
+    "src/RocketArt.java#pieces.draw(rk_cover,": "9d67f4d205b2"
+  },
+  "R07": {
+    "src/Rocket.java#private void fire() {": "298e7ea568d5",
+    "src/RocketArt.java#pieces.raised(rk_launch,": "907e9864d726"
+  },
+  "R08": {
+    "src/Rocket.java#private void fire() {": "298e7ea568d5",
+    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
+    "src/RocketArt.java#private void dust(": "3dd15059fecb",
+    "src/RocketArt.java#if (toy.burn > 0) {": "76acfaaec71b"
+  },
+  "R09": {
+    "src/Rocket.java#float roll() {": "4988ec31164e",
+    "src/Rocket.java#if (height > CRUISE) boost": "70621abe92aa"
+  },
+  "R10": {
+    "src/Rocket.java#void drag(": "5e4ae115cd31",
+    "src/Rocket.java#steer.advance(": "2619054a4c5d",
+    "src/Rocket.java#float roll() {": "4988ec31164e"
+  },
+  "R11": {
+    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
+    "src/RocketArt.java#private void dust(": "3dd15059fecb"
+  },
+  "R12": {
+    "src/Rocket.java#if (button == HORN) {": "c010a99f6aac",
+    "src/Space.java#void startle() {": "12d9eabbb7ea",
+    "src/RocketArt.java#if (toy.toot > 0) {": "a91fd0c04da2",
+    "src/RocketArt.java#push(c, Rocket.HORN": "7b6803c95969"
+  },
+  "R13": {
+    "src/Space.java#void reach() {": "8c6d1083c915",
+    "src/Space.java#private void arm(": "3838634fa62a",
+    "src/Space.java#private void hold(": "b722b2a25775",
+    "src/RocketArt.java#private void arm(": "55c227b515c7",
+    "src/RocketArt.java#push(c, Rocket.ARM": "c1bbe783c31c"
+  },
+  "R14": {
+    "src/Space.java#void fireworks() {": "0ed0013e3334",
+    "src/Space.java#private void blast(": "4c7bc31f54a6",
+    "src/RocketArt.java#private void fireworks() {": "68c68172312e",
+    "src/RocketArt.java#push(c, Rocket.BURST": "9cac4957a62e"
+  },
+  "R15": {
+    "src/Space.java#void spill() {": "d45ada2e495d",
+    "src/Space.java#private void drop(": "222801b56197",
+    "src/Space.java#private void fly(": "0cdb258390b8",
+    "src/RocketArt.java#private void balls() {": "c43d45f206a0",
+    "src/RocketArt.java#push(c, Rocket.BALLS": "c254d9596073"
+  },
+  "R16": {
+    "src/Space.java#drop(s.x, s.y + 24": "4ddeee9221ca",
+    "src/Space.java#private void poke(": "5fc73386f05f",
+    "src/RocketArt.java#private void saucers(": "5b5e755ea74d"
+  },
+  "R17": {
+    "src/Space.java#private void wobble(": "025996e4840b",
+    "src/Space.java#float worldY(": "a8903dae7544",
+    "src/RocketArt.java#float y = toy.space.worldY(i)": "9dc5af855485",
+    "src/RocketArt.java#pieces.draw(rk_planet": "c14b2464d1bf",
+    "src/RocketArt.java#pieces.draw(i == 0 ? rk_world0": "fe26e2279482"
+  },
+  "R18": {
+    "src/Space.java#void twinkle(": "8b89b772b1f4",
+    "src/Rocket.java#void drag(": "5e4ae115cd31",
+    "src/RocketArt.java#for (Space.Twinkle t": "8d797e0c6a4e"
+  },
+  "S01": {
+    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
+    "src/Shelf.java": "428ef1a128cb"
+  },
+  "S02": {
+    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
+    "src/Shelf.java": "428ef1a128cb"
+  },
+  "S03": {
+    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
+    "src/Shelf.java": "428ef1a128cb"
+  },
+  "S04": {
+    "src/Shelf.java": "428ef1a128cb",
+    "src/Painter.java#for (int i = 0; i < TOYS; i++) {": "82b5b622d60f",
+    "src/Painter.java#private void icon(int toy) {": "7a972fb83cec"
+  },
+  "S05": {
+    "src/Painter.java#pieces.raised(i == board ? active : idle": "f10cbb492683"
+  },
+  "S06": {
+    "src/Painter.java#if (!withGear)": "a007ea826647"
+  },
+  "S07": {
+    "res/drawable-anydpi-v26/icon.xml": "60de304df807",
+    "res/drawable-nodpi/fox.png": "719505b66aa3"
+  },
+  "T01": {
+    "src/Painter.java#void drawRail() {": "aadcb1856dd3"
+  },
+  "T02": {
+    "src/Railway.java#if (x < 137 && y < 219) {": "1d2456afd703",
+    "src/Painter.java#rail.running ? redoff": "ae326e065465",
+    "src/Painter.java#rail.running ? go": "2bd3cf6598a8",
+    "src/Painter.java#rail.running ? greenGlow": "35167a24f8f9"
+  },
+  "T03": {
+    "src/Railway.java#float motor =": "563d46a59378",
+    "src/Painter.java#void train(float x) {": "539b33e0a40d"
+  },
+  "T04": {
+    "src/Painter.java#for (int j = 0; j < 2; j++) {": "de4ee10d49c4"
+  },
+  "T05": {
+    "src/Railway.java#whistle = .86f;": "b736e628e25f",
+    "src/Railway.java#whistle = max(": "a77801b8e980",
+    "src/Painter.java#bob -= rail.whistle": "7b1ab822cdb6",
+    "src/Painter.java#for (int i = 5; i >= 0; i--) {": "0aae18b092cb",
+    "src/Painter.java#void loco(": "7591155e021a"
+  },
+  "T06": {
+    "src/Painter.java#pieces.raised(arm,": "20933af4e6a1"
+  },
+  "T07": {
+    "src/Railway.java#grab(lever,": "38b1e75d8754",
+    "src/Railway.java#arm.target =": "be103598a480",
+    "src/Railway.java#arm.advance(": "29bbdfb25abb",
+    "src/Painter.java#float cy = 480": "1ff295e2044b",
+    "src/Painter.java#pieces.draw(lever,": "7666e7a30e69",
+    "src/Painter.java#pieces.raised(knob,": "f0a4200a4a1a"
+  },
+  "T08": {
+    "src/Railway.java#ring = .86f;": "d7e2a250b1eb",
+    "src/Painter.java#pieces.raised(bellcap,": "1499f7de97f0",
+    "src/Painter.java#if (rail.ring > 0) {": "d3844050fe73"
+  },
+  "W01": {
+    "src/SwitchboardArt.java#void draw(Canvas canvas) {": "254e3dde7623",
+    "src/SwitchboardArt.java#private void wheel() {": "7bb92cff3e59"
+  },
+  "W02": {
+    "src/Switchboard.java#private void sway(": "cb5c911748a8",
+    "src/SwitchboardArt.java#private void cabin(": "345dcdccd2a9"
+  },
+  "W03": {
+    "src/Switchboard.java#private void flip(": "b39b4603397d",
+    "src/SwitchboardArt.java#private void lever(": "1efc740f86ac"
+  },
+  "W04": {
+    "src/Switchboard.java#if (since[c] >= i / 3": "8337b7818a46",
+    "src/SwitchboardArt.java#private void bulb(": "98192f832f6d",
+    "src/SwitchboardArt.java#private void shine(": "81515caffa1f"
+  },
+  "W05": {
+    "src/Switchboard.java#private void rotate(": "9f93ce07cf3c",
+    "src/SwitchboardArt.java#private void crank(": "31565b46b531"
+  },
+  "W06": {
+    "src/Switchboard.java#private void strike(": "dd022038a078",
+    "src/SwitchboardArt.java#private void gong(": "9a477a4c3811"
+  },
+  "W07": {
+    "src/Switchboard.java#power += ": "8d05167d568b",
+    "src/SwitchboardArt.java#private void marquee(": "5b5613ca1368"
+  },
+  "W08": {
+    "src/Switchboard.java#if (power > .93f && ready) {": "4c2d7fc2900b"
+  },
+  "W09": {
+    "src/Switchboard.java#if (car >= 0) {": "5707fdaaa719",
+    "src/Switchboard.java#hop[i] = max(": "4ed295ba0171"
+  },
+  "shared": {
+    "src/Pieces.java": "c9e5e37ccb65",
+    "src/Painter.java#void background(": "419b822f1369"
+  }
+}

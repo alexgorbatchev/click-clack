@@ -40,8 +40,8 @@ export const entries = [
     "One-toy screen",
     "A phone held upright: one toy on dark wood, with two rows of picture tabs below it.",
     [
-      ["Toy size", "How much of the screen the toy fills before the tabs begin."],
-      ["Wood", "The colour and grain of the backdrop behind everything."],
+      ["Toy size", "The toy takes three quarters of the height; it could shrink to leave room for larger tabs."],
+      ["Tabs", "Below the toy; they could sit above it."],
     ],
     "layout portrait home main screen background wood backdrop",
   ),
@@ -50,8 +50,8 @@ export const entries = [
     "Sideways screen",
     "A phone turned on its side: two toys in the middle, one for each hand, with the picture tabs in columns at the outer edges.",
     [
-      ["Tab columns", "How far the tabs sit from the toys and from the edge."],
-      ["Middle gap", "The space between the two toys."],
+      ["Tab columns", "Each toy has its own two columns at the outer edge; both toys could share one set in the middle."],
+      ["Toy size", "The toys fill the height; they could be smaller, with a margin of wood."],
     ],
     "layout landscape rotated two toys dual side by side",
   ),
@@ -60,19 +60,18 @@ export const entries = [
     "Unfolded screen",
     "An open foldable phone: two toys side by side, each with its own rows of picture tabs underneath.",
     [
-      ["Toy size", "How much of each half the toy fills."],
-      ["Fold gap", "The space the two toys leave around the fold."],
+      ["Tabs", "Each toy has its own rows underneath; both could share one set in the middle."],
+      ["Fold gap", "A narrow strip of wood runs along the fold; it could be wider, or the toys could meet there."],
     ],
     "layout foldable tablet fold two toys dual large",
   ),
   entry(
     "S04",
     "Picture tabs",
-    "Eight dark blue buttons, one picture for each toy. Tapping one changes the toy; tapping the toy on the other side swaps the two.",
+    "Eight dark blue buttons, one picture for each toy. Tapping one changes the toy; tapping the toy on the other side swaps the two. The gear after them belongs to the grown-ups.",
     [
-      ["Size", "How large the buttons are for small fingers."],
-      ["Spacing", "The gap between the buttons and between the two rows."],
-      ["Order", "Which toy comes first."],
+      ["Rows", "Two centred rows; one row of smaller buttons would leave the toy more height."],
+      ["Order", "The door comes first and the chain wall last; the toy played most could come first."],
     ],
     "navigation menu switcher icons toy buttons bar",
   ),
@@ -81,8 +80,7 @@ export const entries = [
     "Chosen tab",
     "The picture tab of the toy on screen. It turns from dark blue to yellow.",
     [
-      ["Colour", "How strongly the chosen tab stands out."],
-      ["Depth", "How far the button sits above the wood."],
+      ["Highlight", "Only the colour of the button changes; the chosen tab could also grow or sink in."],
     ],
     "selected active current highlighted yellow tab",
   ),
@@ -91,8 +89,7 @@ export const entries = [
     "Spare screw",
     "A small brass screw in the last place of the left tabs when two toys show. The gear is only on the right.",
     [
-      ["Size", "How large the screw is."],
-      ["Presence", "Whether the place holds a screw, a second gear or bare wood."],
+      ["Filling", "A screw takes the place of the gear; it could be a second gear or bare wood."],
     ],
     "stud bolt empty slot placeholder missing gear",
   ),
@@ -101,8 +98,7 @@ export const entries = [
     "App icon",
     "The fox in a brass porthole that opens the game from the phone's home screen.",
     [
-      ["Fox size", "How much of the icon the porthole fills."],
-      ["Backdrop", "The teal behind the porthole."],
+      ["Framing", "The porthole fills the icon from edge to edge; it could be smaller, with more of the teal wood around it."],
     ],
     "launcher logo home screen shortcut",
   ),
@@ -112,8 +108,8 @@ export const entries = [
     "Front door",
     "The teal door when shut: porthole on top, then bolt, lock light, key and handle, with brass hinges on the left.",
     [
-      ["Door colour", "The teal of the door and its frame."],
-      ["Arrangement", "Where the bolt, key and handle sit."],
+      ["Arrangement", "The bolt sits in the middle, with the key and handle below it; the key could sit beside the porthole."],
+      ["Hinge side", "The hinges are on the left; they could be on the right."],
     ],
     "door toy board closed wooden hinges",
   ),
@@ -122,8 +118,7 @@ export const entries = [
     "Porthole peek",
     "Knocking on the round window makes the animal behind it hop.",
     [
-      ["Hop height", "How far the animal jumps."],
-      ["Length", "How long it keeps hopping."],
+      ["Movement", "The animal hops up and down in place; it could duck out of sight and come back."],
     ],
     "window knock animal fox bounce jump",
     clip,
@@ -133,8 +128,8 @@ export const entries = [
     "Red bolt",
     "The sliding bolt with a red ball. Slide it left to free the door, or tap it to move it all the way.",
     [
-      ["Travel", "How far the ball slides."],
-      ["Snap", "How quickly it jumps to the end when let go."],
+      ["Direction", "The ball slides sideways; the bolt could stand upright and slide down."],
+      ["Tap", "A tap moves it all the way; it could need a full drag."],
     ],
     "latch slider lock red knob ball",
     clip,
@@ -144,8 +139,7 @@ export const entries = [
     "Bolt keeper",
     "The brass bracket on the frame that the bolt slides into.",
     [
-      ["Size", "How far it reaches over the edge of the door."],
-      ["Finish", "The colour and shine of the brass."],
+      ["Size", "A tall bracket with two screws; it could be only as high as the rod."],
     ],
     "strike catch bracket holder brass",
   ),
@@ -154,8 +148,8 @@ export const entries = [
     "Blue key",
     "The big key turns sideways to unlock and upright to lock again. Drag it round or tap it.",
     [
-      ["Turn speed", "How quickly the key swings round."],
-      ["Size", "How large the key is on the door."],
+      ["Turn", "A quarter turn locks or unlocks; it could take a half turn."],
+      ["Tap", "A tap turns it all the way; it could need a drag."],
     ],
     "lock unlock turn rotate keyhole",
     clip,
@@ -165,8 +159,7 @@ export const entries = [
     "Lock light",
     "The little padlock above the key. White means the key is locked, green means it is unlocked.",
     [
-      ["Size", "How easy the padlock is to notice."],
-      ["Colours", "The locked and unlocked colours."],
+      ["Sign", "A small padlock that changes colour; it could be a plain lamp, or as large as the key."],
     ],
     "padlock indicator status lamp sign",
   ),
@@ -175,8 +168,7 @@ export const entries = [
     "Yellow handle",
     "The thick handle that pulls the door open. It lifts a little while held.",
     [
-      ["Size", "How large the grip is."],
-      ["Lift", "How far it rises under a finger."],
+      ["Shape", "A wide bar held at both ends; it could be a round knob."],
     ],
     "pull grip knob door handle",
   ),
@@ -185,8 +177,8 @@ export const entries = [
     "Locked rattle",
     "Pulling the handle while the bolt or key is still locked shakes the hardware and leaves the door shut.",
     [
-      ["Strength", "How far the parts shake."],
-      ["Length", "How long the shaking lasts."],
+      ["Reach", "Only the bolt, key and handle shake; the whole door could."],
+      ["Length", "One short burst for each pull; it could go on while the finger pulls."],
     ],
     "shake jiggle wobble refuse denied locked",
     clip,
@@ -196,8 +188,8 @@ export const entries = [
     "Door swing",
     "The unlocked door follows the finger as it turns on its hinges, then falls open or shut when let go.",
     [
-      ["Speed", "How quickly the door finishes the swing by itself."],
-      ["Opening angle", "How far round the open door comes to rest."],
+      ["Letting go", "The door falls to the nearer end; it could stay where the finger left it."],
+      ["Opening angle", "The open door stands almost edge-on; it could swing right out of sight."],
     ],
     "open close hinge turn animation 3d",
     clip,
@@ -207,9 +199,8 @@ export const entries = [
     "Open doorway",
     "What the open door shows: an animal resting its paws on the shelf, with brass stars above. Each closing brings another animal.",
     [
-      ["Animal size", "How much of the doorway the animal fills."],
-      ["Stars", "How many appear and how large they are."],
-      ["Order", "Which animal comes next."],
+      ["Animal", "It leans on the shelf and fills the width beside the door; it could be smaller, with its whole body showing."],
+      ["Order", "A different animal comes after each closing; the same one could stay."],
     ],
     "inside surprise reveal fox bunny bear raccoon shelf reward",
   ),
@@ -219,8 +210,8 @@ export const entries = [
     "Train crossing",
     "A night railway behind a level crossing. The blue panel below holds the barrier lever and the bell.",
     [
-      ["Scenery", "The sky, stars, moon and hills."],
-      ["Split", "How much height the scene takes from the panel."],
+      ["Split", "The scene takes over half of the height; a lower panel would give the train more sky."],
+      ["Panel", "It holds the lever and the bell; the signal lights could move there too."],
     ],
     "railway toy board night locomotive",
   ),
@@ -229,8 +220,7 @@ export const entries = [
     "Signal lights",
     "The red and green lamps under the crossed boards. Tapping them starts or stops the train.",
     [
-      ["Glow", "How bright the lit lamp is."],
-      ["Lamp size", "How large the two lamps are."],
+      ["Tap", "Tapping either lamp switches between stop and go; each lamp could have one job."],
     ],
     "traffic light stop go red green crossing sign",
   ),
@@ -239,8 +229,8 @@ export const entries = [
     "Passing train",
     "On green the engine and two carriages roll by from right to left, again and again.",
     [
-      ["Speed", "How quickly the train crosses the screen."],
-      ["Gap", "How long until it comes round again."],
+      ["Direction", "Right to left; it could run left to right, or change each time."],
+      ["Gap", "The next train comes soon after the last carriage; there could be a longer wait."],
     ],
     "locomotive moving drive loop wheels engine",
     clip,
@@ -250,8 +240,8 @@ export const entries = [
     "Carriages",
     "The blue and green carriages behind the engine, with the bunny and the bear at the windows.",
     [
-      ["Number", "How many carriages follow the engine."],
-      ["Passengers", "Who looks out and how large they are."],
+      ["Number", "Two carriages; there could be three, with the raccoon in the last."],
+      ["Passengers", "One animal in each; there could be one at every window."],
     ],
     "coaches wagons cars passengers windows",
   ),
@@ -260,8 +250,8 @@ export const entries = [
     "Whistle",
     "Tapping the engine makes it shiver, brighten its lamp and puff bigger clouds.",
     [
-      ["Steam", "How large and how fast the puffs are."],
-      ["Shiver", "How much the engine shakes."],
+      ["Steam", "The usual puffs grow and rise higher; one large cloud could burst out instead."],
+      ["Shiver", "The engine rocks gently; it could jump on its wheels."],
     ],
     "steam smoke toot horn engine locomotive puff",
     clip,
@@ -271,8 +261,8 @@ export const entries = [
     "Striped barrier",
     "The red and white arm across the track. It can be lifted by hand; the train passes either way.",
     [
-      ["Stripes", "Their width and colours."],
-      ["Thickness", "How easy the arm is to grab."],
+      ["Safety", "The train passes whether it is up or down; the train could wait for it."],
+      ["Length", "It spans the whole scene; it could reach only halfway."],
     ],
     "gate boom arm crossing pole",
   ),
@@ -281,8 +271,8 @@ export const entries = [
     "Barrier lever",
     "The yellow lever raises and lowers the striped barrier, which follows a moment later.",
     [
-      ["Lag", "How far the barrier trails the lever."],
-      ["Lift angle", "How steeply the raised barrier stands."],
+      ["Lag", "The barrier trails the lever a little; it could move exactly with it."],
+      ["Movement", "The lever slides up and down; it could tip over like a switch."],
     ],
     "handle yellow knob slider raise lower gate",
     clip,
@@ -292,8 +282,8 @@ export const entries = [
     "Red bell button",
     "The big button sinks when pressed. Its bell swings and two stars pop out beside it.",
     [
-      ["Press depth", "How far the button sinks."],
-      ["Stars", "Their size and how far they fly."],
+      ["Stars", "One pops out on each side; a ring of them could fly all round."],
+      ["Place", "It shares the panel with the lever; the bell could hang on the signal post."],
     ],
     "ring ding crossing bell push",
     clip,
@@ -304,8 +294,8 @@ export const entries = [
     "Marble run",
     "A wooden board with ramps that carry marbles from the dispenser past a pinwheel and three bells to the cup.",
     [
-      ["Ramps", "Their colours and slopes."],
-      ["Wood", "How light the board is behind the marbles."],
+      ["Route", "Marbles pass the pinwheel first and then the bells; the bells could come first."],
+      ["Ramps", "Three ramps; a fourth would make the trip longer."],
     ],
     "toy board balls track slide chute",
   ),
@@ -314,8 +304,8 @@ export const entries = [
     "Colour picker",
     "Four marbles at the bottom choose the colour of the next one. The chosen marble is larger and ringed in pale yellow.",
     [
-      ["Ring", "How clearly the chosen colour is marked."],
-      ["Spacing", "How far apart the four marbles are."],
+      ["Choice", "One marble in each of the four colours; there could be a surprise marble too."],
+      ["Mark", "The chosen marble grows and gets a ring; it could jump up instead."],
     ],
     "color buttons select next palette red blue green yellow",
   ),
@@ -324,8 +314,7 @@ export const entries = [
     "Waiting tube",
     "The small brass-capped tube at the top left. It shows the colours that come next.",
     [
-      ["Length", "How many marbles it shows."],
-      ["Slide", "How quickly the marbles move down after a drop."],
+      ["Length", "It shows the next few marbles; it could show only one, or a long row."],
     ],
     "queue feed hopper magazine preview upcoming",
   ),
@@ -334,8 +323,8 @@ export const entries = [
     "Red dispenser",
     "The button with an arrow drops a marble on the first ramp. The marble on the button shows its colour.",
     [
-      ["Press depth", "How far the button sinks."],
-      ["Limit", "How many marbles can be on the board at once."],
+      ["Sign", "The next marble and an arrow; it could show only the marble."],
+      ["Limit", "A few marbles fit on the board at once; it could allow only one."],
     ],
     "drop launch release push button arrow",
     clip,
@@ -345,8 +334,8 @@ export const entries = [
     "Marble gate",
     "The small red stopper at the end of the first ramp. Its knob turns green when the gate is open.",
     [
-      ["Swing", "How quickly the gate opens."],
-      ["Knob", "Its size and its two colours."],
+      ["Movement", "The stopper swings aside on its knob; it could drop out of the way."],
+      ["Staying open", "It stays open until it is tapped again; it could close behind each marble."],
     ],
     "stopper barrier flap block open close",
   ),
@@ -355,8 +344,7 @@ export const entries = [
     "Marble queue",
     "Marbles that wait in a row behind the closed gate.",
     [
-      ["Spacing", "The gap between waiting marbles."],
-      ["Marble size", "How large every marble is."],
+      ["Spacing", "Waiting marbles nearly touch; they could keep a clear gap."],
     ],
     "line waiting balls stacked row",
   ),
@@ -365,8 +353,8 @@ export const entries = [
     "Marble trip",
     "An opened gate lets a marble roll down the ramps, drop from edge to edge and land in the cup.",
     [
-      ["Speed", "How fast marbles roll and fall."],
-      ["Bounce", "How high they hop after each drop."],
+      ["Bounce", "Marbles hop a little after each drop; they could bounce high, or land without a hop."],
+      ["Order", "They roll one behind the other; they could overtake."],
     ],
     "roll fall journey release gravity ball path",
     clip,
@@ -376,8 +364,7 @@ export const entries = [
     "Pinwheel",
     "The coloured paddles spin when a marble passes or a finger brushes them.",
     [
-      ["Spin", "How fast it turns."],
-      ["Slowdown", "How soon it comes to rest."],
+      ["Slowdown", "It spins on and slows to a stop within a second or so; it could keep turning much longer."],
     ],
     "windmill spinner propeller fan paddles wheel",
     clip,
@@ -387,8 +374,8 @@ export const entries = [
     "Hanging bells",
     "Three bells on strings, red, blue and green. A passing marble or a sweeping finger rings them, and each one swings and glows.",
     [
-      ["Swing", "How far and how long the bells move."],
-      ["Glow", "How bright a ringing bell gets."],
+      ["Number", "Three bells; five could play a longer tune."],
+      ["Light", "Only the bell that rings glows; all three could answer together."],
     ],
     "chimes ring notes music clapper",
     clip,
@@ -398,8 +385,8 @@ export const entries = [
     "Cup catch",
     "The blue star cup dips as it catches a marble and throws out a spray of stars.",
     [
-      ["Stars", "How many fly out and how high."],
-      ["Dip", "How far the cup sinks."],
+      ["Stars", "A few fly up in a fan; there could be one large star."],
+      ["Cup", "It dips and comes back; it could tip over and empty itself."],
     ],
     "bucket basket finish goal reward sparkle",
     clip,
@@ -410,8 +397,8 @@ export const entries = [
     "Ferris wheel",
     "Four animals on a wheel in front of a purple tent. The cream panel below holds the crank and three switches.",
     [
-      ["Wheel size", "How much of the tent the wheel fills."],
-      ["Tent", "The colours of the rays and stars behind it."],
+      ["Cabins", "Four, one for each animal; there could be six, with two empty."],
+      ["Split", "The wheel takes over half of the height; a lower panel would let it grow."],
     ],
     "fairground carnival toy board big wheel",
   ),
@@ -420,8 +407,8 @@ export const entries = [
     "Cabin",
     "A striped tub that hangs from the wheel with one animal in it. It stays upright and sways as the wheel turns.",
     [
-      ["Sway", "How far cabins swing when the wheel speeds up or stops."],
-      ["Passenger size", "How much of the animal shows."],
+      ["Sway", "The cabin swings and settles after each move; it could hang quite still."],
+      ["Passengers", "One animal in each cabin; two could ride together."],
     ],
     "car gondola basket seat passenger",
   ),
@@ -430,8 +417,7 @@ export const entries = [
     "Colour switches",
     "Three levers, red, yellow and blue. Each lights its own four bulbs on the rim and a small lamp beside the lever.",
     [
-      ["Throw", "How far the lever tips from side to side."],
-      ["Lamp glow", "How bright the lamp beside a lever gets."],
+      ["Lights", "Each lever lights four bulbs spread round the rim; it could light one whole quarter."],
     ],
     "toggle lever light on off color",
   ),
@@ -440,8 +426,7 @@ export const entries = [
     "Rim lights",
     "Switching a colour on lights its four bulbs one after another round the wheel.",
     [
-      ["Delay", "The pause between one bulb and the next."],
-      ["Glow", "How far each bulb's light spreads."],
+      ["Order", "The bulbs come on one after another; all four could light at once."],
     ],
     "bulbs lamps chase sequence glow wheel",
     clip,
@@ -451,8 +436,8 @@ export const entries = [
     "Hand crank",
     "Turning the red knob round drives the toothed wheel, the small gear and the Ferris wheel above.",
     [
-      ["Gearing", "How many turns carry the wheel round once."],
-      ["Weight", "How much the crank lags behind the finger."],
+      ["Gearing", "The wheel turns more slowly than the crank; it could keep pace with it."],
+      ["Letting go", "The wheel rolls on and slows down; it could stop with the finger."],
     ],
     "handle gear cog wind turn rotate",
     clip,
@@ -462,8 +447,7 @@ export const entries = [
     "Wheel bell",
     "The brass bell above the wheel. It swings as a lit bulb passes under it, and when tapped.",
     [
-      ["Swing", "How far each strike moves it."],
-      ["Size", "How large it is above the wheel."],
+      ["Trigger", "Only lit bulbs ring it; every passing cabin could ring it too."],
     ],
     "gong ring ding top note",
   ),
@@ -472,8 +456,7 @@ export const entries = [
     "Border lights",
     "Bulbs round the tent light up from the bottom as the wheel gains speed and go out as it slows.",
     [
-      ["Climb", "How much speed it takes to fill the border."],
-      ["Fade", "How slowly the lights go out."],
+      ["Direction", "The bulbs climb both sides at once; they could run round the border one way."],
     ],
     "marquee frame edge bulbs power meter speed",
     clip,
@@ -483,8 +466,8 @@ export const entries = [
     "Full-speed party",
     "When every border light is on, the bell rings, stars burst out and all the animals jump.",
     [
-      ["Stars", "How many burst out and how far."],
-      ["Jump", "How high the animals hop."],
+      ["Jump", "All the animals jump together; they could jump one after another."],
+      ["Trigger", "It starts as soon as the border is full; the wheel could have to hold its speed for a moment."],
     ],
     "celebration reward burst win complete",
     clip,
@@ -494,8 +477,7 @@ export const entries = [
     "Cabin hop",
     "Tapping a cabin makes its passenger hop, tips the cabin and gives the wheel a push.",
     [
-      ["Hop height", "How far the animal jumps."],
-      ["Swing", "How far the cabin tips."],
+      ["Push", "The tap also nudges the wheel; it could move only the cabin."],
     ],
     "jump bounce poke passenger tap",
     clip,
@@ -506,8 +488,8 @@ export const entries = [
     "Lift",
     "A four-storey teal house with an open shaft on the left, a room on each floor and a column of buttons.",
     [
-      ["Floors", "The height and colours of the rooms."],
-      ["Shaft", "How wide and dark the shaft is."],
+      ["Floors", "Four; three would leave taller rooms."],
+      ["Buttons", "A column on the right, level with the floors; they could ride inside the cabin."],
     ],
     "elevator toy board building house storeys",
   ),
@@ -516,8 +498,8 @@ export const entries = [
     "Lift cabin",
     "The red cabin on a cable with one animal in it. Drag it up or down by hand, or tap it to open or shut the doors.",
     [
-      ["Frame", "Its colour and thickness."],
-      ["Light", "How warm it glows inside."],
+      ["Riders", "One animal at a time; two could ride together."],
+      ["Doors", "A tap opens and shuts them; they could move only at a floor."],
     ],
     "elevator car box doors cage",
   ),
@@ -526,8 +508,7 @@ export const entries = [
     "Floor buttons",
     "Four round buttons, one colour for each floor. A called floor's button lights up until the lift arrives; here red and blue are lit.",
     [
-      ["Glow", "How different a lit button looks from an unlit one."],
-      ["Size", "How large the buttons are."],
+      ["Signs", "A colour for each floor; they could show a number or the animal that waits there."],
     ],
     "call elevator push lit queue stops",
   ),
@@ -536,8 +517,7 @@ export const entries = [
     "Floor dial",
     "The round dial on top of the shaft. Its needle points to the dot of the floor the cabin is on.",
     [
-      ["Size", "How easy the dial is to read."],
-      ["Needle", "Its colour and how far it sweeps."],
+      ["Form", "A round dial with a needle; it could be a column of small lamps."],
     ],
     "gauge pointer indicator meter clock position",
   ),
@@ -546,8 +526,7 @@ export const entries = [
     "Arrival bell",
     "The small brass bell at the top right. It swings and rings when the lift stops at a floor, and when tapped.",
     [
-      ["Swing", "How far and how long it moves."],
-      ["Size", "How large it is in the corner."],
+      ["Ringing", "Once at each stop; it could also ring for every floor on the way."],
     ],
     "ding ring gong elevator",
   ),
@@ -556,8 +535,7 @@ export const entries = [
     "Waiting room",
     "The coloured room on each floor where an animal waits. One room is always empty while someone rides.",
     [
-      ["Colours", "The back wall of each room."],
-      ["Animal size", "How much of the room the animal fills."],
+      ["Empty room", "One room is always empty; a fifth animal could fill it."],
     ],
     "floor passenger balcony storey",
   ),
@@ -566,8 +544,8 @@ export const entries = [
     "Lift ride",
     "The doors shut, the cabin travels to the called floor and slows to a level stop, then the doors open.",
     [
-      ["Speed", "How fast the cabin travels."],
-      ["Door time", "How quickly the doors open and shut."],
+      ["Doors", "They shut before the ride and open after it; they could stay open all the way."],
+      ["Speed", "The cabin starts and stops gently; it could be brisker."],
     ],
     "elevator travel move up down",
     clip,
@@ -577,8 +555,7 @@ export const entries = [
     "Trading places",
     "After a stop, the rider walks out into the room while the animal waiting there walks in.",
     [
-      ["Walking speed", "How long the swap takes."],
-      ["Bob", "How much the animals bounce as they walk."],
+      ["Order", "Both animals walk at the same time; the rider could get off first."],
     ],
     "swap exchange get on off board walk",
     clip,
@@ -589,8 +566,8 @@ export const entries = [
     "Latch doors",
     "Four small doors, red, yellow, green and blue. Each has a round window and its own kind of latch.",
     [
-      ["Door colours", "The colour of each door."],
-      ["Arrangement", "Which latch goes on which door."],
+      ["Doors", "Four, two beside two; there could be six smaller ones."],
+      ["Windows", "Every door shows who is inside; the windows could be closed to keep a surprise."],
     ],
     "busy board locks cupboard cubby toy",
   ),
@@ -599,8 +576,7 @@ export const entries = [
     "Yellow hook",
     "The hook on the red door. Lift it off its catch and the door pops ajar; a small nudge drops back.",
     [
-      ["Lift", "How far the hook must go before it stays open."],
-      ["Drop", "How quickly it falls back."],
+      ["Letting go", "Below the top the hook drops back; it could stay where the finger left it."],
     ],
     "latch arm catch lift gate",
     clip,
@@ -610,8 +586,7 @@ export const entries = [
     "Star dial",
     "The red knob on the yellow door. Turn its pointer to the star, either way round, to open the door.",
     [
-      ["Turn", "How far the dial must go."],
-      ["Star", "How clearly the goal is marked."],
+      ["Goal", "The star is opposite the starting point; it could be only a quarter turn away."],
     ],
     "combination knob rotate safe pointer",
     clip,
@@ -621,8 +596,7 @@ export const entries = [
     "Three-button lock",
     "Red, yellow and blue buttons on the green door. Each stays down and lit; the door opens once all three are in.",
     [
-      ["Press depth", "How far a button stays in."],
-      ["Glow", "How bright a pressed button is."],
+      ["Order", "The buttons work in any order; they could ask for one order, with lights to show it."],
     ],
     "push code keypad press lights",
     clip,
@@ -632,8 +606,7 @@ export const entries = [
     "Slot knob",
     "The blue ball on the blue door follows a bent slot up, across and down to the star.",
     [
-      ["Path", "The shape and length of the slot."],
-      ["Grip", "How closely the ball keeps to the finger."],
+      ["Path", "Up, across and down; it could be a straight slot or a zigzag."],
     ],
     "maze slider track groove ball",
     clip,
@@ -643,8 +616,8 @@ export const entries = [
     "Open cupboard",
     "A small door standing open with its animal on the shelf inside.",
     [
-      ["Animal size", "How much of the opening the animal fills."],
-      ["Opening angle", "How far round the open door rests."],
+      ["Contents", "One animal and nothing else; there could be a toy beside it."],
+      ["Opening angle", "The open door stands almost edge-on; it could fold right back."],
     ],
     "cubby inside revealed friend fox",
   ),
@@ -653,8 +626,7 @@ export const entries = [
     "Closing latch",
     "A tapped open door swings shut and its latch fastens again by itself with a small shake.",
     [
-      ["Speed", "How quickly the door shuts."],
-      ["Shake", "How much the latch rattles at the end."],
+      ["Fastening", "The latch locks itself; the child could have to lock it."],
     ],
     "close lock refasten shut reset",
     clip,
@@ -664,8 +636,8 @@ export const entries = [
     "Star shower",
     "Opening the fourth door sends stars flying from the middle while all the animals hop.",
     [
-      ["Stars", "How many there are and how large."],
-      ["Length", "How long the shower lasts."],
+      ["Direction", "The stars fly out from the middle; they could rain down from the top."],
+      ["Afterwards", "The doors stay open; they could shut for another round."],
     ],
     "celebration reward burst party confetti all open",
     clip,
@@ -676,8 +648,8 @@ export const entries = [
     "Rocket",
     "A white and red rocket on its launch pad at night, with two visitors in the sky and an orange control panel below.",
     [
-      ["Rocket size", "How much of the sky the rocket fills."],
-      ["Panel", "The colour of the controls' backing."],
+      ["Rocket size", "It takes over half the height of the sky; a smaller one would leave more room to steer."],
+      ["Panel", "The controls fill the lower part; a lower panel would show more sky."],
     ],
     "spaceship toy board launch pad space",
   ),
@@ -686,8 +658,8 @@ export const entries = [
     "Pilot window",
     "The brass porthole with the pilot in it. Tapping the rocket makes the pilot hop, and each landing brings a new one.",
     [
-      ["Size", "How much of the pilot shows."],
-      ["Hop", "How high the pilot jumps."],
+      ["Pilots", "A new one after each landing; the same pilot could stay until tapped away."],
+      ["Size", "The window is as wide as the body; a small one would make the pilot tiny."],
     ],
     "porthole passenger fox astronaut animal",
   ),
@@ -696,8 +668,7 @@ export const entries = [
     "Throttle",
     "The red ball in the tall slot. The higher it slides, the higher the rocket flies.",
     [
-      ["Response", "How quickly the rocket follows the throttle."],
-      ["Travel", "How far the ball slides."],
+      ["Letting go", "The ball stays where it is left and the rocket keeps its height; both could sink back."],
     ],
     "lever slider thrust height speed accelerator",
     clip,
@@ -707,8 +678,7 @@ export const entries = [
     "Lights switch",
     "The blue switch with a sun, first in the row. It lights the pilot's window, the tip of the nose and the fins.",
     [
-      ["Lit look", "How different the switch looks when it is on."],
-      ["Glow", "How bright the rocket's lamps are."],
+      ["Lamps", "One switch lights them all; each could have its own."],
     ],
     "lamp sun button on off beacon",
   ),
@@ -717,8 +687,7 @@ export const entries = [
     "Legs switch",
     "The green switch folds the landing legs up under the rocket and brings them out again. They also come out by themselves for a landing.",
     [
-      ["Fold speed", "How quickly the legs move."],
-      ["Fold angle", "How far they tuck in."],
+      ["Landing", "The legs come out by themselves; the rocket could wait for the switch."],
     ],
     "landing gear feet struts button",
     clip,
@@ -728,8 +697,7 @@ export const entries = [
     "Striped guard",
     "The brass cage over the launch button. The first tap swings it up; a tap on its hinge brings it down.",
     [
-      ["Swing", "How quickly the cage opens."],
-      ["Stripes", "How strongly it warns."],
+      ["Steps", "The first tap only lifts the guard; it could lift it and launch at once."],
     ],
     "cover safety cage flap protect",
     clip,
@@ -739,8 +707,7 @@ export const entries = [
     "Launch button",
     "The large red button with a rocket on it. It works only while the striped guard is up.",
     [
-      ["Size", "How large the button is."],
-      ["Press depth", "How far it sinks."],
+      ["Start", "It launches as soon as it is pressed; it could count down first."],
     ],
     "fire start go blast off red push",
   ),
@@ -749,8 +716,8 @@ export const entries = [
     "Blast-off",
     "The launch button throws the throttle to the top. Dust rolls off the pad and the rocket climbs on a bright flame.",
     [
-      ["Dust", "How large and how long the clouds are."],
-      ["Flame", "Its length and glow."],
+      ["Start", "The rocket lifts off at once; it could shake on the pad for a moment."],
+      ["Dust", "Clouds roll to both sides and fade; they could cover the whole pad."],
     ],
     "launch take off smoke fire exhaust",
     clip,
@@ -760,8 +727,8 @@ export const entries = [
     "Space loop",
     "After a button launch the rocket turns one full somersault on its way into space.",
     [
-      ["Duration", "How long the turn takes."],
-      ["Turns", "How many times the rocket goes round."],
+      ["Turns", "One somersault; there could be two."],
+      ["Trigger", "Only the launch button brings it; a quick swipe in space could too."],
     ],
     "spin roll flip somersault stunt",
     clip,
@@ -771,9 +738,8 @@ export const entries = [
     "Steering",
     "Dragging across the sky in flight moves the rocket left and right, and it leans into each move while stars stream past.",
     [
-      ["Reach", "How far to each side the rocket can go."],
-      ["Lean", "How much it tilts."],
-      ["Star speed", "How fast the sky streams past."],
+      ["Reach", "The rocket stays inside the picture; it could leave on one side and come back on the other."],
+      ["Lean", "It tips into each move; it could stay upright."],
     ],
     "drag fly tilt space stars sideways",
     clip,
@@ -783,8 +749,7 @@ export const entries = [
     "Landing",
     "With the throttle down, the rocket sinks back to the pad, puts its legs out and settles in a puff of dust.",
     [
-      ["Descent", "How gently the rocket comes down."],
-      ["Dust", "How large the puff on touchdown is."],
+      ["Touchdown", "It settles in one puff of dust; it could bounce first."],
     ],
     "touchdown return home pad descend",
     clip,
@@ -794,8 +759,7 @@ export const entries = [
     "Horn",
     "The yellow button toots. Rings spread from the nose, the pilot hops and both saucers jump.",
     [
-      ["Rings", "How far and how fast they spread."],
-      ["Jump", "How high everyone hops."],
+      ["Reaction", "The saucers only hop; they could toot back."],
     ],
     "toot honk beep trumpet sound button",
     clip,
@@ -805,8 +769,8 @@ export const entries = [
     "Robot arm",
     "The purple button sends a claw out to the nearest saucer, pulls it in, waves it about and throws it back.",
     [
-      ["Reach speed", "How quickly the arm goes out."],
-      ["Wave", "How long and how far it swings the saucer."],
+      ["Target", "Always the nearest saucer; it could also catch a glowing ball."],
+      ["Ending", "It throws the saucer back; it could set it down gently."],
     ],
     "claw grab catch crane purple button",
     clip,
@@ -816,8 +780,8 @@ export const entries = [
     "Fireworks",
     "The red button with a burst on it sets off four fireworks in a row, on the ground or in space. They knock balls and saucers about.",
     [
-      ["Number", "How many go off for one press."],
-      ["Size", "How far the sparks spread."],
+      ["Number", "Four for each press; there could be one large one."],
+      ["Place", "They burst at random spots; they could rise from the ground first."],
     ],
     "explosion burst sparks celebration red button",
     clip,
@@ -827,8 +791,8 @@ export const entries = [
     "Glowing balls",
     "The blue button spills three glowing balls. They bounce off everything, drift in space and fall on the ground. Tapping one bats it upwards.",
     [
-      ["Number", "How many come out, and how many can be out at once."],
-      ["Lifetime", "How long they last before they shrink away."],
+      ["Number", "Three for each press; there could be one."],
+      ["Lifetime", "They fade away after a while; they could stay until they are tapped."],
     ],
     "bounce marbles light glow drop blue button",
     clip,
@@ -838,8 +802,8 @@ export const entries = [
     "Flying saucers",
     "Two aliens hover near the rocket. A tap spins a saucer round and shakes out a ball.",
     [
-      ["Number", "How many visitors there are."],
-      ["Spin", "How fast they turn."],
+      ["Number", "Two saucers; there could be one, or a whole row."],
+      ["Gift", "A tap shakes out a ball; the alien could wave instead."],
     ],
     "ufo alien visitor spaceship green blue",
     clip,
@@ -849,8 +813,7 @@ export const entries = [
     "Planets",
     "Three planets drift past in space. Tapping one, or hitting it with a ball, makes it wobble and glow.",
     [
-      ["Wobble", "How soft the planets are."],
-      ["Pace", "How quickly they pass."],
+      ["Answer", "A tapped planet wobbles; it could spin or change its face."],
     ],
     "saturn earth mars moon ring space jelly",
     clip,
@@ -860,8 +823,7 @@ export const entries = [
     "Sky twinkles",
     "Touching empty sky plays a note and leaves a star. Dragging leaves a trail of them.",
     [
-      ["Size", "How large the stars grow."],
-      ["Spacing", "How close together the trail is."],
+      ["Trail", "Stars follow the finger and soon fade; they could stay and form a picture."],
     ],
     "sparkle trail stars finger touch",
     clip,
@@ -872,8 +834,8 @@ export const entries = [
     "Chain-reaction wall",
     "A pale blue wall of gadgets with a cannon on the left and a star button on the right. Each gadget works when tapped, and rolling balls set them off too.",
     [
-      ["Arrangement", "Where each gadget sits."],
-      ["Wall colour", "The blue behind the balls."],
+      ["Arrangement", "The bumpers are at the top and the cannon at the bottom left; the bumpers could be lower, where balls land more often."],
+      ["Lane", "It runs up the left side; it could be on the right."],
     ],
     "busy board pinball rube goldberg contraption machine toy",
   ),
@@ -882,9 +844,8 @@ export const entries = [
     "Cannon",
     "Fires a ball up the side lane and past a one-way flap. Held down, it keeps firing. Balls that reach the bottom roll back to it.",
     [
-      ["Power", "How hard shots fly out of the lane."],
-      ["Firing rate", "How quickly shots follow each other while it is held."],
-      ["Limit", "How many balls can be on the wall at once."],
+      ["Firing", "Each tap sends one ball; it could load several and fire them together."],
+      ["Aim", "Always straight up the lane; the barrel could turn."],
     ],
     "shoot launch fire plunger flap lane",
     clip,
@@ -894,8 +855,8 @@ export const entries = [
     "Bumpers",
     "Three round bumpers, each with its own note. They light up and kick balls away.",
     [
-      ["Kick", "How hard they throw a ball."],
-      ["Glow", "How bright they flash."],
+      ["Number", "Three; there could be five, for a longer tune."],
+      ["Kick", "They throw balls off hard; a softer kick would keep balls near them."],
     ],
     "pinball pop mushroom bounce notes",
     clip,
@@ -905,8 +866,7 @@ export const entries = [
     "Seesaw",
     "The striped plank tips when a ball lands on its raised end or a finger taps it.",
     [
-      ["Tilt", "How steeply it leans."],
-      ["Length", "How far it reaches."],
+      ["Ends", "Bare on both sides; a small bucket on one end could hold balls."],
     ],
     "plank balance tip lever ramp",
     clip,
@@ -916,8 +876,7 @@ export const entries = [
     "Toaster",
     "Two smiling slices jump up and throw off any ball on top.",
     [
-      ["Jump", "How high the toast flies."],
-      ["Throw", "How far it sends a ball."],
+      ["Timing", "Both slices jump together; they could take turns."],
     ],
     "toast bread pop kitchen face",
     clip,
@@ -927,8 +886,7 @@ export const entries = [
     "Toy box",
     "The lid flips and an animal springs out, a different one each time.",
     [
-      ["Spring", "How high and how long it bounces."],
-      ["Order", "Which animal comes next."],
+      ["Guest", "A different animal each time; it could be the one from the round window."],
     ],
     "jack in the box surprise coil boing animal",
     clip,
@@ -938,8 +896,8 @@ export const entries = [
     "Dominoes",
     "Six dominoes knock each other over and the last one rings the bell. They stand up again by themselves, or at a tap.",
     [
-      ["Speed", "How quickly the row falls."],
-      ["Pause", "How long they lie before they stand up."],
+      ["Number", "Six; a longer row would take longer to fall."],
+      ["Standing up", "They rise by themselves after a pause; they could wait for a tap."],
     ],
     "topple fall row bell chain tiles",
     clip,
@@ -949,8 +907,7 @@ export const entries = [
     "Fan",
     "Spins for about three seconds and blows balls to the left, back over the dominoes.",
     [
-      ["Strength", "How hard it blows."],
-      ["Length", "How long it keeps spinning."],
+      ["Direction", "It blows to the left; it could turn from side to side."],
     ],
     "wind blow air propeller gust",
     clip,
@@ -960,8 +917,7 @@ export const entries = [
     "Trapdoor",
     "Balls collect on two striped flaps. A tap drops them all; so does the fourth ball, or a short wait.",
     [
-      ["Count", "How many balls it holds."],
-      ["Wait", "How long before it opens by itself."],
+      ["Trigger", "A tap, a full pocket or a wait opens it; it could open for every ball."],
     ],
     "hatch drop flaps open pocket",
     clip,
@@ -971,8 +927,7 @@ export const entries = [
     "Round window",
     "An animal that hops when it is tapped or when the bell rings, and changes each time.",
     [
-      ["Hop height", "How far it jumps."],
-      ["Size", "How large the window is."],
+      ["Answer", "The animal hops for a tap and for the bell; it could also follow the balls with its eyes."],
     ],
     "porthole guest face hop animal",
     clip,
@@ -982,8 +937,7 @@ export const entries = [
     "Star button",
     "The big red button sets off every gadget, one after the next, with three shots from the cannon.",
     [
-      ["Order", "Which gadget goes first."],
-      ["Pace", "The pause between one gadget and the next."],
+      ["Order", "The gadgets go off one after another; all could go off at once."],
     ],
     "everything start go big red party chaos",
     clip,
@@ -993,8 +947,8 @@ export const entries = [
     "Ball drop",
     "Touching bare wood drops a ball there, and dragging leaves a row of them.",
     [
-      ["Spacing", "How far a finger moves between balls."],
-      ["Limit", "How many balls can be out before the oldest vanishes."],
+      ["Limit", "The oldest ball vanishes when the wall is full; new ones could stop coming instead."],
+      ["Spacing", "A drag leaves balls well apart; they could pour out in a stream."],
     ],
     "tap empty add ball rain finger",
     clip,
@@ -1005,8 +959,7 @@ export const entries = [
     "Gear hold",
     "The brass gear in the corner turns while held, and a yellow ring fills round it in about two seconds. Then the grown-ups' panel opens.",
     [
-      ["Hold time", "How long the gear must be held."],
-      ["Ring", "Its colour and thickness."],
+      ["Safety", "One finger held for about two seconds; it could need two fingers, or a longer hold."],
     ],
     "settings cog long press parent lock progress",
     clip,
@@ -1016,8 +969,8 @@ export const entries = [
     "Grown-ups' panel",
     "The grey settings window over the darkened toy: sounds, haptic clicks and play time.",
     [
-      ["Contents", "Which settings it offers and in what order."],
-      ["Style", "Plain system look or the game's wood and brass."],
+      ["Look", "A plain system window; it could have the wood and brass of the game."],
+      ["Contents", "Sounds, haptic clicks and play time; it could also choose which toys show."],
     ],
     "settings dialog options parent preferences popup modal sound vibration",
   ),
@@ -1026,8 +979,7 @@ export const entries = [
     "Play time",
     "The list in the panel that sets how long a session lasts, from 5 minutes to unlimited.",
     [
-      ["Choices", "Which lengths are offered."],
-      ["Default", "Which one is chosen at first."],
+      ["Choices", "Three lengths and unlimited; there could be a half hour too."],
     ],
     "timer limit minutes duration session unlimited",
   ),
@@ -1036,8 +988,7 @@ export const entries = [
     "Panel buttons",
     "Exit game closes the app, Cancel leaves everything as it was, and Start play saves the settings and restarts the timer.",
     [
-      ["Wording", "What each button says."],
-      ["Emphasis", "Which button stands out."],
+      ["Order", "Exit game stands apart on the left; it could be the last button."],
     ],
     "actions exit quit cancel start ok save",
   ),
@@ -1046,22 +997,9 @@ export const entries = [
     "Moon screen",
     "Covers the toys when the play time is over: a crescent moon over quiet night hills. Only the gear still works.",
     [
-      ["Moon", "Its size and place in the sky."],
-      ["Darkness", "How dim the scene is at bedtime."],
+      ["Scene", "A moon over hills; one of the animals could be asleep there."],
+      ["Warning", "The scene appears at once; the light could fade for the last minute."],
     ],
     "sleep timeout resting night bedtime end time up",
   ),
 ];
-
-export function matches(entry, query, group = "") {
-  if (!entry.code.startsWith(group)) return false;
-  const { code, name, description, adjustments, keywords = "" } = entry;
-  const text = normalize([code, groups[code[0]], name, description, ...adjustments.flat(), keywords].join(" "));
-  return normalize(query)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
-}
-
-function normalize(text) {
-  return text.toLowerCase().replaceAll(/[#-]/g, " ").trim();
-}

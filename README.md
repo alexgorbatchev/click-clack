@@ -74,7 +74,7 @@ art/encode lift_front cub_frame
 python3 -m http.server --directory glossary/site
 ```
 
-The pictures come from the game itself. After changing a part, photograph it again on a dedicated emulator, or leave out the codes to photograph everything. This needs Node 22, `cwebp`, and `ffmpeg` with VP9.
+The **Screens** view shows whole screens with their parts marked. The pictures come from the game itself. After changing a part, photograph it again on a dedicated emulator, or leave out the codes to photograph everything. Whatever changed is shown before and after in `glossary/changes/index.html`. This needs Node 22 and `ffmpeg` 5.1 with libwebp and VP9.
 
 ```sh
 export ANDROID_SERIAL=emulator-5554
@@ -83,7 +83,7 @@ just glossary D08
 
 ## Verification
 
-Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all eight toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint. It also checks that the glossary's entries and pictures agree, which needs Node 22 and ffprobe.
+Use a dedicated unlocked emulator. The test installs a separate package, sends single and simultaneous touches through the Android view, exercises all eight toys, folding, rotation and the parent timer, and removes that package afterward. It refuses to replace an existing test installation. The first check downloads checksum-pinned JaCoCo and google-java-format jars and needs curl, shasum and xmllint. It also checks that the glossary's entries, pictures and source code agree, which needs Node 22 and ffprobe, and fails when a listed part changed since its picture.
 
 ```sh
 export ANDROID_SERIAL=emulator-5554

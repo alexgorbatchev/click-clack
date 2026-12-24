@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.WindowInsets;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -32,9 +33,12 @@ public class Photos extends Game {
   private String scene;
   private PrintWriter list;
   private int fps;
+  private long held = -1;
 
   @Override
   public void onCreate(Bundle state) {
+    // Forget the toy that an earlier scene chose.
+    getSharedPreferences("play", MODE_PRIVATE).edit().clear().commit();
     super.onCreate(state);
     out = getFilesDir();
     fps = getIntent().getIntExtra("fps", 20);
@@ -47,7 +51,19 @@ public class Photos extends Game {
   @Override
   public void onWindowFocusChanged(boolean focus) {
     super.onWindowFocusChanged(focus);
-    if (focus && dialog == null && getIntent().getStringExtra("scenes").equals("panel")) settings();
+    if (focus && dialog == null && getIntent().getStringExtra("scenes").equals("panel")) panel();
+  }
+
+  // The panel is lower while the system bars still slide away. In the game they are long gone.
+  private void panel() {
+    WindowInsets insets = view.getRootWindowInsets();
+    if (insets == null || insets.isVisible(WindowInsets.Type.systemBars()))
+      view.postDelayed(this::panel, 100);
+    else if (dialog == null) view.postDelayed(this::open, 500);
+  }
+
+  private void open() {
+    if (dialog == null) settings();
   }
 
   private void shootAll(String[] scenes) {
@@ -58,6 +74,7 @@ public class Photos extends Game {
         prefs.edit().clear().commit();
         scene = name;
         minutes = 0;
+        held = -1;
         hold(WIDTH, HEIGHT);
         shoot();
       }
@@ -597,7 +614,7 @@ public class Photos extends Game {
 
   // Fill the ring without the clock, which would open the panel at the end.
   private void gear(float progress) {
-    board.hold = SystemClock.uptimeMillis() - round(1800 * progress);
+    held = round(1800 * progress);
   }
 
   private void step(Mechanisms toy, float seconds) {
@@ -679,8 +696,14 @@ public class Photos extends Game {
   }
 
   private void draw(Canvas canvas) {
-    board.last = 0;
-    board.onDraw(canvas);
+    long now;
+    do {
+      now = SystemClock.uptimeMillis();
+      board.last = 0;
+      if (held >= 0) board.hold = now - held;
+      board.onDraw(canvas);
+      // The ring follows the clock, so draw it again when time passed before the board read it.
+    } while (held >= 0 && board.last != now);
   }
 
   private void save(Bitmap picture, float scale) throws Exception {

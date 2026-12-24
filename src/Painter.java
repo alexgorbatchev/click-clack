@@ -7,7 +7,7 @@ import android.content.res.Resources;
 import android.graphics.*;
 
 final class Painter {
-  static final int TOYS = 7, BRASS = 0xff6b4c1c;
+  static final int TOYS = 8, BRASS = 0xff6b4c1c;
   static final int[] FRIENDS = {pal0, pal1, pal2, pal3};
   static final int[] BALLS = {redball, blueball, greenball, yellowball};
   static final int[] BELLS = {redbell, bluebell, greenbell};
@@ -95,6 +95,7 @@ final class Painter {
   final LiftArt lift;
   final LatchesArt latches;
   final RocketArt rocket;
+  final WallArt wall;
   final Hinged hinged;
   final Pieces pieces;
   final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -121,11 +122,14 @@ final class Painter {
     lift = new LiftArt(pieces, (Lift) toys[4]);
     latches = new LatchesArt(pieces, hinged, (Latches) toys[5]);
     rocket = new RocketArt(pieces, (Rocket) toys[6]);
+    wall = new WallArt(pieces, (Wall) toys[7]);
   }
 
   void prepare() {
     pieces.prepare(
-        RAISED,
+        new int[][] {RAISED, RocketArt.RAISED, WallArt.RAISED},
+        RocketArt.FLAT,
+        WallArt.FLAT,
         boltViews,
         keyViews,
         pullViews,
@@ -196,6 +200,7 @@ final class Painter {
       if (board == 4) lift.draw(c);
       if (board == 5) latches.draw(c);
       if (board == 6) rocket.draw(c);
+      if (board == 7) wall.draw(c);
       for (int i = 0; i < TOYS; i++) {
         c.save();
         c.translate(shelf.x(i), shelf.y(i));
@@ -245,9 +250,11 @@ final class Painter {
       pieces.raised(icon_lift, -31, -37, 62, 65, 3);
     } else if (toy == 5) {
       pieces.raised(icon_latch, -30, -39, 60, 69, 3);
-    } else {
+    } else if (toy == 6) {
       c.rotate(24, 0, -5);
       pieces.draw(rk_ship, -21, -40, 42, 71);
+    } else {
+      wall.icon();
     }
   }
 

@@ -13,6 +13,8 @@ const marbles = ["src/Marbles.java", "src/Painter.java"];
 const wheel = ["src/Switchboard.java", "src/SwitchboardArt.java"];
 const lift = ["src/Lift.java", "src/LiftArt.java"];
 const latches = ["src/Latches.java", "src/LatchesArt.java"];
+const wall = ["src/Wall.java", "src/WallArt.java"];
+const sky = ["src/Space.java", "src/RocketArt.java"];
 const rocket = ["src/Rocket.java", "src/RocketArt.java"];
 
 const whole = box(0, 0, 400, 676);
@@ -45,8 +47,8 @@ export default {
     S02: still([screen, ...parts], "sideways"),
     S03: still([screen, ...parts], "unfolded"),
     S04: still(parts, "door-shut", box(6, 685, 388, 180), true),
-    S05: still(parts, "door-shut", box(11, 691, 78, 76), true),
-    S06: { ...still(parts, "unfolded", { x: 337, y: 788, width: 36, height: 36 }, true) },
+    S05: still(parts, "door-shut", box(6, 701, 68, 70), true),
+    S06: { ...still(parts, "unfolded", { x: 304, y: 789, width: 36, height: 36 }, true) },
     S07: still(["res/drawable-anydpi-v26/icon.xml", "res/drawable-nodpi/fox.png"], "icon"),
 
     D01: still(door, "door-shut", whole),
@@ -111,14 +113,35 @@ export default {
     R01: still(rocket, "rocket-pad", whole),
     R02: still(rocket, "rocket-pad", box(158, 226, 84, 84), true),
     R03: clip(rocket, "rocket-throttle", 3, 0.6),
-    R04: still(rocket, "rocket-lit", box(128, 436, 84, 96), true),
+    R04: still(rocket, "rocket-lit", box(126, 442, 64, 80), true),
     R05: clip(rocket, "rocket-legs", 2.6, 0.45),
     R06: clip(rocket, "rocket-guard", 2.6, 0.4),
-    R07: still(rocket, "rocket-lit", box(222, 470, 158, 158), true),
+    R07: still(rocket, "rocket-lit", box(258, 526, 132, 128), true),
     R08: clip(rocket, "rocket-launch", 1.8, 0.5),
     R09: clip(rocket, "rocket-loop", 2.6, 0.45),
     R10: clip(rocket, "rocket-steer", 3, 0.35),
     R11: clip(rocket, "rocket-landing", 3.4, 0.6),
+
+    R12: clip(rocket, "rocket-horn", 1.8, 0.3),
+    R13: clip(sky, "rocket-arm", 3.2, 0.4),
+    R14: clip(sky, "rocket-fireworks", 2.6, 0.3),
+    R15: clip(sky, "rocket-balls", 4, 0.25),
+    R16: clip(sky, "rocket-saucer", 2, 0.35),
+    R17: clip(sky, "rocket-planet", 2, 0.3),
+    R18: clip(sky, "rocket-twinkle", 2, 0.45),
+
+    C01: still(wall, "wall-rest", whole),
+    C02: clip(wall, "wall-cannon", 2.4, 0.25),
+    C03: clip(wall, "wall-bumpers", 2, 0.3),
+    C04: clip(wall, "wall-seesaw", 2.4, 0.35),
+    C05: clip(wall, "wall-toaster", 2, 0.3),
+    C06: clip(wall, "wall-box", 2.2, 0.3),
+    C07: clip(wall, "wall-dominoes", 4.4, 0.25),
+    C08: clip(wall, "wall-fan", 3, 0.4),
+    C09: clip(wall, "wall-trapdoor", 2, 0.35),
+    C10: clip(wall, "wall-window", 1.6, 0.3),
+    C11: clip(wall, "wall-star", 5, 0.3),
+    C12: clip(wall, "wall-drop", 2.4, 0.4),
 
     G01: clip([screen, "src/Painter.java"], "gear", 2, 0.6),
     G02: still(screen, "panel", { x: 22, y: 222, width: 366, height: 446 }),

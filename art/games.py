@@ -14,6 +14,7 @@ leaf = mat('Leaf enamel', '3FA546', .02, .31, .3, .28)
 midnight = mat('Midnight', '16213F', .05, .42, .2, .4)
 indigo = mat('Indigo', '2B3C78', .05, .36, .25, .36)
 steel = mat('Steel', 'A9B4C2', .8, .3, .2, .2)
+violet = mat('Violet enamel', '6E3FB0', .04, .32, .32, .28)
 glasslit = mat('Lit lens', 'FFD25A', 0, .25, .3, .05, emission=1.1)
 HUES = {'red': coral, 'sun': sun, 'sky': sky, 'leaf': leaf}
 WALLS = [mat('Wall' + n, c, 0, .55, .05, .3) for n, c in
@@ -377,13 +378,88 @@ def panel():
         y = 612 - 28 * i
         for s in (-1, 1):
             plate(76 + s * 23, y, 27, 6 + 1.4 * i, 5, 3, 2, 1, (leaf, leaf, sun, sun, coral, coral)[i])
-    # Two rocker bays and the guarded button.
-    for y in (484, 600):
-        plate(170, y, 18, 84, 96, 11, 20, 5, bronze)
-        plate(170, y, 22, 78, 90, 9, 18, 4, midnight)
-    disc(301, 548, 17, 80, 13, 4, bronze)
-    disc(301, 548, 24, 76, 10, 3, midnight)
-    ring(301, 548, 28, 77, 4, 4, 1.4, bright)
+    # Two rocker bays and two buttons in a row, then two more buttons and the guarded one.
+    for x in (158, 218, 278, 338):
+        plate(x, 482, 18, 56, 72, 11, 16, 5, bronze)
+        plate(x, 482, 22, 52, 68, 9, 15, 4, midnight)
+    for x in (159, 223):
+        disc(x, 586, 18, 29.5, 11, 4, bronze)
+        disc(x, 586, 22, 27.5, 9, 3, midnight)
+    disc(324, 586, 17, 54, 13, 4, bronze)
+    disc(324, 586, 24, 51, 10, 3, midnight)
+
+
+def push(m, art, round=False):
+    """A button that springs back up."""
+    def build():
+        if round:
+            disc(0, 0, 0, 27, 14, 5, m)
+        else:
+            plate(0, 0, 0, 50, 62, 14, 11, 5, m)
+        z = 9
+        if art == 'horn':
+            shape(-3, -2, z, [(-14, -5), (-4, -5), (13, -16), (13, 16), (-4, 5), (-14, 5)], 7, 2.4, ivory)
+            ball(-15, -2, z, 6.5, coral, .7)
+        if art == 'arm':
+            wire(0, 0, z, [(0, 22, 0), (0, 4, 0)], 3.6, ivory)
+            for s in (-1, 1):
+                wire(0, 0, z, [(0, 4, 0), (s * 14, -5, 0), (s * 7, -21, 0)], 3.6, ivory)
+            ball(0, 4, z, 6, sun, .7)
+        if art == 'burst':
+            for i in range(8):
+                a = radians(45 * i)
+                k = (ivory, sun)[i % 2]
+                bar(8 * cos(a), 8 * sin(a), z, 16 * cos(a), 16 * sin(a), 4, 4, 1.6, k)
+                ball(20.5 * cos(a), 20.5 * sin(a), z, 2.4, k, .7)
+            star(0, 0, z, 6, ivory)
+        if art == 'balls':
+            for x, y, k in ((-9, 6, coral), (9, 6, sun), (0, -9, leaf)):
+                ball(x, y, z, 8.6, k, .8)
+    return build
+
+
+def saucer(m, skin):
+    """A flying saucer with someone looking out of it."""
+    def build():
+        ball(0, -14, -2, 21, skin, .8)
+        for s in (-1, 1):
+            ball(s * 8, -17, 13, 6.4, ivory, .5)
+            ball(s * 7, -16.4, 16.4, 3.2, ink, .5)
+            wire(0, 0, 0, [(s * 7, -31, 0), (s * 12, -40, 0)], 1.7, skin)
+            ball(s * 12.6, -41, 0, 4, sun)
+        wire(0, -9, 19, [(-5, 0, 0), (0, 3.4, 0), (5, 0, 0)], 1.4, ink)
+        o = ball(0, 10, 0, 46, m, .8)
+        o.scale.y = .34
+        o = ball(0, 5, 3, 33, chrome, .8)
+        o.scale.y = .3
+        for i in range(5):
+            ball(-32 + 16 * i, 14, 36.8 * sqrt(.93 - ((-32 + 16 * i) / 46) ** 2), 4, glasslit, .7)
+    return build
+
+
+chrome = mat('Hull', 'C9D2DA', .7, .28, .2, .12)
+
+
+def world(m, spots, patches):
+    def build():
+        ball(0, 0, 0, 30, m)
+        for x, y, r in patches:
+            ball(x, y, sqrt(max(0, 900 - x * x - y * y)) - r * .55, r, spots, .7)
+    return build
+
+
+def claw():
+    """Reaches towards +x."""
+    disc(0, 0, 0, 9, 14, 4, coral)
+    disc(0, 0, 8, 5, 5, 2, gold)
+    for s in (-1, 1):
+        wire(0, 0, 2, [(2, 0, 0), (16, s * 15, 0), (32, s * 13, 0), (40, s * 4, 0)], 4, sun)
+
+
+def reach():
+    plate(0, 0, 0, 80, 11, 12, 3, 3, steel)
+    for x in range(-32, 40, 16):
+        plate(x, 0, 6, 4, 11.6, 3, 1, .8, bronze)
 
 
 def rocker(m, lit, art):
@@ -520,6 +596,16 @@ group('rk_panel', panel, (0, 412, 400, 264))
 for n, m in (('lamp', sky), ('leg', leaf)):
     for lit in (0, 1):
         group(f'rk_{n}{("off", "on")[lit]}', rocker(m, lit, n), (-35, -41, 70, 82))
+group('rk_horn', push(sun, 'horn'), (-28, -34, 56, 68), None, 4)
+group('rk_grab', push(violet, 'arm'), (-28, -34, 56, 68), None, 4)
+group('rk_burst', push(coral, 'burst', True), (-30, -30, 60, 60), None, 4)
+group('rk_balls', push(sky, 'balls', True), (-30, -30, 60, 60), None, 4)
+group('rk_ufo0', saucer(violet, leaf), (-49, -48, 98, 78), None, 4)
+group('rk_ufo1', saucer(coral, sky), (-49, -48, 98, 78), None, 4)
+group('rk_world0', world(sky, leaf, ((-9, -9, 13), (12, 6, 11), (-6, 16, 8), (13, -15, 7))), (-32, -32, 64, 64), None, 4)
+group('rk_world1', world(orange, brown, ((-10, -6, 8), (9, -13, 5), (8, 9, 9), (-9, 14, 5))), (-32, -32, 64, 64), None, 4)
+group('rk_claw', claw, (-11, -21, 56, 42), None, 4)
+group('rk_reach', reach, (-42, -8, 84, 16), None, 4)
 group('rk_launch', launch, (-65, -65, 130, 134))
 group('rk_cover', cover, (-78, -10, 156, 162))
 group('rk_planet', planet, (-72, -46, 144, 92))

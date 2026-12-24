@@ -92,7 +92,7 @@ public class Photos extends Game {
         still();
         break;
       case "gear":
-        clip(2, 260, 727, 145, 145, t -> gear(t / 2.05f));
+        clip(2, 248, 752, 145, 145, t -> gear(t / 2.05f));
         break;
       case "moon":
         minutes = 5;
@@ -108,6 +108,7 @@ public class Photos extends Game {
         if (toy.equals("lift")) lift();
         if (toy.equals("latches")) latches();
         if (toy.equals("rocket")) rocket();
+        if (toy.equals("wall")) wall();
     }
   }
 
@@ -394,7 +395,7 @@ public class Photos extends Game {
         still();
         break;
       case "rocket-lit":
-        r.down(170, 484);
+        r.down(158, 484);
         r.up(false);
         r.cover.set(1);
         still();
@@ -411,8 +412,8 @@ public class Photos extends Game {
             400,
             546,
             t -> {
-              tap(r, t, .3f, 170, 600);
-              tap(r, t, 1.5f, 170, 600);
+              tap(r, t, .3f, 218, 484);
+              tap(r, t, 1.5f, 218, 484);
             });
         break;
       case "rocket-throttle":
@@ -421,22 +422,22 @@ public class Photos extends Game {
       case "rocket-guard":
         clip(
             2.6f,
-            150,
-            420,
-            250,
-            250,
+            220,
+            480,
+            180,
+            180,
             t -> {
-              tap(r, t, .3f, 301, 560);
-              tap(r, t, 1.5f, 301, 440);
+              tap(r, t, .3f, 320, 590);
+              tap(r, t, 1.5f, 320, 538);
             });
         break;
       case "rocket-launch":
         r.cover.set(1);
-        clip(1.8f, 0, 0, 400, 676, t -> tap(r, t, .3f, 301, 560));
+        clip(1.8f, 0, 0, 400, 676, t -> tap(r, t, .3f, 320, 590));
         break;
       case "rocket-loop":
         r.cover.set(1);
-        r.down(301, 560);
+        r.down(320, 590);
         r.up(false);
         while (r.height <= Rocket.CRUISE) step(r, .05f);
         clip(2.6f, 0, 0, 400, 412, t -> {});
@@ -450,8 +451,8 @@ public class Photos extends Game {
             400,
             412,
             t -> {
-              drag(r, t, .3f, 1.1f, 200, 200, 290, 200);
-              drag(r, t, 1.4f, 2.4f, 290, 200, 110, 200);
+              drag(r, t, .3f, 1.1f, 200, 300, 290, 300);
+              drag(r, t, 1.4f, 2.4f, 290, 300, 110, 300);
             });
         break;
       case "rocket-landing":
@@ -459,6 +460,112 @@ public class Photos extends Game {
         r.lever.target = 0;
         while (r.height > .2f) step(r, .05f);
         clip(3.4f, 0, 0, 400, 412, t -> {});
+        break;
+      case "rocket-horn":
+        clip(1.8f, 0, 0, 400, 540, t -> tap(r, t, .3f, 278, 484));
+        break;
+      case "rocket-arm":
+        fly(r, 4);
+        clip(3.2f, 0, 0, 400, 540, t -> tap(r, t, .3f, 338, 484));
+        break;
+      case "rocket-fireworks":
+        clip(2.6f, 0, 0, 400, 676, t -> tap(r, t, .3f, 163, 586));
+        break;
+      case "rocket-balls":
+        fly(r, 4);
+        clip(
+            4,
+            0,
+            0,
+            400,
+            676,
+            t -> {
+              tap(r, t, .3f, 225, 586);
+              tap(r, t, .9f, 225, 586);
+            });
+        break;
+      case "rocket-saucer":
+        clip(2, 200, 60, 200, 200, t -> tap(r, t, .3f, r.space.saucers[1].x, 196));
+        break;
+      case "rocket-planet":
+        fly(r, 4);
+        while (r.space.worldY(1) < 130 || r.space.worldY(1) > 160) step(r, .05f);
+        r.space.saucers[1].awayX = -240;
+        clip(2, 190, 40, 210, 210, t -> tap(r, t, .3f, 330, r.space.worldY(1) + 24));
+        break;
+      case "rocket-twinkle":
+        fly(r, 4);
+        clip(2, 0, 0, 400, 412, t -> drag(r, t, .3f, 1.5f, 60, 330, 330, 330));
+        break;
+      default:
+        throw new IllegalArgumentException();
+    }
+  }
+
+  private void wall() throws Exception {
+    choose(7);
+    Wall w = board.wall;
+    switch (scene) {
+      case "wall-rest":
+        still();
+        break;
+      case "wall-cannon":
+        clip(2.4f, 0, 0, 400, 676, t -> tap(w, t, .3f, 43, 600));
+        break;
+      case "wall-bumpers":
+        clip(
+            2,
+            100,
+            20,
+            280,
+            200,
+            t -> {
+              tap(w, t, .1f, 160, 50);
+              tap(w, t, .5f, 318, 130);
+              tap(w, t, .9f, 235, 92);
+            });
+        break;
+      case "wall-seesaw":
+        clip(2.4f, 90, 120, 260, 200, t -> tap(w, t, .3f, 285, 170));
+        break;
+      case "wall-toaster":
+        clip(2, 70, 220, 160, 160, t -> tap(w, t, .3f, 126, 330));
+        break;
+      case "wall-box":
+        clip(2.2f, 230, 205, 170, 190, t -> tap(w, t, .3f, 340, 340));
+        break;
+      case "wall-dominoes":
+        clip(4.4f, 74, 380, 240, 120, t -> tap(w, t, .3f, 104, 440));
+        break;
+      case "wall-fan":
+        clip(
+            3,
+            74,
+            380,
+            326,
+            220,
+            t -> {
+              tap(w, t, .2f, 352, 440);
+              tap(w, t, .5f, 285, 398);
+              tap(w, t, 1.1f, 285, 398);
+            });
+        break;
+      case "wall-trapdoor":
+        for (int i = 0; i < 3; i++) {
+          w.down(225 + 25 * i, 505);
+          w.up(false);
+          step(w, .3f);
+        }
+        clip(2, 80, 490, 230, 170, t -> tap(w, t, .3f, 246, 552));
+        break;
+      case "wall-window":
+        clip(1.6f, 76, 492, 104, 104, t -> tap(w, t, .3f, 128, 545));
+        break;
+      case "wall-star":
+        clip(5, 0, 0, 400, 676, t -> tap(w, t, .2f, 340, 606));
+        break;
+      case "wall-drop":
+        clip(2.4f, 70, 20, 320, 400, t -> drag(w, t, .2f, 1.2f, 110, 180, 350, 240));
         break;
       default:
         throw new IllegalArgumentException();

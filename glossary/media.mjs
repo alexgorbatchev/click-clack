@@ -63,8 +63,11 @@ function filters({ pixels: { width, height }, crop, spotlight, background = "bla
 
 /** Write a picture as WebP. Without `quality` it is lossless, which keeps interface text sharp. */
 export async function writeStill(source, target, { quality, ...picture }) {
-  const format = quality === undefined ? ["-lossless", "1"] : ["-quality", String(quality)];
-  await ffmpeg(["-i", source, "-frames:v", "1", "-vf", filters(picture), "-c:v", "libwebp", ...format, target]);
+  const format = quality === undefined ? ["-lossless", "-exact"] : ["-q", String(quality), "-m", "6"];
+  // Many builds of ffmpeg cannot write WebP, and the artwork needs cwebp anyway.
+  const image = ["-frames:v", "1", "-c:v", "png", "-f", "image2pipe", "-"];
+  const png = await ffmpeg(["-i", source, "-vf", filters(picture), ...image]);
+  await run("cwebp", ["-quiet", ...format, "-o", target, "--", "-"], { input: [png] });
 }
 
 /** Encode PNG frames, or a finished movie at `source`, as a silent VP9 clip. */

@@ -1,36 +1,43 @@
 package com.alexgorbatchev.clickclack;
 
-// Eight places for the toy buttons and the gear, measured from the corner of a toy: two rows
-// below it on an upright screen, or two columns beside it on a wide one.
+// Nine places for the toy buttons and the gear, measured from the corner of a toy: two rows
+// below it on an upright screen, or two columns beside it on a wide one. The second line is one
+// shorter and sits in the middle.
 final class Shelf {
-  static final int SLOTS = 8;
+  static final int SLOTS = 9;
+  private static final int LINE = 5;
   float size, stepX, stepY;
-  private float firstX, firstY;
-  private int columns;
+  private float middleX, middleY;
+  private boolean upright;
 
   void below(float middle, float step) {
-    set(4, 200, middle, 100, step, .8f);
+    set(true, 200, middle, 80, step, .72f);
   }
 
   void beside(float middle, float step) {
-    set(2, middle, 338, step, 164, Math.min(1.1f, step / 112));
+    set(false, middle, 338, step, 135, Math.min(1.1f, step / 112));
   }
 
-  private void set(int columns, float x, float y, float stepX, float stepY, float size) {
-    this.columns = columns;
+  private void set(boolean upright, float x, float y, float stepX, float stepY, float size) {
+    this.upright = upright;
     this.stepX = stepX;
     this.stepY = stepY;
     this.size = size;
-    firstX = x - stepX * (columns - 1) / 2;
-    firstY = y - stepY * (SLOTS / columns - 1) / 2;
+    middleX = x;
+    middleY = y;
+  }
+
+  // Steps from the middle of the slot's own line.
+  private float along(int slot) {
+    return slot < LINE ? slot - (LINE - 1) / 2f : slot - LINE - (SLOTS - LINE - 1) / 2f;
   }
 
   float x(int slot) {
-    return firstX + slot % columns * stepX;
+    return middleX + stepX * (upright ? along(slot) : slot / LINE - .5f);
   }
 
   float y(int slot) {
-    return firstY + slot / columns * stepY;
+    return middleY + stepY * (upright ? slot / LINE - .5f : along(slot));
   }
 
   int at(float x, float y) {

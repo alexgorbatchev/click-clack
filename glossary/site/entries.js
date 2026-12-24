@@ -17,6 +17,7 @@ export const groups = {
   L: "Lift",
   K: "Latches",
   R: "Rocket",
+  C: "Chain wall",
   G: "Grown-ups",
 };
 
@@ -67,7 +68,7 @@ export const entries = [
   entry(
     "S04",
     "Picture tabs",
-    "Seven dark blue buttons, one picture for each toy. Tapping one changes the toy; tapping the toy on the other side swaps the two.",
+    "Eight dark blue buttons, one picture for each toy. Tapping one changes the toy; tapping the toy on the other side swaps the two.",
     [
       ["Size", "How large the buttons are for small fingers."],
       ["Spacing", "The gap between the buttons and between the two rows."],
@@ -673,7 +674,7 @@ export const entries = [
   entry(
     "R01",
     "Rocket",
-    "A white and red rocket on its launch pad at night, above an orange control panel.",
+    "A white and red rocket on its launch pad at night, with two visitors in the sky and an orange control panel below.",
     [
       ["Rocket size", "How much of the sky the rocket fills."],
       ["Panel", "The colour of the controls' backing."],
@@ -704,7 +705,7 @@ export const entries = [
   entry(
     "R04",
     "Lights switch",
-    "The blue switch with a sun. It lights the pilot's window, the tip of the nose and the fins.",
+    "The blue switch with a sun, first in the row. It lights the pilot's window, the tip of the nose and the fins.",
     [
       ["Lit look", "How different the switch looks when it is on."],
       ["Glow", "How bright the rocket's lamps are."],
@@ -768,7 +769,7 @@ export const entries = [
   entry(
     "R10",
     "Steering",
-    "Dragging across the sky moves the rocket left and right, and it leans into each move while stars stream past.",
+    "Dragging across the sky in flight moves the rocket left and right, and it leans into each move while stars stream past.",
     [
       ["Reach", "How far to each side the rocket can go."],
       ["Lean", "How much it tilts."],
@@ -786,6 +787,216 @@ export const entries = [
       ["Dust", "How large the puff on touchdown is."],
     ],
     "touchdown return home pad descend",
+    clip,
+  ),
+  entry(
+    "R12",
+    "Horn",
+    "The yellow button toots. Rings spread from the nose, the pilot hops and both saucers jump.",
+    [
+      ["Rings", "How far and how fast they spread."],
+      ["Jump", "How high everyone hops."],
+    ],
+    "toot honk beep trumpet sound button",
+    clip,
+  ),
+  entry(
+    "R13",
+    "Robot arm",
+    "The purple button sends a claw out to the nearest saucer, pulls it in, waves it about and throws it back.",
+    [
+      ["Reach speed", "How quickly the arm goes out."],
+      ["Wave", "How long and how far it swings the saucer."],
+    ],
+    "claw grab catch crane purple button",
+    clip,
+  ),
+  entry(
+    "R14",
+    "Fireworks",
+    "The red button with a burst on it sets off four fireworks in a row, on the ground or in space. They knock balls and saucers about.",
+    [
+      ["Number", "How many go off for one press."],
+      ["Size", "How far the sparks spread."],
+    ],
+    "explosion burst sparks celebration red button",
+    clip,
+  ),
+  entry(
+    "R15",
+    "Glowing balls",
+    "The blue button spills three glowing balls. They bounce off everything, drift in space and fall on the ground. Tapping one bats it upwards.",
+    [
+      ["Number", "How many come out, and how many can be out at once."],
+      ["Lifetime", "How long they last before they shrink away."],
+    ],
+    "bounce marbles light glow drop blue button",
+    clip,
+  ),
+  entry(
+    "R16",
+    "Flying saucers",
+    "Two aliens hover near the rocket. A tap spins a saucer round and shakes out a ball.",
+    [
+      ["Number", "How many visitors there are."],
+      ["Spin", "How fast they turn."],
+    ],
+    "ufo alien visitor spaceship green blue",
+    clip,
+  ),
+  entry(
+    "R17",
+    "Planets",
+    "Three planets drift past in space. Tapping one, or hitting it with a ball, makes it wobble and glow.",
+    [
+      ["Wobble", "How soft the planets are."],
+      ["Pace", "How quickly they pass."],
+    ],
+    "saturn earth mars moon ring space jelly",
+    clip,
+  ),
+  entry(
+    "R18",
+    "Sky twinkles",
+    "Touching empty sky plays a note and leaves a star. Dragging leaves a trail of them.",
+    [
+      ["Size", "How large the stars grow."],
+      ["Spacing", "How close together the trail is."],
+    ],
+    "sparkle trail stars finger touch",
+    clip,
+  ),
+
+  entry(
+    "C01",
+    "Chain-reaction wall",
+    "A pale blue wall of gadgets with a cannon on the left and a star button on the right. Each gadget works when tapped, and rolling balls set them off too.",
+    [
+      ["Arrangement", "Where each gadget sits."],
+      ["Wall colour", "The blue behind the balls."],
+    ],
+    "busy board pinball rube goldberg contraption machine toy",
+  ),
+  entry(
+    "C02",
+    "Cannon",
+    "Fires a ball up the side lane and past a one-way flap. Held down, it keeps firing. Balls that reach the bottom roll back to it.",
+    [
+      ["Power", "How hard shots fly out of the lane."],
+      ["Firing rate", "How quickly shots follow each other while it is held."],
+      ["Limit", "How many balls can be on the wall at once."],
+    ],
+    "shoot launch fire plunger flap lane",
+    clip,
+  ),
+  entry(
+    "C03",
+    "Bumpers",
+    "Three round bumpers, each with its own note. They light up and kick balls away.",
+    [
+      ["Kick", "How hard they throw a ball."],
+      ["Glow", "How bright they flash."],
+    ],
+    "pinball pop mushroom bounce notes",
+    clip,
+  ),
+  entry(
+    "C04",
+    "Seesaw",
+    "The striped plank tips when a ball lands on its raised end or a finger taps it.",
+    [
+      ["Tilt", "How steeply it leans."],
+      ["Length", "How far it reaches."],
+    ],
+    "plank balance tip lever ramp",
+    clip,
+  ),
+  entry(
+    "C05",
+    "Toaster",
+    "Two smiling slices jump up and throw off any ball on top.",
+    [
+      ["Jump", "How high the toast flies."],
+      ["Throw", "How far it sends a ball."],
+    ],
+    "toast bread pop kitchen face",
+    clip,
+  ),
+  entry(
+    "C06",
+    "Toy box",
+    "The lid flips and an animal springs out, a different one each time.",
+    [
+      ["Spring", "How high and how long it bounces."],
+      ["Order", "Which animal comes next."],
+    ],
+    "jack in the box surprise coil boing animal",
+    clip,
+  ),
+  entry(
+    "C07",
+    "Dominoes",
+    "Six dominoes knock each other over and the last one rings the bell. They stand up again by themselves, or at a tap.",
+    [
+      ["Speed", "How quickly the row falls."],
+      ["Pause", "How long they lie before they stand up."],
+    ],
+    "topple fall row bell chain tiles",
+    clip,
+  ),
+  entry(
+    "C08",
+    "Fan",
+    "Spins for about three seconds and blows balls to the left, back over the dominoes.",
+    [
+      ["Strength", "How hard it blows."],
+      ["Length", "How long it keeps spinning."],
+    ],
+    "wind blow air propeller gust",
+    clip,
+  ),
+  entry(
+    "C09",
+    "Trapdoor",
+    "Balls collect on two striped flaps. A tap drops them all; so does the fourth ball, or a short wait.",
+    [
+      ["Count", "How many balls it holds."],
+      ["Wait", "How long before it opens by itself."],
+    ],
+    "hatch drop flaps open pocket",
+    clip,
+  ),
+  entry(
+    "C10",
+    "Round window",
+    "An animal that hops when it is tapped or when the bell rings, and changes each time.",
+    [
+      ["Hop height", "How far it jumps."],
+      ["Size", "How large the window is."],
+    ],
+    "porthole guest face hop animal",
+    clip,
+  ),
+  entry(
+    "C11",
+    "Star button",
+    "The big red button sets off every gadget, one after the next, with three shots from the cannon.",
+    [
+      ["Order", "Which gadget goes first."],
+      ["Pace", "The pause between one gadget and the next."],
+    ],
+    "everything start go big red party chaos",
+    clip,
+  ),
+  entry(
+    "C12",
+    "Ball drop",
+    "Touching bare wood drops a ball there, and dragging leaves a row of them.",
+    [
+      ["Spacing", "How far a finger moves between balls."],
+      ["Limit", "How many balls can be out before the oldest vanishes."],
+    ],
+    "tap empty add ball rain finger",
     clip,
   ),
 

@@ -6,6 +6,10 @@ import static java.lang.Math.*;
 import android.graphics.*;
 
 final class RocketArt {
+  static final int[] RAISED = {rk_horn, rk_grab, rk_burst, rk_balls};
+  static final int[] FLAT = {rk_ufo0, rk_ufo1, rk_world0, rk_world1, rk_claw, rk_reach};
+  private static final int[] SAUCERS = {rk_ufo0, rk_ufo1};
+  private static final int[] LIGHTS = {0xffff5038, 0xff48a8ff, 0xff70f060, 0xffffc840};
   private static final int STARS = 26;
   private final Pieces pieces;
   private final Rocket toy;
@@ -13,6 +17,7 @@ final class RocketArt {
   private final Paint veil = new Paint();
   private final Path scene = new Path(), window = new Path();
   private final Shader warm = Painter.halo(0xffffa02c), violet = Painter.halo(0xff6a3cc8);
+  private final Shader[] lights = new Shader[4];
 
   RocketArt(Pieces pieces, Rocket toy) {
     this.pieces = pieces;
@@ -20,6 +25,7 @@ final class RocketArt {
     scene.addRoundRect(2, 1, 398, 470, 31, 31, Path.Direction.CW);
     veil.setShader(new LinearGradient(0, 0, 0, 1, 0, 0xff000000, Shader.TileMode.CLAMP));
     veil.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+    for (int i = 0; i < 4; i++) lights[i] = Painter.halo(LIGHTS[i]);
     window.addCircle(0, 0, 33, Path.Direction.CW);
   }
 
@@ -27,14 +33,18 @@ final class RocketArt {
     c.save();
     c.clipPath(scene);
     float away = 1100 * max(0, toy.height - Rocket.CRUISE);
-    float space = Mechanisms.clamp(toy.height * 3 - .6f);
+    float space = toy.space.depth();
     space(c, space);
     if (away < 440) {
       night(c, away);
       pieces.draw(rk_pad, 60, 378 + away, 280, 64);
     }
     if (toy.dust > 0) dust(away);
+    fireworks();
+    saucers(c);
+    arm(c);
     ship(c);
+    balls();
     c.restore();
     pieces.draw(rk_frame, 0, 0, 400, 676);
     pieces.raised(rk_panel, 0, 412, 400, 264, 5);
@@ -70,7 +80,17 @@ final class RocketArt {
     }
     float far = toy.drift * .16f;
     int alpha = round(255 * depth);
-    pieces.draw(rk_planet, 232, (far + 290) % 900 - 110, 158, 101, alpha);
+    for (int i = 0; i < 3; i++) {
+      float y = toy.space.worldY(i), r = Space.WORLD_R[i], swell = toy.space.worlds[i].value;
+      c.save();
+      c.translate(Space.WORLD_X[i], y);
+      c.scale(1 + .16f * swell, 1 - .16f * swell);
+      c.rotate(16 * swell);
+      if (abs(swell) > .02f) pieces.glow(warm, 0, 0, 2 * r, .5f * min(1, abs(swell)) * depth);
+      if (i == 1) pieces.draw(rk_planet, -79, -50, 158, 101, alpha);
+      else pieces.draw(i == 0 ? rk_world0 : rk_world1, -r, -r, 2 * r, 2 * r, alpha);
+      c.restore();
+    }
     pieces.glow(warm, 68, (far + 700) % 900 - 64, 90, .3f * depth);
     pieces.draw(moon, 22, (far + 700) % 900 - 110, 92, 92, alpha);
   }
@@ -87,9 +107,62 @@ final class RocketArt {
     }
   }
 
+  private void fireworks() {
+    for (Space.Burst b : toy.space.bursts) {
+      if (b.at <= 0) continue;
+      float t = b.at / 1.3f, out = 1 - (1 - t) * (1 - t), fade = 1 - t * t;
+      pieces.glow(lights[b.color], b.x, b.y, 30 + 60 * out, .8f * (1 - t));
+      for (int i = 0; i < 18; i++) {
+        float ring = i % 3 == 0 ? .55f : 1, a = (float) PI * i / 9, reach = 78 * out * ring;
+        float x = b.x + reach * (float) cos(a), y = b.y + reach * (float) sin(a) + 34 * t * t;
+        pieces.glow(lights[(b.color + i % 2) % 4], x, y, 13 - 6 * t, fade);
+        if (i % 2 == 1) continue;
+        float size = 11 - 5 * t;
+        pieces.draw(star, x - size / 2, y - size / 2, size, size, round(255 * fade));
+      }
+    }
+  }
+
+  private void saucers(Canvas c) {
+    for (int i = 0; i < 2; i++) {
+      Space.Saucer s = toy.space.saucers[i];
+      float bounce = abs((float) sin((1 - s.hop) * PI * 2.5)) * s.hop * 14;
+      pieces.glow(lights[2 + i], s.x, s.y + 20, 48, .25f + .5f * s.hop);
+      c.save();
+      c.translate(s.x, s.y - bounce);
+      c.rotate(360 * s.spin * s.spin * (3 - 2 * s.spin));
+      pieces.draw(SAUCERS[i], -45, -44, 90, 72);
+      c.restore();
+    }
+  }
+
+  private void arm(Canvas c) {
+    if (toy.space.grab < 0) return;
+    float length = toy.space.length;
+    c.save();
+    c.translate(toy.x(), toy.y() + 20);
+    c.rotate((float) toDegrees(toy.space.armAngle()));
+    pieces.draw(rk_reach, 0, -8, max(1, length), 16);
+    pieces.draw(rk_claw, length - 11, -21, 56, 42);
+    c.restore();
+  }
+
+  private void balls() {
+    for (Space.Glow b : toy.space.balls) {
+      float r = 13 * Mechanisms.clamp(b.left * 2);
+      pieces.glow(lights[b.color], b.x, b.y, 2.6f * r, .75f);
+      pieces.draw(Painter.BALLS[b.color], b.x - r, b.y - r, 2 * r, 2 * r);
+    }
+    for (Space.Twinkle t : toy.space.twinkles) {
+      float size = 30 * (float) sin(PI * t.left);
+      pieces.glow(warm, t.x, t.y, size, .6f * t.left);
+      pieces.draw(star, t.x - size / 2, t.y - size / 2, size, size);
+    }
+  }
+
   private void ship(Canvas c) {
     float shiver = toy.burn * (toy.height < Rocket.CRUISE ? 1.6f : .6f);
-    float x = Rocket.X + toy.steer.value + shiver * (float) sin(toy.flicker * 71);
+    float x = toy.x() + shiver * (float) sin(toy.flicker * 71);
     c.save();
     c.translate(x, toy.y());
     c.rotate(toy.roll());
@@ -121,27 +194,43 @@ final class RocketArt {
       pieces.glow(warm, -52, 90, 26, .7f);
       pieces.glow(warm, 52, 90, 26, .7f);
     }
+    if (toy.toot > 0) {
+      p.setStyle(Paint.Style.STROKE);
+      p.setStrokeWidth(5);
+      for (int i = 0; i < 3; i++) {
+        float t = 1 - toy.toot - .13f * i;
+        if (t <= 0) continue;
+        p.setColor(0xffffe49a);
+        p.setAlpha(round(230 * toy.toot));
+        c.drawArc(-120 * t, -100 - 120 * t, 120 * t, -100 + 120 * t, 215, 110, false, p);
+      }
+      p.setStyle(Paint.Style.FILL);
+    }
     c.restore();
   }
 
   private void controls(Canvas c) {
     float y = 612 - 142 * toy.lever.value;
     pieces.raised(boltknob, 76 - 40, y - 40, 80, 80, 12);
-    rocker(toy.lamp ? rk_lampon : rk_lampoff, 484, toy.lamp);
+    rocker(toy.lamp ? rk_lampon : rk_lampoff, 158, toy.lamp);
     boolean down = toy.legs.target == 1;
-    rocker(down ? rk_legon : rk_legoff, 600, down);
+    rocker(down ? rk_legon : rk_legoff, 218, down);
+    push(c, Rocket.HORN, rk_horn, 278, 482, 50, 61);
+    push(c, Rocket.ARM, rk_grab, 338, 482, 50, 61);
+    push(c, Rocket.BURST, rk_burst, 159, 586, 54, 54);
+    push(c, Rocket.BALLS, rk_balls, 223, 586, 54, 54);
     float press = toy.button.value, size = 1 - .05f * press;
     c.save();
-    c.translate(301, 546 + 5 * press);
-    c.scale(size, size);
+    c.translate(324, 584 + 4 * press);
+    c.scale(.72f * size, .72f * size);
     pieces.raised(rk_launch, -65, -65, 130, 134, 7 - 4 * press);
     c.restore();
     // The cage swings up on its top edge and comes to rest leaning back.
-    double angle = toRadians(112 * toy.cover.value);
+    double angle = toRadians(100 * toy.cover.value);
     float height = (float) cos(angle), near = 1 + .07f * (float) sin(angle);
     c.save();
-    c.translate(301, 474);
-    c.scale(near, abs(height) < .04f ? .04f : height);
+    c.translate(324, 531);
+    c.scale(.72f * near, .72f * (abs(height) < .04f ? .04f : height));
     if (height > .2f) pieces.shadow(rk_cover, -78, -10, 156, 162, 6 + 30 * (float) sin(angle));
     pieces.light(height < 0 ? .72f : 1 - .2f * (float) sin(angle));
     pieces.draw(rk_cover, -78, -10, 156, 162);
@@ -149,8 +238,17 @@ final class RocketArt {
     c.restore();
   }
 
-  private void rocker(int id, float y, boolean lit) {
-    if (lit) pieces.glow(warm, 170, y, 60, .3f);
-    pieces.raised(id, 135, y - 41, 70, 82, lit ? 2 : 5);
+  private void rocker(int id, float x, boolean lit) {
+    if (lit) pieces.glow(warm, x, 482, 50, .3f);
+    pieces.raised(id, x - 26, 482 - 31, 52, 62, lit ? 2 : 5);
+  }
+
+  private void push(Canvas c, int button, int id, float x, float y, float w, float h) {
+    float down = toy.plays[button].value, size = 1 - .06f * down;
+    c.save();
+    c.translate(x, y + 3 * down);
+    c.scale(size, size);
+    pieces.raised(id, -w / 2, -h / 2, w, h, 6 - 4 * down);
+    c.restore();
   }
 }

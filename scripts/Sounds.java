@@ -6,7 +6,7 @@ class Sounds {
   public static void main(String[] args) throws Exception {
     String[] names = {
       "click", "rattle", "bell", "whistle", "pop", "chime", "roll", "knock", "low", "mid", "high",
-      "chuff", "ratchet", "slide", "rumble"
+      "chuff", "ratchet", "slide", "rumble", "tap", "boing", "boom", "whirr", "horn", "beep"
     };
     Random rng = new Random(82);
     for (String name : names) {
@@ -68,6 +68,27 @@ class Sounds {
                     * Math.sin(Math.PI * Math.min(1, t))
                     * 1.2;
               }
+              case "tap" -> (.3 * noise + .5 * Math.sin(a * 310)) * Math.exp(-90 * t);
+              case "boing" ->
+                  .8
+                      * Math.sin(a * 190 + 9 * Math.sin(a * 11) * Math.exp(-4 * t))
+                      * Math.exp(-5 * t);
+              case "boom" -> {
+                air += .12 * (noise - air);
+                yield 2.2 * air * Math.exp(-9 * t)
+                    + .8 * Math.sin(2 * Math.PI * 14 * (1 - Math.exp(-9 * t))) * Math.exp(-7 * t);
+              }
+              case "whirr" -> {
+                air += .2 * (noise - air);
+                yield .9 * air * (1 + .6 * Math.sin(a * 23)) * Math.sin(Math.PI * t);
+              }
+              case "horn" ->
+                  .5
+                      * Math.tanh(2.4 * (Math.sin(a * 233) + .7 * Math.sin(a * 294)))
+                      * Math.min(1, 30 * t)
+                      * Math.min(1, 12 * Math.max(0, .55 - t));
+              case "beep" ->
+                  .5 * Math.sin(a * (720 + 260 * Math.signum(Math.sin(a * 9)))) * Math.exp(-7 * t);
               case "ratchet" ->
                   (.35 * noise + .4 * Math.sin(a * 1500)) * Math.exp(-160 * t)
                       + (t > .012

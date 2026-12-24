@@ -57,16 +57,18 @@ final class Pieces {
   }
 
   // Decode everything once the first toy is on screen, so changing toys never waits.
-  void prepare(int[] raised, int[]... flat) {
+  void prepare(int[][] raised, int[]... flat) {
     if (loader != null) return;
     loader =
         new Thread(
             () -> {
               android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-              for (int id : raised) {
-                if (Thread.currentThread().isInterrupted()) return;
-                silhouette(id).prepareToDraw();
-                image(id).prepareToDraw();
+              for (int[] ids : raised) {
+                for (int id : ids) {
+                  if (Thread.currentThread().isInterrupted()) return;
+                  silhouette(id).prepareToDraw();
+                  image(id).prepareToDraw();
+                }
               }
               for (int[] ids : flat) {
                 for (int id : ids) {

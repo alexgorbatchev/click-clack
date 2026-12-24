@@ -43,7 +43,7 @@ public class Game extends Activity {
     deadline = prefs.getLong("deadline", 0);
     pool =
         new SoundPool.Builder()
-            .setMaxStreams(5)
+            .setMaxStreams(10)
             .setAudioAttributes(
                 new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
@@ -191,8 +191,9 @@ public class Game extends Activity {
     final Switchboard switches = new Switchboard(this::play);
     final Lift lift = new Lift(this::play);
     final Latches latches = new Latches(this::play);
-    final Rocket rocket = new Rocket(this::play);
-    final Mechanisms[] toys = {door, rail, marbles, switches, lift, latches, rocket};
+    final Rocket rocket = new Rocket(this::clatter);
+    final Wall wall = new Wall(this::clatter);
+    final Mechanisms[] toys = {door, rail, marbles, switches, lift, latches, rocket, wall};
     final Painter art = new Painter(getResources(), toys);
     final Pane[] panes = {new Pane(), new Pane()};
     int focus;
@@ -223,11 +224,26 @@ public class Game extends Activity {
         postDelayed(timeout, max(1, deadline - System.currentTimeMillis()));
     }
 
-    void play(String name) {
+    // Toys that keep going by themselves only buzz while they are touched.
+    void clatter(String name) {
+      if (panes[0].pointer >= 0 || panes[1].pointer >= 0) play(name);
+      else sound(name);
+    }
+
+    private void sound(String name) {
       if (!hasWindowFocus() || resting()) return;
       Integer id = sounds.get(name);
       if (audio && id != null) pool.play(id, .65f, .65f, 1, 0, 1);
-      if (vibration && !name.equals("roll") && !name.equals("chuff") && !name.equals("rumble"))
+    }
+
+    void play(String name) {
+      if (!hasWindowFocus() || resting()) return;
+      sound(name);
+      if (vibration
+          && !name.equals("tap")
+          && !name.equals("roll")
+          && !name.equals("chuff")
+          && !name.equals("rumble"))
         performHapticFeedback(
             name.equals("ratchet")
                 ? HapticFeedbackConstants.CLOCK_TICK

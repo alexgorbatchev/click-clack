@@ -18,6 +18,7 @@ public class PlayTest extends Game {
     System.setProperty("jacoco-agent.output", "none");
   }
 
+  static final int GEAR = 8;
   Canvas frame;
   boolean started;
 
@@ -147,6 +148,8 @@ public class PlayTest extends Game {
     lift();
     latches();
     rocket();
+    space();
+    wall();
     sideways();
     fold();
     grownups();
@@ -579,16 +582,16 @@ public class PlayTest extends Game {
     check(view.panes[view.focus].toy == 6 && sounds.containsKey("rumble"), "rocket tab");
     tap(200, 260);
     check(r.hop == 1 && r.height == 0, "pilot hops");
-    tap(170, 484);
+    tap(158, 484);
     check(r.lamp, "lamp");
-    tap(170, 600);
+    tap(218, 484);
     step(r, 60);
     check(r.legs.value == 0, "legs fold");
     draw();
     drag(76, 612, 76, 541);
     step(r, 240);
     check(Math.abs(r.height - .5f) < .03f && r.burn > 0, "throttle sets the height");
-    drag(200, 200, 270, 200);
+    drag(200, 230, 270, 230);
     step(r, 60);
     check(r.steer.value > 60, "steer");
     draw();
@@ -598,10 +601,10 @@ public class PlayTest extends Game {
     step(r, 420);
     check(r.height == 0 && r.friend == 1 && r.steer.value == 0, "lands with the next pilot");
     check(!r.moving(), "rocket rests");
-    tap(301, 560);
+    tap(320, 590);
     check(r.cover.target == 1 && r.boost == 0, "guard lifts first");
     step(r, 40);
-    tap(301, 560);
+    tap(320, 590);
     step(r, 25);
     check(r.lever.target == 1 && r.dust > 0, "button throws the lever");
     draw();
@@ -610,12 +613,133 @@ public class PlayTest extends Game {
     draw();
     step(r, 300);
     check(r.boost == 0 && r.height > .95f && r.moving(), "keeps flying");
-    tap(301, 440);
+    tap(320, 538);
     step(r, 60);
     check(r.cover.value == 0, "guard closes");
     tap(76, 480);
     step(r, 500);
     check(r.height == 0 && r.friend == 2, "tap the lever to come home");
+  }
+
+  void space() {
+    Rocket r = view.rocket;
+    Space s = r.space;
+    tap(158, 586);
+    check(s.bursts.size() == 4 && s.moving(), "fireworks wait their turn");
+    tap(225, 586);
+    check(s.balls.size() == 3, "balls spill out");
+    tap(278, 484);
+    check(r.toot == 1 && s.saucers[0].hop == 1, "horn startles the saucers");
+    step(r, 20);
+    draw();
+    for (int i = 0; i < 6; i++) tap(225, 586);
+    check(s.balls.size() == Space.CAP, "ball limit");
+    step(r, 60);
+    for (Space.Glow b : s.balls)
+      check(b.x >= 16 && b.x <= 384 && b.y >= 16 && b.y <= Space.FLOOR, "balls stay in the sky");
+    Space.Glow ball = s.balls.get(0);
+    tap(ball.x, ball.y);
+    check(ball.vy < -300, "bat a ball");
+    step(r, 1500);
+    check(s.balls.isEmpty() && s.bursts.isEmpty() && !r.moving(), "sky settles on the ground");
+    Space.Saucer near = s.saucers[1];
+    tap(near.x, near.y);
+    check(near.spin == 1 && s.balls.size() == 1, "a poked saucer spins and drops a ball");
+    tap(338, 484);
+    tap(338, 484);
+    step(r, 30);
+    draw();
+    step(r, 45);
+    check(near.held && Math.abs(near.awayX) > 5, "arm brings a saucer back");
+    draw();
+    step(r, 160);
+    check(!near.held && s.grab < 0, "arm lets go");
+    drag(60, 300, 60, 380);
+    check(s.twinkles.size() == 2 && r.steer.value == 0, "sky twinkles under a finger");
+    draw();
+    r.lever.set(1);
+    step(r, 400);
+    while (s.worldY(1) < 100 || s.worldY(1) > 300) step(r, 10);
+    s.balls.clear();
+    float x = 330, y = s.worldY(1);
+    for (Space.Saucer each : s.saucers) check(Math.hypot(each.x - x, each.y - y) > 0, "apart");
+    s.touch(x + 20, y);
+    tap(278, 484);
+    check(s.worlds[1].speed > 0, "planet wobbles");
+    tap(225, 586);
+    tap(163, 586);
+    step(r, 90);
+    draw();
+    step(r, 600);
+    r.lever.set(0);
+    step(r, 1800);
+    check(r.height == 0 && !r.moving(), "comes home and rests");
+  }
+
+  void wall() {
+    tab(7);
+    Wall w = view.wall;
+    check(view.panes[view.focus].toy == 7 && sounds.containsKey("boing"), "wall tab");
+    check(!w.moving(), "wall waits");
+    draw();
+    tap(43, 600);
+    check(w.balls.size() == 1 && w.balls.get(0).vy < -900, "cannon fires");
+    step(w, 60);
+    check(w.balls.get(0).out && w.flap > 0, "shot clears the one-way flap");
+    draw();
+    int frames = 0;
+    while (!w.balls.isEmpty() && frames++ < 3600) step(w, 1);
+    check(w.balls.isEmpty(), "ball comes home");
+    rest(w);
+    tap(215, 215);
+    check(w.tilt.target == 1, "seesaw tips");
+    tap(150, 120);
+    check(w.bump[0] == 1, "bumper lights");
+    tap(128, 330);
+    tap(340, 340);
+    step(w, 12);
+    check(w.toast.value > .5f && w.jack.value > .5f, "toast and jack pop up");
+    draw();
+    tap(352, 440);
+    check(w.fan > 3, "fan blows");
+    tap(280, 446);
+    check(w.hop == 1, "bell wakes the guest");
+    tap(104, 440);
+    step(w, 100);
+    check(w.fallen[Wall.DOMINOES - 1] == 1, "dominoes fall in turn");
+    draw();
+    tap(104, 440);
+    step(w, 120);
+    check(w.fallen[0] == 0, "a tap stands them up");
+    tap(128, 545);
+    tap(246, 550);
+    step(w, 15);
+    check(w.trap.value > .5f, "trapdoor opens");
+    draw();
+    rest(w);
+    event(MotionEvent.ACTION_DOWN, 230, 270);
+    event(MotionEvent.ACTION_MOVE, 230, 340);
+    event(MotionEvent.ACTION_MOVE, 230, 400);
+    check(w.balls.size() == 2, "bare wood drops balls under a finger");
+    event(MotionEvent.ACTION_UP, 230, 400);
+    event(MotionEvent.ACTION_DOWN, 43, 600);
+    step(w, 300);
+    check(w.balls.size() == Wall.CAP, "held cannon keeps firing up to the limit");
+    event(MotionEvent.ACTION_UP, 43, 600);
+    tap(340, 606);
+    check(w.wave == 0, "star button");
+    step(w, 100);
+    draw();
+    check(w.wave < 0 && w.fan > 0 && w.fallen[0] > 0, "star sets everything off");
+    for (Wall.Ball b : w.balls)
+      check(b.x > 18 && b.x < 386 && b.y > 20 && b.y < 650, "balls stay on the wall");
+    rest(w);
+  }
+
+  void rest(Wall w) {
+    int frames = 0;
+    while (w.moving() && frames++ < 7200) step(w, 1);
+    check(!w.moving(), "wall settles");
   }
 
   void sideways() {
@@ -633,9 +757,9 @@ public class PlayTest extends Game {
     int kept = view.panes[1].toy;
     tab(4);
     check(view.panes[0].toy == 4 && view.panes[1].toy == kept, "choose on the left");
-    tap(slotX(7), slotY(7));
+    tap(slotX(GEAR), slotY(GEAR));
     check(view.hold == 0, "no gear on the left");
-    touch(MotionEvent.ACTION_DOWN, new int[] {9}, view.shelf(1).x(7), view.shelf(1).y(7));
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, view.shelf(1).x(GEAR), view.shelf(1).y(GEAR));
     check(view.hold > 0, "gear on the right");
     float at = view.lift.at;
     view.arrange(1080, 2342);
@@ -684,7 +808,7 @@ public class PlayTest extends Game {
     tab(1);
     check(view.panes[0].toy == 1 && view.panes[1].toy == 0, "choosing visible toy swaps boards");
     draw();
-    touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(7), slotY(7));
+    touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(GEAR), slotY(GEAR));
     check(view.hold > 0, "only outer gear starts timer");
     view.arrange(1080, 2342);
     check(view.hold == 0 && view.panes[1].pointer == -1, "resizing releases touches");
@@ -693,13 +817,13 @@ public class PlayTest extends Game {
   }
 
   void grownups() {
-    tap(slotX(7), slotY(7));
+    tap(slotX(GEAR), slotY(GEAR));
     check(dialog == null, "short tap excluded");
-    event(MotionEvent.ACTION_DOWN, slotX(7), slotY(7));
-    event(MotionEvent.ACTION_MOVE, slotX(7) - 60, slotY(7));
+    event(MotionEvent.ACTION_DOWN, slotX(GEAR), slotY(GEAR));
+    event(MotionEvent.ACTION_MOVE, slotX(GEAR) - 60, slotY(GEAR));
     check(view.hold == 0, "moving away cancels hold");
-    event(MotionEvent.ACTION_UP, slotX(7) - 60, slotY(7));
-    event(MotionEvent.ACTION_DOWN, slotX(7), slotY(7));
+    event(MotionEvent.ACTION_UP, slotX(GEAR) - 60, slotY(GEAR));
+    event(MotionEvent.ACTION_DOWN, slotX(GEAR), slotY(GEAR));
     view.hold = SystemClock.uptimeMillis() - 1900;
     draw();
     check(dialog.isShowing(), "parent hold");
@@ -721,8 +845,8 @@ public class PlayTest extends Game {
       check(
           view.panes[0].toy == 2 && !view.getKeepScreenOn(),
           "sleep blocks input and releases wake lock");
-      touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(7), slotY(7));
-      touch(MotionEvent.ACTION_CANCEL, new int[] {9}, slotX(7), slotY(7));
+      touch(MotionEvent.ACTION_DOWN, new int[] {9}, slotX(GEAR), slotY(GEAR));
+      touch(MotionEvent.ACTION_CANCEL, new int[] {9}, slotX(GEAR), slotY(GEAR));
       check(view.hold == 0, "cancel parent hold");
       onBackPressed();
       check(!isFinishing(), "back stays in the game");

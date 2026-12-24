@@ -25,7 +25,14 @@ test serial=env("ANDROID_SERIAL", ""):
 test-affected base="origin/main" serial=env("ANDROID_SERIAL", ""):
     bash scripts/affected.sh {{ quote(base) }} {{ quote(serial) }}
 
-check serial=env("ANDROID_SERIAL", ""): fmt-check (test serial)
+check serial=env("ANDROID_SERIAL", ""): fmt-check glossary-check (test serial)
+
+# Photograph the interface glossary again, on a dedicated emulator
+glossary *codes:
+    node glossary/refresh.mjs {{ codes }}
+
+glossary-check:
+    node glossary/refresh.mjs --offline
 
 clean:
     rm -rf dist .cache

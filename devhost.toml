@@ -1,0 +1,9 @@
+name = "click-clack"
+
+[services.glossary]
+serve = "glossary/site"
+host = "click-clack-glossary"
+primary = true
+
+[devtools]
+idleTimeout = "0s"

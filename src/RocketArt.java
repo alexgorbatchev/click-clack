@@ -10,6 +10,7 @@ final class RocketArt {
   private final Pieces pieces;
   private final Rocket toy;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint veil = new Paint();
   private final Path scene = new Path(), window = new Path();
   private final Shader warm = Painter.halo(0xffffa02c), violet = Painter.halo(0xff6a3cc8);
 
@@ -17,6 +18,8 @@ final class RocketArt {
     this.pieces = pieces;
     this.toy = toy;
     scene.addRoundRect(2, 1, 398, 470, 31, 31, Path.Direction.CW);
+    veil.setShader(new LinearGradient(0, 0, 0, 1, 0, 0xff000000, Shader.TileMode.CLAMP));
+    veil.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
     window.addCircle(0, 0, 33, Path.Direction.CW);
   }
 
@@ -27,7 +30,7 @@ final class RocketArt {
     float space = Mechanisms.clamp(toy.height * 3 - .6f);
     space(c, space);
     if (away < 440) {
-      pieces.draw(night, 0, away, 400, 426);
+      night(c, away);
       pieces.draw(rk_pad, 60, 378 + away, 280, 64);
     }
     if (toy.dust > 0) dust(away);
@@ -36,6 +39,20 @@ final class RocketArt {
     pieces.draw(rk_frame, 0, 0, 400, 676);
     pieces.raised(rk_panel, 0, 412, 400, 264, 5);
     controls(c);
+  }
+
+  // Soften the top of the night as it falls away, so space shows through without an edge.
+  private void night(Canvas c, float away) {
+    if (away == 0) {
+      pieces.draw(night, 0, 0, 400, 426);
+      return;
+    }
+    c.saveLayer(0, away, 400, away + 426, null);
+    pieces.draw(night, 0, away, 400, 426);
+    c.translate(0, away);
+    c.scale(1, min(110, away));
+    c.drawRect(0, 0, 400, 1, veil);
+    c.restore();
   }
 
   private void space(Canvas c, float depth) {

@@ -273,7 +273,12 @@ fn pipeline(
             targets: &[Some(ColorTargetState {
                 format: if post { OUTPUT } else { PAINT },
                 blend: blend.then_some(BlendState::ALPHA_BLENDING),
-                write_mask: ColorWrites::ALL,
+                // Light and steam blend over the toy without replacing its outline mask.
+                write_mask: if blend {
+                    ColorWrites::COLOR
+                } else {
+                    ColorWrites::ALL
+                },
             })],
             compilation_options: Default::default(),
         }),
@@ -297,7 +302,7 @@ fn attachment(view: &TextureView) -> Option<RenderPassColorAttachment<'_>> {
         depth_slice: None,
         resolve_target: None,
         ops: Operations {
-            load: LoadOp::Clear(Color::BLACK),
+            load: LoadOp::Clear(Color::TRANSPARENT),
             store: StoreOp::Store,
         },
     })

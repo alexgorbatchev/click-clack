@@ -55,14 +55,15 @@ fn art(pixel:vec2f) -> vec4f {
     let kind = f.params.x;
     let n = normalize(f.n);
     if kind == 1. {
-        return vec4f(art(uv*1253.+.5).rgb, clamp(uv.y/max(.000001,f.params.y),0.,1.));
+        let fade = clamp(uv.y/max(.000001,f.params.y),0.,1.);
+        return vec4f(art(uv*1253.+.5).rgb, select(f.tint.a,fade,f.params.y>0.));
     }
     if kind == 2. {
         let offset = array<vec2f,4>(vec2f(1260,0),vec2f(1260,630),vec2f(0,1260),vec2f(630,1260));
         let sample = art(offset[u32(f.params.y)] + uv*626.+.5);
         if sample.a < .42 { discard; }
         let fill = .84+.19*max(dot(n,vec3f(-.28,-.52,.80)),0.);
-        return vec4f(sample.rgb*fill,1.);
+        return vec4f(sample.rgb*fill,f.tint.a);
     }
     if kind == 3. {
         let r = max(0.,1.-2.*length(f.local.xy));

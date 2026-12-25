@@ -967,7 +967,7 @@ export const entries = [
   entry(
     "G02",
     "Grown-ups' panel",
-    "The grey window over the darkened toy holds the sound and haptic switches, play time, version and update check.",
+    "The grey window over the darkened toy holds the sound, haptic and object outline switches, play time, version and update check.",
     [
       ["Look", "A plain system window; it could have the wood and brass of the game."],
       ["Contents", "The version sits below play time. It could sit next to the heading."],
@@ -1071,5 +1071,19 @@ export const entries = [
     "The message explains why the download or installation failed. Try again repeats the attempt. This example shows a damaged download.",
     [["Help", "The button could describe the next step for each kind of failure."]],
     "update failure damaged storage blocked network incompatible retry error",
+  ),
+  entry(
+    "G16",
+    "Object outlines",
+    "This switch starts off. Tick it and tap Start play to draw dark lines around the toy parts. The game remembers the choice when you open it again.",
+    [["Scope", "One switch covers all eight toys, including both toys on an unfolded phone."]],
+    "settings parent checkbox edges contours contrast depth 3D",
+  ),
+  entry(
+    "G17",
+    "Outlined toy parts",
+    "As the door swings, the lines follow the edges of the bolt, handle and panel. The lines stop where another part hides them. The picture buttons stay as they were.",
+    [["Stroke", "The lines are dark brown. They could also take their colour from each part."]],
+    "object outlines silhouette edges contrast depth 3D door hinges",
   ),
 ];

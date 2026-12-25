@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.*;
 import android.view.*;
+import android.widget.CheckBox;
 import android.widget.RadioButton;
 import java.io.*;
 import java.net.InetAddress;
@@ -75,6 +76,7 @@ public class PlayTest extends Game {
         check(exited, "Android restarted the test process");
         firstDraw();
         check(minutes == 5 && !resting(), "saved timer");
+        check(outlines, "saved object outlines");
         check(prefs.getInt("board", -1) == 6, "restored board");
         Thread.sleep(220);
         int before = picture();
@@ -128,9 +130,17 @@ public class PlayTest extends Game {
   // Read Android's presented surface. An empty GPUI scene can skip a valid offscreen draw.
   int picture() throws Exception {
     Bitmap bitmap = Bitmap.createBitmap(72, 128, Bitmap.Config.ARGB_8888);
-    CompletableFuture<Integer> status = new CompletableFuture<>();
-    ui(() -> PixelCopy.request(view, bitmap, status::complete, new Handler(getMainLooper())));
-    check(status.get(4, TimeUnit.SECONDS) == PixelCopy.SUCCESS, "PixelCopy");
+    // The initial GPU submission can precede the first buffer on the SurfaceView.
+    long end = SystemClock.uptimeMillis() + 4000;
+    int result;
+    do {
+      CompletableFuture<Integer> status = new CompletableFuture<>();
+      ui(() -> PixelCopy.request(view, bitmap, status::complete, new Handler(getMainLooper())));
+      result = status.get(4, TimeUnit.SECONDS);
+      if (result != PixelCopy.ERROR_SOURCE_NO_DATA) break;
+      Thread.sleep(30);
+    } while (SystemClock.uptimeMillis() < end);
+    check(result == PixelCopy.SUCCESS, "PixelCopy status " + result);
     int[] pixels = new int[72 * 128];
     bitmap.getPixels(pixels, 0, 72, 0, 0, 72, 128);
     bitmap.recycle();
@@ -217,13 +227,35 @@ public class PlayTest extends Game {
     }
   }
 
-  void checkForUpdates() {
+  View setting(String label) {
     ArrayList<View> matches = new ArrayList<>();
-    dialog
-        .getWindow()
-        .getDecorView()
-        .findViewsWithText(matches, "Check for updates", View.FIND_VIEWS_WITH_TEXT);
-    check(matches.size() == 1 && matches.get(0).performClick(), "check for updates button");
+    dialog.getWindow().getDecorView().findViewsWithText(matches, label, View.FIND_VIEWS_WITH_TEXT);
+    check(matches.size() == 1, label);
+    return matches.get(0);
+  }
+
+  void checkForUpdates() {
+    check(setting("Check for updates").performClick(), "check for updates button");
+  }
+
+  void exerciseOutlines() throws Exception {
+    int plain = picture();
+    for (int action : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
+      ui(this::openPanel);
+      await("outline settings", () -> dialog != null && dialog.isShowing());
+      ui(
+          () -> {
+            CheckBox edges = (CheckBox) setting("Object outlines");
+            check(!edges.isChecked(), "outlines default or cancel");
+            edges.performClick();
+            dialog.getButton(action).performClick();
+          });
+      await("return to door", () -> hasWindowFocus() && !dialog.isShowing());
+      boolean saved = action == AlertDialog.BUTTON_POSITIVE;
+      check(outlines == saved && prefs.getBoolean("outlines", false) == saved, "save outlines");
+      Thread.sleep(220);
+      check((picture() != plain) == saved, "door outline presentation");
+    }
   }
 
   void updateAction() {
@@ -328,6 +360,7 @@ public class PlayTest extends Game {
                 view.getSystemGestureExclusionRects().contains(new Rect(0, 0, 1080, 2342)),
                 "edge drags");
         });
+    exerciseOutlines();
     Set<Integer> screens = new HashSet<>();
     for (int i = 0; i < 8; i++) {
       int index = i;
@@ -381,13 +414,14 @@ public class PlayTest extends Game {
     Thread.sleep(160);
     ui(
         () -> {
-          check(dialog == null, "short, moved and cancelled holds");
+          check(!dialog.isShowing(), "short, moved and cancelled holds");
           event(ACTION_DOWN, 857, 2214);
         });
     await("long press", () -> dialog != null && dialog.isShowing());
     ui(
         () -> {
           event(ACTION_UP, 857, 2214);
+          check(((CheckBox) setting("Object outlines")).isChecked(), "outlines after rotation");
           ((RadioButton) dialog.findViewById(105)).performClick();
         });
     narrowPanel();

@@ -29,7 +29,7 @@ public class Game extends Activity {
 
   private native void configuration(int mode);
 
-  private native void playback(boolean active, boolean resting);
+  private native void playback(boolean active, boolean resting, boolean outlines);
 
   private native void touch(int action, int id, float x, float y);
 
@@ -46,7 +46,7 @@ public class Game extends Activity {
   SharedPreferences prefs;
   SoundPool pool;
   final HashMap<String, Integer> sounds = new HashMap<>();
-  boolean audio, vibration;
+  boolean audio, vibration, outlines;
   int minutes;
   long deadline;
   AlertDialog dialog;
@@ -67,6 +67,7 @@ public class Game extends Activity {
     prefs = getSharedPreferences("play", MODE_PRIVATE);
     audio = prefs.getBoolean("audio", true);
     vibration = prefs.getBoolean("vibration", true);
+    outlines = prefs.getBoolean("outlines", false);
     minutes = prefs.getInt("minutes", 0);
     deadline = prefs.getLong("deadline", 0);
     pool =
@@ -176,7 +177,7 @@ public class Game extends Activity {
     boolean active = resumed && hasWindowFocus();
     boolean asleep = resting();
     view.setKeepScreenOn(!asleep);
-    playback(active, asleep);
+    playback(active, asleep, outlines);
     if (active && minutes > 0 && !asleep)
       view.postDelayed(timeout, max(1, deadline - System.currentTimeMillis()));
   }
@@ -246,20 +247,23 @@ public class Game extends Activity {
     return minutes > 0 && System.currentTimeMillis() >= deadline;
   }
 
+  private CheckBox toggle(LinearLayout panel, String label, boolean checked, int height) {
+    CheckBox option = new CheckBox(this);
+    option.setText(label);
+    option.setChecked(checked);
+    option.setMinHeight(height);
+    panel.addView(option);
+    return option;
+  }
+
   void settings() {
     LinearLayout panel = new LinearLayout(this);
     panel.setOrientation(LinearLayout.VERTICAL);
     int p = (int) (24 * getResources().getDisplayMetrics().density);
     panel.setPadding(p, p / 2, p, p / 2);
-    CheckBox sound = new CheckBox(this), touch = new CheckBox(this);
-    sound.setText("Sounds");
-    sound.setChecked(audio);
-    touch.setText("Haptic clicks");
-    touch.setChecked(vibration);
-    sound.setMinHeight(2 * p);
-    touch.setMinHeight(2 * p);
-    panel.addView(sound);
-    panel.addView(touch);
+    CheckBox sound = toggle(panel, "Sounds", audio, 2 * p);
+    CheckBox touch = toggle(panel, "Haptic clicks", vibration, 2 * p);
+    CheckBox edges = toggle(panel, "Object outlines", outlines, 2 * p);
     TextView label = new TextView(this);
     label.setText("Play time");
     label.setPadding(0, p / 2, 0, 0);
@@ -285,12 +289,14 @@ public class Game extends Activity {
                 (d, w) -> {
                   audio = sound.isChecked();
                   vibration = touch.isChecked();
+                  outlines = edges.isChecked();
                   minutes = times.getCheckedRadioButtonId() - 100;
                   deadline = System.currentTimeMillis() + minutes * 60000L;
                   prefs
                       .edit()
                       .putBoolean("audio", audio)
                       .putBoolean("vibration", vibration)
+                      .putBoolean("outlines", outlines)
                       .putInt("minutes", minutes)
                       .putLong("deadline", deadline)
                       .apply();

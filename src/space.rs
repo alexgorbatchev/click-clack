@@ -10,7 +10,7 @@ use std::f32::consts::PI;
 
 const WORLDS: [(f32, f32, f32, f32); 3] = [
     (112., 34., 0.3, 210.),
-    (311., 40., 0.16, 330.),
+    (300., 38., 0.16, 330.),
     (296., 27., 0.42, 620.),
 ];
 const HOME: [Vec2; 2] = [vec2(76., 84.), vec2(326., 196.)];
@@ -24,12 +24,19 @@ const LIGHTS: [u32; 4] = [0xff5038, 0x48a8ff, 0x70f060, 0xffc840];
 pub struct Flight {
     pub center: Vec2,
     pub roll: f32,
+    pub fold: f32,
     pub height: f32,
     pub drift: f32,
 }
 impl Flight {
     pub fn depth(self) -> f32 {
         clamp(self.height * 3. - 0.6)
+    }
+    pub fn leg(self, side: f32) -> (Vec2, f32) {
+        (
+            vec2(side * (26. - 12. * self.fold), 72. - 18. * self.fold),
+            side * 58. * self.fold,
+        )
     }
     pub fn planet(self, i: usize) -> Vec2 {
         let (x, _, pace, offset) = WORLDS[i];
@@ -73,9 +80,16 @@ pub struct Glow {
 
 struct Sky {
     ship: RigidBodyHandle,
+    legs: [RigidBodyHandle; 2],
     saucers: [RigidBodyHandle; 2],
     planets: [RigidBodyHandle; 3],
     synced: bool,
+}
+
+fn oval(radii: Vec2) -> ColliderBuilder {
+    let boundary: [Vec2; 24] =
+        std::array::from_fn(|i| radii * Vec2::from_angle(i as f32 * PI / 12.));
+    ColliderBuilder::convex_hull(&boundary).expect("solid oval")
 }
 
 impl Sky {
@@ -96,6 +110,7 @@ impl Sky {
         // The lathed hull and two fins turn together through the boost loop.
         let profile = [
             (-92., 2.),
+            (-84., 11.),
             (-66., 24.),
             (-44., 35.),
             (-16., 42.),
@@ -112,23 +127,46 @@ impl Sky {
             RigidBodyBuilder::kinematic_position_based(),
             ColliderBuilder::convex_hull(&hull).expect("solid rocket hull"),
         );
-        for side in [-1., 1.] {
+        // Nose light, nozzle and the small centre fin extend beyond the lathe.
+        for shape in [
+            ColliderBuilder::ball(6.).translation(vec2(0., -94.)),
+            ColliderBuilder::round_cuboid(24., 4., 2.5).translation(vec2(0., 101.)),
+            ColliderBuilder::capsule_y(4., 6.).translation(vec2(0., 105.)),
+        ] {
+            world.insert_collider(shape, Some(ship));
+        }
+        let legs = [-1., 1.].map(|side| {
             let fin =
                 [(30., 42.), (60., 82.), (60., 112.), (27., 96.)].map(|(x, y)| vec2(side * x, y));
             world.insert_collider(
                 ColliderBuilder::convex_hull(&fin).expect("solid fin"),
                 Some(ship),
             );
-        }
+            let (leg, _) = world.insert(
+                RigidBodyBuilder::kinematic_position_based(),
+                physics::rail(Vec2::ZERO, vec2(side * 30., 42.), 4.5),
+            );
+            world.insert_collider(
+                ColliderBuilder::capsule_x(8.5, 4.5).translation(vec2(side * 33., 46.)),
+                Some(leg),
+            );
+            leg
+        });
         let saucers = HOME.map(|p| {
             let (body, _) = world.insert(
                 RigidBodyBuilder::kinematic_position_based().translation(p),
-                ColliderBuilder::capsule_x(30., 15.).translation(vec2(0., 10.)),
+                oval(vec2(46., 15.6)).translation(vec2(0., 10.)),
             );
             world.insert_collider(
-                ColliderBuilder::ball(20.).translation(vec2(0., -14.)),
+                ColliderBuilder::ball(21.).translation(vec2(0., -14.)),
                 Some(body),
             );
+            for side in [-1., 1.] {
+                world.insert_collider(
+                    physics::rail(vec2(7. * side, -31.), vec2(12.6 * side, -41.), 3.7),
+                    Some(body),
+                );
+            }
             body
         });
         let planets = WORLDS.map(|(_, r, _, _)| {
@@ -139,15 +177,23 @@ impl Sky {
                 )
                 .0
         });
+        world.insert_collider(oval(vec2(68., 21.)), Some(planets[1]));
         Self {
             ship,
+            legs,
             saucers,
             planets,
             synced: false,
         }
     }
 
-    fn follow(&mut self, world: &mut PhysicsWorld, ship: Flight, saucers: &[Saucer; 2]) {
+    fn follow(
+        &mut self,
+        world: &mut PhysicsWorld,
+        ship: Flight,
+        saucers: &[Saucer; 2],
+        planets: &[Spring; 3],
+    ) {
         let mut guide = |handle, pos, degrees: f32, active| {
             let body = &mut world.bodies[handle];
             let pose = Pose::new(pos, degrees.to_radians());
@@ -159,11 +205,26 @@ impl Sky {
             body.set_next_kinematic_position(pose);
         };
         guide(self.ship, ship.center, ship.roll, true);
+        let axis = Vec2::from_angle(ship.roll.to_radians());
+        for (handle, side) in self.legs.into_iter().zip([-1., 1.]) {
+            let (offset, angle) = ship.leg(side);
+            guide(
+                handle,
+                ship.center + axis.rotate(offset),
+                ship.roll + angle,
+                true,
+            );
+        }
         for (body, ufo) in self.saucers.into_iter().zip(saucers) {
             guide(body, ufo.center(), ufo.roll(), true);
         }
         for (i, body) in self.planets.into_iter().enumerate() {
-            guide(body, ship.planet(i), 0., ship.depth() > 0.5);
+            guide(
+                body,
+                ship.planet(i),
+                16. * planets[i].value,
+                ship.depth() > 0.5,
+            );
         }
         self.synced = true;
     }
@@ -277,7 +338,7 @@ impl Space {
         let world = &mut *self.world;
         if !self.sky.synced {
             // The sky keeps moving while the empty physics world is asleep.
-            self.sky.follow(world, ship, &self.saucers);
+            self.sky.follow(world, ship, &self.saucers, &self.worlds);
             world
                 .bodies
                 .propagate_modified_body_positions_to_colliders(&mut world.colliders);
@@ -311,7 +372,7 @@ impl Space {
         let vx = self.random.unit() * 120. - 60.;
         self.drop(
             ship,
-            ship.center - axis.perp() * 112.,
+            ship.center - axis.perp() * 115.,
             axis.rotate(vec2(vx, -210.)),
         );
         fx.play("pop");
@@ -467,7 +528,7 @@ impl Space {
             return;
         }
         let world = &mut self.world;
-        self.sky.follow(world, ship, &self.saucers);
+        self.sky.follow(world, ship, &self.saucers, &self.worlds);
         world.gravity.y = 620. * (1. - ship.depth());
         world.integration_parameters.dt = dt;
         world.step();
@@ -550,9 +611,7 @@ impl Space {
                 continue;
             }
             let swell = w.value;
-            let model = at(p.x, p.y, -210.)
-                * size(1. + 0.16 * swell, 1. - 0.16 * swell, 0.6)
-                * spin(16. * swell);
+            let model = at(p.x, p.y, -210.) * size(1., 1., 0.6) * spin(16. * swell);
             if swell.abs() > 0.02 {
                 s.glow(
                     0xffa02c,
@@ -665,6 +724,42 @@ impl Space {
 mod tests {
     use super::*;
     use crate::rocket::Rocket;
+
+    #[test]
+    fn the_rocket_light_engine_and_folding_feet_are_solid() {
+        for fold in [0., 0.5, 1.] {
+            let mut space = Space::default();
+            let ship = Flight {
+                fold,
+                ..Rocket::default().flight()
+            };
+            space
+                .sky
+                .follow(&mut space.world, ship, &space.saucers, &space.worlds);
+            space
+                .world
+                .bodies
+                .propagate_modified_body_positions_to_colliders(&mut space.world.colliders);
+            let solid = |offset| {
+                let p = ship.center + offset;
+                space
+                    .world
+                    .colliders
+                    .iter()
+                    .any(|(_, c)| c.shape().contains_point(c.position(), p))
+            };
+            for offset in [vec2(0., -98.), vec2(22., 104.), vec2(0., 112.)] {
+                assert!(solid(offset), "passing through hull at {offset}");
+            }
+            for side in [-1., 1.] {
+                let (pin, degrees) = ship.leg(side);
+                let foot =
+                    pin + Vec2::from_angle(degrees.to_radians()).rotate(vec2(41. * side, 46.));
+                assert!(solid(foot), "unprotected foot at {foot}");
+                assert_eq!(solid(vec2(side * 67., 118.)), fold == 0.);
+            }
+        }
+    }
 
     #[test]
     fn climbing_activates_planet_contacts_and_removes_gravity() {

@@ -147,7 +147,7 @@ fn marbles() {
         ["low", "mid", "high", "high", "mid", "low"]
     );
     swipe(&mut run, vec2(250., 302.), vec2(125., 302.), false, &mut fx);
-    assert!(run.spin < 0.);
+    assert!(run.wheel().angvel() < 0.);
     tap(&mut run, 222., 600., &mut fx);
     for _ in 0..7 {
         tap(&mut run, 206., 70., &mut fx);
@@ -158,10 +158,13 @@ fn marbles() {
     assert!(run.balls.iter().all(|b| run.resting(b)));
     assert!(!run.moving());
     board(&run, "queued");
-    let reversed = run.angle;
+    let mut peak = 0_f32;
     tap(&mut run, 291., 160., &mut fx);
-    run.step(3., &mut fx);
-    assert!(run.angle > reversed);
+    for _ in 0..360 {
+        run.step(1. / 120., &mut fx);
+        peak = peak.max(run.wheel().angvel());
+    }
+    assert!(peak > 1., "the marbles never turned the wheel");
     board(&run, "rolling");
     run.step(12., &mut fx);
     assert!(!run.moving() && run.balls.is_empty());
@@ -395,7 +398,11 @@ fn wall() {
     assert!(!toy.moving());
     tap(&mut toy, 344., 606., &mut fx);
     toy.step(1.2, &mut fx);
-    assert!(toy.toast.value > 0. && toy.jack.value > 0. && toy.fan > 0.);
+    assert!(
+        toy.table.toast.extension(&toy.table.world) > 0.
+            && toy.table.guest.extension(&toy.table.world) > 0.
+            && toy.fan > 0.
+    );
     assert!(
         toy.balls
             .iter()

@@ -230,17 +230,17 @@ export const screens = [
       },
       {
         "code": "M08",
-        "x": 134,
-        "y": 233.7,
-        "width": 138,
-        "height": 138
+        "x": 154,
+        "y": 244.7,
+        "width": 98,
+        "height": 98
       },
       {
         "code": "M09",
-        "x": 103,
-        "y": 399.7,
-        "width": 208,
-        "height": 124
+        "x": 105,
+        "y": 375.7,
+        "width": 204,
+        "height": 142
       },
       {
         "code": "M10",
@@ -582,9 +582,9 @@ export const screens = [
       {
         "code": "C07",
         "x": 81,
-        "y": 421.7,
-        "width": 182,
-        "height": 80
+        "y": 415.7,
+        "width": 232,
+        "height": 86
       },
       {
         "code": "C08",

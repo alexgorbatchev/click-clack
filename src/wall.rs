@@ -23,12 +23,11 @@ pub(crate) struct Wall {
     pub sparks: Vec<(Vec2, f32)>,
     tilt: f32,
     pub recoil: Spring,
-    pub bell: Spring,
-    pub toast: Spring,
-    pub jack: Spring,
+    struck: bool,
     pub star: Spring,
     pub bump: [f32; 3],
     resetting: bool,
+    repeat: Option<usize>,
     pub friend: usize,
     pub guest: usize,
     pub fan: f32,
@@ -50,12 +49,11 @@ impl Default for Wall {
             sparks: Vec::new(),
             tilt: -1.,
             recoil: Spring::default(),
-            bell: Spring::default(),
-            toast: Spring::default(),
-            jack: Spring::default(),
+            struck: false,
             star: Spring::default(),
             bump: [0.; 3],
             resetting: false,
+            repeat: None,
             friend: 2,
             guest: 0,
             fan: 0.,
@@ -143,35 +141,20 @@ impl Wall {
             return;
         }
         self.wait.toast = 1.1;
-        self.toast.target = 1.;
-        self.toast.speed = 26.;
+        self.table.toast.raise(&mut self.table.world, true);
         fx.play("boing");
-        self.throw_up(74., 186., 292., 70., 230.);
     }
     fn pop_jack(&mut self, fx: &mut Sounds) {
         if self.wait.jack > 0. {
             return;
         }
         self.wait.jack = 1.5;
-        if self.jack.value < 0.1 {
+        if self.table.guest.extension(&self.table.world) < 0.1 {
             self.friend = (self.friend + 1) % 4;
         }
-        self.jack.target = 1.;
-        self.jack.speed = 22.;
+        self.table.lid.drive(&mut self.table.world, 84., 1750., 68.);
+        self.table.guest.raise(&mut self.table.world, true);
         fx.play("boing");
-        self.throw_up(280., 386., 306., -80., -250.);
-    }
-    fn throw_up(&mut self, left: f32, right: f32, top: f32, slow: f32, fast: f32) {
-        for shot in &self.balls {
-            let body = &mut self.table.world.bodies[shot.ball.body];
-            let p = body.translation();
-            if !(left..=right).contains(&p.x) || !(top - 46. ..=top).contains(&p.y) {
-                continue;
-            }
-            let vy = -430. - 160. * self.random.unit();
-            let vx = slow + (fast - slow) * self.random.unit();
-            body.apply_impulse(vec2(vx, vy) - body.linvel(), true);
-        }
     }
     fn blow(&mut self, fx: &mut Sounds) {
         if self.fan < 0.5 {
@@ -187,14 +170,16 @@ impl Wall {
     }
     fn ring(&mut self, fx: &mut Sounds) {
         self.wait.bell = 0.3;
-        self.bell.speed = 640.;
         fx.play("bell");
         self.cheer();
     }
     fn topple(&mut self, first: usize, fx: &mut Sounds) {
         if self.table.leans()[first] > 20. {
             self.wait.stand = 0.01;
-        } else if !self.resetting {
+        } else if self.resetting {
+            // A tile can look upright before all six pins are free.
+            self.repeat = Some(first);
+        } else {
             let tile = self.table.tiles[first];
             self.table.world.bodies[tile.body].apply_torque_impulse(1700., true);
             fx.play("click");
@@ -236,9 +221,13 @@ impl Wall {
         if self.resetting {
             if angles.iter().all(|v| *v < 1.) {
                 for tile in self.table.tiles {
-                    tile.drive(&mut self.table.world, SLOPE, 0., 0.);
+                    tile.free(&mut self.table.world);
                 }
                 self.resetting = false;
+                self.struck = false;
+                if let Some(first) = self.repeat.take() {
+                    self.topple(first, fx);
+                }
             }
             return;
         }
@@ -252,12 +241,14 @@ impl Wall {
             }
             if before[i] < 18. && angle >= 18. {
                 self.wait.stand = 1.8;
-                if i == 5 {
-                    self.ring(fx);
-                } else {
+                if i != 5 {
                     fx.play("click");
                 }
             }
+        }
+        if !self.struck && self.table.strikes_bell() {
+            self.struck = true;
+            self.ring(fx);
         }
         if self.wait.stand > 0. {
             fade(&mut self.wait.stand, dt);
@@ -361,7 +352,7 @@ impl Wall {
     }
 }
 fn tile_at(x: f32) -> usize {
-    (((x - 104.) / 26.).round() as usize).min(5)
+    (((x - ROW.x - FIRST_PIN - TILE.x) / PITCH).round() as usize).min(5)
 }
 
 impl Toy for Wall {
@@ -389,6 +380,7 @@ impl Toy for Wall {
         } else if y > 404. && y < 486. && x < 256. {
             self.topple(tile_at(x), fx);
         } else if y > 410. && y < 490. {
+            self.table.world.bodies[self.table.bell.body].set_angvel(-7., true);
             self.ring(fx);
         } else if (x - SEE.x).abs() < 92. && (y - SEE.y).abs() < 38. {
             self.flip(-self.tilt, fx);
@@ -417,9 +409,6 @@ impl Toy for Wall {
     }
     fn advance(&mut self, dt: f32, fx: &mut Sounds) {
         self.recoil.advance(dt, 24., 0.4);
-        self.bell.advance(dt, 16., 0.18);
-        self.toast.advance(dt, 17., 0.36);
-        self.jack.advance(dt, 15., 0.22);
         self.star.advance(dt, 25., 0.6);
         for b in &mut self.bump {
             fade(b, dt * 3.);
@@ -436,17 +425,17 @@ impl Toy for Wall {
         if self.firing && self.wait.reload == 0. {
             self.fire(fx);
         }
-        for (wait, close, control) in [
-            (&mut self.wait.toast, 0.4, &mut self.toast),
-            (&mut self.wait.jack, 0.5, &mut self.jack),
-        ] {
-            if *wait > 0. {
-                fade(wait, dt);
-                if *wait < close {
-                    control.target = 0.;
-                }
-            }
+        if self.wait.toast > 0.4 && self.wait.toast - dt <= 0.4 {
+            self.table.toast.raise(&mut self.table.world, false);
         }
+        if self.wait.jack > 0.5 && self.wait.jack - dt <= 0.5 {
+            self.table.guest.raise(&mut self.table.world, false);
+        }
+        if self.wait.jack > 0.35 && self.wait.jack - dt <= 0.35 {
+            self.table.lid.drive(&mut self.table.world, 0., 600., 38.);
+        }
+        fade(&mut self.wait.toast, dt);
+        fade(&mut self.wait.jack, dt);
         let open = self.wait.trap > 0.25;
         fade(&mut self.wait.trap, dt);
         if open && self.wait.trap <= 0.25 {
@@ -482,9 +471,7 @@ impl Toy for Wall {
             || self.table.moving()
             || self.resetting
             || self.wait.stand + self.wait.toast + self.wait.jack + self.wait.trap > 0.
-            || [self.recoil, self.bell, self.toast, self.jack, self.star]
-                .iter()
-                .any(Spring::moving)
+            || [self.recoil, self.star].iter().any(Spring::moving)
     }
     fn draw(&self, s: &mut Scene) {
         s.put("wl_back", at(0., 0., -32.));
@@ -561,7 +548,7 @@ impl Wall {
     fn row(&self, s: &mut Scene) {
         s.group(at(ROW.x, ROW.y, 36.) * spin(SLOPE), |s| {
             for (i, lean) in self.table.leans().into_iter().enumerate() {
-                let pivot = at(32. + 26. * i as f32, 0., -3. * i as f32);
+                let pivot = at(tile_pin(i), 0., -3. * i as f32);
                 s.put(
                     ["wl_tile0", "wl_tile1", "wl_tile2", "wl_tile3"][i % 4],
                     pivot * spin(lean) * at(TILE.x, TILE.y, 0.),
@@ -583,27 +570,34 @@ impl Wall {
                 );
             }
         }
-        let ring = clamp(self.bell.speed.abs() / 640.);
+        let bell = &self.table.world.bodies[self.table.bell.body];
+        let ring = clamp(bell.angvel().abs() / 7. + self.wait.bell * 3.);
         if ring > 0.03 {
-            s.glow(GOLD, BELL.x, BELL.y, 2., 52., 0.6 * ring);
+            s.glow(GOLD, BELL.x, BELL.y + 24., 2., 52., 0.6 * ring);
         }
         s.put(
             "sb_gong",
-            at(BELL.x, 422., 32.) * spin(self.bell.value) * scale(0.86),
+            at(BELL.x, BELL.y, 32.)
+                * spin(self.table.bell.degrees(&self.table.world))
+                * scale(BELL_SCALE),
         );
     }
 
     fn appliances(&self, s: &mut Scene) {
-        let up = self.toast.value;
-        for (x, lift) in [(104., 42.), (148., 36.)] {
-            s.put("wl_toast", at(x, 306. - lift * up, 14.));
+        let world = &self.table.world;
+        let up = self.table.toast.extension(world);
+        for offset in SLICES {
+            let p = self.table.toast.position(world) + offset;
+            s.put("wl_toast", at(p.x, p.y, 14.));
         }
         s.put("wl_toaster", at(126., 325., 42.));
         s.put("wl_lever", at(150., 341. - 18. * clamp(up), 72.));
-        let up = self.jack.value.max(0.);
-        s.put("wl_lid", at(381., 304., 26.) * spin(84. * clamp(up * 1.6)));
-        if up > 0.02 {
-            let top = 308. - 48. * up;
+        s.put(
+            "wl_lid",
+            at(LID.x, LID.y, 26.) * spin(self.table.lid.degrees(world)),
+        );
+        if self.table.guest.extension(world) > 0.02 {
+            let top = self.table.guest.position(world).y - 12.;
             s.window([270., 120., 122., 192.], |s| {
                 s.put(
                     "wl_coil",
@@ -619,6 +613,147 @@ impl Wall {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_restack_releases_the_row_for_the_next_tap() {
+        for fps in [30, 60, 90, 120, 144] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            for start in [0, 0, 3, 5, 0] {
+                fx.cues.clear();
+                let touch = vec2(ROW.x + tile_pin(start) + TILE.x, 440.);
+                wall.press(touch, &mut fx);
+                wall.release(Touch::new(touch), false, &mut fx);
+                let mut peak = [0_f32; 6];
+                for frame in 0..fps * 6 {
+                    wall.step(1. / fps as f32, &mut fx);
+                    for (value, angle) in peak.iter_mut().zip(wall.table.leans()) {
+                        *value = value.max(angle);
+                    }
+                    if frame > 0 && !wall.moving() {
+                        break;
+                    }
+                }
+                assert!(
+                    peak[start..].iter().all(|v| *v > 25.),
+                    "{fps}Hz from {start}: {peak:?}"
+                );
+                assert!(
+                    peak[..start].iter().all(|v| *v < 1.),
+                    "{fps}Hz from {start}: {peak:?}"
+                );
+                assert_eq!(
+                    fx.cues.iter().filter(|cue| cue.0 == "bell").count(),
+                    1,
+                    "{fps}Hz from {start}: {peak:?}"
+                );
+                assert!(wall.table.leans().iter().all(|v| v.abs() < 1.));
+                assert!(!wall.moving());
+            }
+        }
+    }
+
+    #[test]
+    fn tapping_as_the_tiles_stand_starts_one_more_cascade() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        let tap = vec2(104., 440.);
+        wall.press(tap, &mut fx);
+        for _ in 0..480 {
+            wall.step(1. / 120., &mut fx);
+            if wall.resetting && wall.table.leans()[0] < 8. {
+                wall.press(tap, &mut fx);
+                break;
+            }
+        }
+        wall.step(5., &mut fx);
+        assert_eq!(fx.cues.iter().filter(|cue| cue.0 == "bell").count(), 2);
+        assert!(wall.table.bell.degrees(&wall.table.world).abs() < 1.);
+        assert!(!wall.moving());
+    }
+
+    #[test]
+    fn the_last_tile_must_touch_and_move_the_bell_to_ring_it() {
+        for enabled in [true, false] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            wall.table.world.bodies[wall.table.bell.body].set_enabled(enabled);
+            wall.topple(5, &mut fx);
+            let mut swing = 0_f32;
+            for _ in 0..180 {
+                fx.cues.clear();
+                wall.step(1. / 120., &mut fx);
+                let table = &wall.table;
+                let world = &table.world;
+                if fx.cues.iter().any(|cue| cue.0 == "bell") {
+                    assert!(enabled && table.strikes_bell());
+                }
+                if enabled {
+                    swing = swing.max(table.bell.degrees(world).abs());
+                    let tile = &world.colliders[table.tiles[5].collider(world)];
+                    let bell = &world.colliders[table.bell.collider(world)];
+                    if let Some(contact) = rapier2d::parry::query::contact(
+                        tile.position(),
+                        tile.shape(),
+                        bell.position(),
+                        bell.shape(),
+                        0.,
+                    )
+                    .unwrap()
+                    {
+                        assert!(contact.dist >= -1., "overlap {}", -contact.dist);
+                    }
+                }
+            }
+            assert_eq!(wall.struck, enabled);
+            assert_eq!(swing > 6., enabled);
+            assert!(wall.table.leans()[5] > 65.);
+        }
+    }
+
+    #[test]
+    fn a_ball_dropped_on_the_brass_bell_cannot_go_through_it() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        wall.add(vec2(280., 389.), vec2(0., 225.));
+        for _ in 0..45 {
+            wall.step(1. / 120., &mut fx);
+            let p = wall.balls[0].ball.center(&wall.table.world);
+            assert!(p.y < 402., "ball crossed the mount at {p}");
+        }
+        assert!(fx.cues.iter().any(|cue| cue.0 == "bell"));
+    }
+
+    #[test]
+    fn the_pop_up_toys_lift_a_ball_only_on_contact() {
+        for p in [vec2(104., 272.), vec2(336., 286.5)] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            wall.add(p, Vec2::ZERO);
+            wall.press(vec2(p.x, 334.), &mut fx);
+            let ball = &wall.balls[0].ball;
+            assert_eq!(wall.table.world.bodies[ball.body].linvel(), Vec2::ZERO);
+            let mut peak = p.y;
+            for _ in 0..30 {
+                wall.step(1. / 120., &mut fx);
+                let ball = &wall.balls[0].ball;
+                peak = peak.min(ball.center(&wall.table.world).y);
+            }
+            assert!(peak < p.y - 40., "ball at {p} reached {peak}");
+        }
+    }
+
+    #[test]
+    fn raised_toast_lid_and_guest_block_ball_drops() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        wall.pop_jack(&mut fx);
+        wall.push_toast(&mut fx);
+        wall.step(0.45, &mut fx);
+        for p in [vec2(104., 262.), vec2(373., 236.), vec2(332., 274.)] {
+            assert_ne!(wall.table.drop_point(p), Some(p), "inside gadget at {p}");
+        }
+    }
 
     #[test]
     fn the_star_fires_three_shots_even_on_a_cold_start() {

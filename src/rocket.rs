@@ -71,15 +71,20 @@ impl Default for Rocket {
 impl Rocket {
     pub fn flight(&self) -> Flight {
         let roll = 360. * ease(1. - self.boost / LOOP) + (self.steer.speed * 0.12).clamp(-24., 24.);
-        // Leave one ball diameter between each turning fin and the rim.
+        let jitter = self.burn * if self.height < CRUISE { 1.6 } else { 0.6 };
+        let x = 200. + self.steer.value + jitter * (self.flicker * 71.).sin();
+        // Keep the turning fins and feet a ball diameter from the rim.
         let (sin, cos) = roll.to_radians().sin_cos();
-        let clearance = 60. * cos.abs() + 112. * sin.abs() + 30.;
+        let extension = clamp(self.legs.value);
+        let clearance =
+            (60. + 12. * extension) * cos.abs() + (115. + 8. * extension) * sin.abs() + 30.;
         Flight {
             center: Vec2::new(
-                (200. + self.steer.value).clamp(clearance, 400. - clearance),
+                x.clamp(clearance, 400. - clearance),
                 268. - 62. * clamp(self.height / CRUISE),
             ),
             roll,
+            fold: 1. - extension,
             height: self.height,
             drift: self.drift,
         }
@@ -289,67 +294,66 @@ impl Toy for Rocket {
 }
 impl Rocket {
     fn ship(&self, s: &mut Scene, ship: Flight) {
-        let jitter = self.burn * if self.height < CRUISE { 1.6 } else { 0.6 };
-        let x = ship.center.x + jitter * (self.flicker * 71.).sin();
-        s.group(at(x, ship.center.y, 45.) * spin(ship.roll), |s| {
-            if self.burn > 0. {
-                let wave =
-                    1. + 0.09 * (self.flicker * 47.).sin() + 0.06 * (self.flicker * 83.).sin();
-                let h = 124. * self.burn * wave;
-                s.glow(
-                    0xffa02c,
-                    0.,
-                    112. + h * 0.35,
-                    -27.,
-                    40. + 70. * self.burn,
-                    0.7 * self.burn,
-                );
-                s.put(
-                    "rk_flame",
-                    at(0., 101., -20.) * size(0.6 + 0.45 * self.burn, h / 100., 1.),
-                );
-            }
-            let fold = 1. - self.legs.value;
-            for side in [-1., 1.] {
-                s.put(
-                    "rk_leg",
-                    size(side, 1., 1.)
-                        * at(26. - 12. * fold, 72. - 18. * fold, -20.)
-                        * spin(58. * fold),
-                );
-            }
-            s.pearl(
-                if self.lamp { 0xc9822e } else { 0x2c1a24 },
-                Vec2::ZERO,
-                -53.,
-                36.,
-            );
-            s.friend(self.friend, 0., 35. - 9. * bounce(self.hop), -14., 72.);
-            s.put("rk_ship", at(0., 0., 0.));
-            if self.lamp {
-                for (x, y, r, a) in [
-                    (0., 0., 62., 0.3),
-                    (0., -94., 30., 0.9),
-                    (-52., 90., 26., 0.7),
-                    (52., 90., 26., 0.7),
-                ] {
-                    s.glow(0xffa02c, x, y, 48., r, a);
+        s.group(
+            at(ship.center.x, ship.center.y, 45.) * spin(ship.roll),
+            |s| {
+                if self.burn > 0. {
+                    let wave =
+                        1. + 0.09 * (self.flicker * 47.).sin() + 0.06 * (self.flicker * 83.).sin();
+                    let h = 124. * self.burn * wave;
+                    s.glow(
+                        0xffa02c,
+                        0.,
+                        112. + h * 0.35,
+                        -27.,
+                        40. + 70. * self.burn,
+                        0.7 * self.burn,
+                    );
+                    s.put(
+                        "rk_flame",
+                        at(0., 101., -20.) * size(0.6 + 0.45 * self.burn, h / 100., 1.),
+                    );
                 }
-            }
-            if self.toot > 0. {
-                for i in 0..3 {
-                    let t = 1. - self.toot - 0.13 * i as f32;
-                    if t > 0. {
-                        s.group(
-                            at(0., -100., 12.)
-                                * spin(-55.)
-                                * size(120. * t / 33., 120. * t / 33., 1.),
-                            |s| s.arc(110. / 360.),
-                        );
+                for side in [-1., 1.] {
+                    let (p, angle) = ship.leg(side);
+                    s.put(
+                        "rk_leg",
+                        at(p.x, p.y, -20.) * spin(angle) * size(side, 1., 1.),
+                    );
+                }
+                s.pearl(
+                    if self.lamp { 0xc9822e } else { 0x2c1a24 },
+                    Vec2::ZERO,
+                    -53.,
+                    36.,
+                );
+                s.friend(self.friend, 0., 35. - 9. * bounce(self.hop), -14., 72.);
+                s.put("rk_ship", at(0., 0., 0.));
+                if self.lamp {
+                    for (x, y, r, a) in [
+                        (0., 0., 62., 0.3),
+                        (0., -94., 30., 0.9),
+                        (-52., 90., 26., 0.7),
+                        (52., 90., 26., 0.7),
+                    ] {
+                        s.glow(0xffa02c, x, y, 48., r, a);
                     }
                 }
-            }
-        });
+                if self.toot > 0. {
+                    for i in 0..3 {
+                        let t = 1. - self.toot - 0.13 * i as f32;
+                        if t > 0. {
+                            s.group(
+                                at(0., -100., 12.)
+                                    * spin(-55.)
+                                    * size(120. * t / 33., 120. * t / 33., 1.),
+                                |s| s.arc(110. / 360.),
+                            );
+                        }
+                    }
+                }
+            },
+        );
     }
     fn controls(&self, s: &mut Scene) {
         s.put(

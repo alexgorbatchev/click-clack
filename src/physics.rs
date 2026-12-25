@@ -130,6 +130,20 @@ impl Hinge {
         !world.bodies[self.body].is_sleeping()
     }
 
+    pub fn collider(self, world: &PhysicsWorld) -> ColliderHandle {
+        world.bodies[self.body].colliders()[0]
+    }
+
+    /// Zero gains still leave a zero-velocity constraint. Release the axis itself.
+    pub fn free(self, world: &mut PhysicsWorld) {
+        let joint = world
+            .impulse_joints
+            .get_mut(self.joint, true)
+            .expect("mounted hinge");
+        joint.data.motor_axes.remove(JointAxesMask::ANG_X);
+        world.bodies[self.body].wake_up(true);
+    }
+
     pub fn drive(self, world: &mut PhysicsWorld, degrees: f32, stiffness: f32, damping: f32) {
         let joint = world
             .impulse_joints

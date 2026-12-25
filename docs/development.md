@@ -41,6 +41,14 @@ One frame has a budget of 2,000,000 triangles across both boards, the picture ta
 
 After a surface is attached, the game requests 60 Hz on Android 11 or later. Android chooses the actual refresh rate. A motionless board stops scheduling animation frames until input or a change to the window wakes it.
 
+## Physics
+
+The marble run, chain wall and rocket each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides elapsed play time into steps of at most 1/120 second. Continuous collision detection keeps fast shots on the rails.
+
+The gate, seesaw, one-way flap, dominoes and trapdoors pivot on joints. Motors open, close or reset them. The return ramp runs behind the trapdoors so the flaps can close over a departing ball. Sensors register the cup, pinwheel and bells without blocking the track. The pilot steers the rocket and the balls rebound from its moving hull and fins. Gravity fades with altitude.
+
+Each visible toy advances with the game clock. A queue at rest can sleep until a new marble arrives or the gate moves. Controls with a fixed path, such as the lift and sliding bolts, keep their travel limits and respond directly to gestures.
+
 ## Verification
 
 Use a dedicated unlocked ARM64 Android emulator, a host with a graphics adapter, uv, Node 22 or later, ffmpeg with ffprobe, curl, shasum and xmllint. The first check downloads checksum-pinned JaCoCo and google-java-format jars.

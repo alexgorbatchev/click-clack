@@ -223,10 +223,10 @@ export const screens = [
       },
       {
         "code": "M06",
-        "x": 177,
-        "y": 177.7,
-        "width": 98,
-        "height": 44
+        "x": 186,
+        "y": 180.7,
+        "width": 105,
+        "height": 54
       },
       {
         "code": "M08",

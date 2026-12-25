@@ -1,6 +1,6 @@
 [package]
 name = "click-clack"
-version = "2.2.1"
+version = "2.3.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -19,6 +19,7 @@ gpui-mobile-updater = { git = "https://github.com/alexgorbatchev/gpui-mobile-upd
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 log = "0.4"
 miniz_oxide = "0.8"
+rapier2d = "0.36.1"
 wgpu = "30"
 
 [target.'cfg(target_os = "android")'.dependencies]

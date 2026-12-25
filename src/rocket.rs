@@ -70,11 +70,16 @@ impl Default for Rocket {
 }
 impl Rocket {
     pub fn flight(&self) -> Flight {
+        let roll = 360. * ease(1. - self.boost / LOOP) + (self.steer.speed * 0.12).clamp(-24., 24.);
+        // Leave one ball diameter between each turning fin and the rim.
+        let (sin, cos) = roll.to_radians().sin_cos();
+        let clearance = 60. * cos.abs() + 112. * sin.abs() + 30.;
         Flight {
             center: Vec2::new(
-                200. + self.steer.value,
+                (200. + self.steer.value).clamp(clearance, 400. - clearance),
                 268. - 62. * clamp(self.height / CRUISE),
             ),
+            roll,
             height: self.height,
             drift: self.drift,
         }
@@ -274,7 +279,7 @@ impl Toy for Rocket {
                 }
             }
             self.space.draw(s, ship);
-            self.ship(s, ship.center);
+            self.ship(s, ship);
             self.space.lights(s);
         });
         s.put("rk_frame", at(0., 0., 180.));
@@ -283,11 +288,10 @@ impl Toy for Rocket {
     }
 }
 impl Rocket {
-    fn ship(&self, s: &mut Scene, center: Vec2) {
+    fn ship(&self, s: &mut Scene, ship: Flight) {
         let jitter = self.burn * if self.height < CRUISE { 1.6 } else { 0.6 };
-        let x = center.x + jitter * (self.flicker * 71.).sin();
-        let roll = 360. * ease(1. - self.boost / LOOP) + (self.steer.speed * 0.12).clamp(-24., 24.);
-        s.group(at(x, center.y, 45.) * spin(roll), |s| {
+        let x = ship.center.x + jitter * (self.flicker * 71.).sin();
+        s.group(at(x, ship.center.y, 45.) * spin(ship.roll), |s| {
             if self.burn > 0. {
                 let wave =
                     1. + 0.09 * (self.flicker * 47.).sin() + 0.06 * (self.flicker * 83.).sin();

@@ -1,58 +1,65 @@
 {
   "C01": {
-    "src/wall.rs#fn draw(": "f1a013c6e516"
+    "src/wall.rs#fn draw(": "951ee177d7de"
   },
   "C02": {
-    "src/wall.rs#fn fire(": "082568be4462",
-    "src/wall.rs#fn draw(": "f1a013c6e516"
+    "src/wall.rs#fn fire(": "2f2f5c9041ef",
+    "src/wall.rs#fn roll(": "60e3868b1e27",
+    "src/wall.rs#fn draw(": "951ee177d7de",
+    "src/pinball.rs#fn rails(": "6e4cde1a815d",
+    "src/physics.rs": "a517f6a5d3b6"
   },
   "C03": {
-    "src/wall.rs#fn thump(": "fe168dc05cba",
-    "src/wall.rs#fn draw(": "f1a013c6e516",
-    "src/pinball.rs#fn hit(": "28c0373bab19"
+    "src/wall.rs#fn thump(": "819050484955",
+    "src/wall.rs#fn draw(": "951ee177d7de",
+    "src/pinball.rs#fn hit(": "979a36ec61fb"
   },
   "C04": {
-    "src/wall.rs#fn flip(": "f45532773afa",
-    "src/wall.rs#fn draw(": "f1a013c6e516",
-    "src/pinball.rs#fn seesaw(": "1e02f3def8e6"
+    "src/wall.rs#fn flip(": "6b6c1c80fde0",
+    "src/wall.rs#fn draw(": "951ee177d7de",
+    "src/pinball.rs#fn seesaw(": "eeee7c813cd9"
   },
   "C05": {
     "src/wall.rs#fn push_toast(": "3af9fe92663a",
-    "src/wall.rs#fn throw_up(": "45067c30e88e",
+    "src/wall.rs#fn throw_up(": "38cb288f1014",
     "src/wall.rs#fn appliances(": "41bc80ebf4e8"
   },
   "C06": {
     "src/wall.rs#fn pop_jack(": "ece780729c62",
-    "src/wall.rs#fn throw_up(": "45067c30e88e",
+    "src/wall.rs#fn throw_up(": "38cb288f1014",
     "src/wall.rs#fn appliances(": "41bc80ebf4e8"
   },
   "C07": {
-    "src/wall.rs#fn topple(": "ce0d6769e685",
-    "src/wall.rs#fn dominoes(": "0eec784d7dda",
-    "src/wall.rs#fn row(": "9f70504fc0f7"
+    "src/wall.rs#fn topple(": "eefa8c1b278c",
+    "src/wall.rs#fn dominoes(": "f76d21b5b17d",
+    "src/wall.rs#fn row(": "127e72b04366",
+    "src/pinball.rs#fn domino(": "64b36ddc2500"
   },
   "C08": {
     "src/wall.rs#fn blow(": "f44a37f87d83",
-    "src/wall.rs#fn roll(": "fda9e0e8d55d",
-    "src/wall.rs#fn row(": "9f70504fc0f7"
+    "src/wall.rs#fn roll(": "60e3868b1e27",
+    "src/wall.rs#fn row(": "127e72b04366"
   },
   "C09": {
-    "src/wall.rs#fn open_trap(": "a394b34f8970",
-    "src/wall.rs#fn roll(": "fda9e0e8d55d",
-    "src/wall.rs#fn draw(": "f1a013c6e516"
+    "src/wall.rs#fn open_trap(": "7d2dbe137788",
+    "src/wall.rs#fn roll(": "60e3868b1e27",
+    "src/wall.rs#fn draw(": "951ee177d7de",
+    "src/pinball.rs#fn trap(": "eac954d4898a",
+    "src/pinball.rs#fn enter_return(": "f97242e7eace"
   },
   "C10": {
     "src/wall.rs#fn cheer(": "0f5324b70d0d",
-    "src/wall.rs#fn draw(": "f1a013c6e516"
+    "src/wall.rs#fn draw(": "951ee177d7de"
   },
   "C11": {
-    "src/wall.rs#fn chorus(": "9e995541f895",
-    "src/wall.rs#fn draw(": "f1a013c6e516"
+    "src/wall.rs#fn chorus(": "63afc6284841",
+    "src/wall.rs#fn draw(": "951ee177d7de"
   },
   "C12": {
-    "src/wall.rs#fn drop(": "070e857be3ae",
-    "src/wall.rs#fn add(": "540a0a3352a5",
-    "src/wall.rs#fn drag(": "0a048760ece6"
+    "src/wall.rs#fn drop(": "fff0124efc00",
+    "src/wall.rs#fn add(": "95ff3c45f929",
+    "src/wall.rs#fn drag(": "0a048760ece6",
+    "src/pinball.rs#fn drop_point(": "dc59227ee481"
   },
   "D01": {
     "src/door.rs#fn draw(": "1783396a827a"
@@ -133,7 +140,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G08": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -142,7 +149,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G09": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -151,7 +158,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G10": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -160,7 +167,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G11": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -169,7 +176,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G12": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -178,7 +185,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G13": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -187,7 +194,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G14": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -196,7 +203,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G15": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -205,7 +212,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "30dff15fba08"
+    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
   },
   "G16": {
     "src/Game.java#CheckBox toggle(": "5229e41724a2",
@@ -282,52 +289,55 @@
     "src/lift.rs#fn passenger(": "03f567d06cbe"
   },
   "M01": {
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M02": {
-    "src/marbles.rs#fn press(": "f0611b942d97",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn press(": "834534c84b19",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M03": {
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M04": {
-    "src/marbles.rs#fn launch(": "4631422f254e",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn launch(": "1785bedee8c5",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M05": {
-    "src/marbles.rs#fn press(": "f0611b942d97",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn press(": "834534c84b19",
+    "src/marbles.rs#fn toggle_gate(": "5ab83c70ea84",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M06": {
-    "src/marbles.rs#fn roll(": "b43f45f70558",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn roll(": "b745c8f1f118",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M07": {
-    "src/marbles.rs#fn drop(": "d8eba4d8db91",
-    "src/marbles.rs#fn roll(": "b43f45f70558",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn launch(": "1785bedee8c5",
+    "src/marbles.rs#fn toggle_gate(": "5ab83c70ea84",
+    "src/marbles.rs#fn roll(": "b745c8f1f118",
+    "src/marbles.rs#fn draw(": "a58ce643a20c",
+    "src/physics.rs": "a517f6a5d3b6"
   },
   "M08": {
-    "src/marbles.rs#fn press(": "f0611b942d97",
-    "src/marbles.rs#fn advance(": "fd1a1d3dc88b",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn press(": "834534c84b19",
+    "src/marbles.rs#fn advance(": "dda033b14335",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M09": {
     "src/marbles.rs#fn ring(": "ef69d6f589f3",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "M10": {
-    "src/marbles.rs#fn roll(": "b43f45f70558",
-    "src/marbles.rs#fn draw(": "820c471a34e7"
+    "src/marbles.rs#fn roll(": "b745c8f1f118",
+    "src/marbles.rs#fn draw(": "a58ce643a20c"
   },
   "R01": {
-    "src/rocket.rs#fn draw(": "db4ae3039a45",
+    "src/rocket.rs#fn draw(": "3fa9bca28507",
     "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R02": {
     "src/rocket.rs#fn press(": "9b6d503b2624",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8"
+    "src/rocket.rs#fn ship(": "8d568bb30b5b"
   },
   "R03": {
     "src/rocket.rs#fn drag(": "1d512ba3f801",
@@ -336,12 +346,12 @@
   },
   "R04": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8",
+    "src/rocket.rs#fn ship(": "8d568bb30b5b",
     "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R05": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8"
+    "src/rocket.rs#fn ship(": "8d568bb30b5b"
   },
   "R06": {
     "src/rocket.rs#fn press(": "9b6d503b2624",
@@ -354,56 +364,59 @@
   "R08": {
     "src/rocket.rs#fn press(": "9b6d503b2624",
     "src/rocket.rs#fn fly(": "5da272978be0",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8"
+    "src/rocket.rs#fn ship(": "8d568bb30b5b"
   },
   "R09": {
     "src/rocket.rs#fn fly(": "5da272978be0",
-    "src/rocket.rs#fn flight(": "0f3ccd7671f1",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8"
+    "src/rocket.rs#fn flight(": "dc4ead3bf6df",
+    "src/rocket.rs#fn ship(": "8d568bb30b5b"
   },
   "R10": {
     "src/rocket.rs#fn drag(": "1d512ba3f801",
-    "src/rocket.rs#fn flight(": "0f3ccd7671f1",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8"
+    "src/rocket.rs#fn flight(": "dc4ead3bf6df",
+    "src/rocket.rs#fn ship(": "8d568bb30b5b"
   },
   "R11": {
     "src/rocket.rs#fn fly(": "5da272978be0",
-    "src/rocket.rs#fn ship(": "78cfc756bfd8",
-    "src/rocket.rs#fn draw(": "db4ae3039a45"
+    "src/rocket.rs#fn ship(": "8d568bb30b5b",
+    "src/rocket.rs#fn draw(": "3fa9bca28507"
   },
   "R12": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
     "src/space.rs#fn startle(": "925dd8f0ace9",
-    "src/space.rs#fn draw(": "4d5d08b86067"
+    "src/space.rs#fn draw(": "1e16e51debf9"
   },
   "R13": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
     "src/space.rs#fn reach(": "6bef6b65642d",
-    "src/space.rs#fn arm(": "01246240f263",
-    "src/space.rs#fn draw(": "4d5d08b86067"
+    "src/space.rs#fn arm(": "82841ee88671",
+    "src/space.rs#fn draw(": "1e16e51debf9"
   },
   "R14": {
     "src/space.rs#fn fireworks(": "fbdb449fa4fc",
-    "src/space.rs#fn lights(": "7f95e6b6adb7"
+    "src/space.rs#fn lights(": "12a04e54e727"
   },
   "R15": {
-    "src/space.rs#fn spill(": "24b8f053da7e",
-    "src/space.rs#fn advance(": "d5e2b187ba7f",
-    "src/space.rs#fn draw(": "4d5d08b86067"
+    "src/space.rs#fn spill(": "93941faa8231",
+    "src/space.rs#fn drop(": "8e5de006bec6",
+    "src/space.rs#fn follow(": "f407ead5d562",
+    "src/space.rs#fn collide(": "e267c4bf239f",
+    "src/space.rs#fn lights(": "12a04e54e727",
+    "src/physics.rs": "a517f6a5d3b6"
   },
   "R16": {
     "src/space.rs#fn poke(": "89c88bdf5344",
-    "src/space.rs#fn touch(": "07ee274814b3",
-    "src/space.rs#fn draw(": "4d5d08b86067"
+    "src/space.rs#fn touch(": "f147767b5acd",
+    "src/space.rs#fn draw(": "1e16e51debf9"
   },
   "R17": {
     "src/space.rs#fn planet(": "c93ed1b6f7f8",
-    "src/space.rs#fn touch(": "07ee274814b3",
+    "src/space.rs#fn touch(": "f147767b5acd",
     "src/space.rs#fn sky(": "08098ffaf847"
   },
   "R18": {
     "src/space.rs#fn twinkle(": "d3d08f6b3af0",
-    "src/space.rs#fn lights(": "7f95e6b6adb7"
+    "src/space.rs#fn lights(": "12a04e54e727"
   },
   "S01": {
     "src/shelf.rs#fn layout(": "d530d254f5f5",

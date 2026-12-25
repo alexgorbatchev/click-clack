@@ -342,16 +342,16 @@ export const entries = [
   entry(
     "M06",
     "Marble queue",
-    "Marbles that wait in a row behind the closed gate.",
+    "Marbles roll into each other and come to rest against the closed gate. Closing it halfway through a run holds back the rest of the queue.",
     [
-      ["Spacing", "Waiting marbles nearly touch; they could keep a clear gap."],
+      ["Spacing", "Waiting marbles touch. A dispenser with separate slots could keep them apart."],
     ],
     "line waiting balls stacked row",
   ),
   entry(
     "M07",
     "Marble trip",
-    "An opened gate lets a marble roll down the ramps, drop from edge to edge and land in the cup.",
+    "When the gate swings up, the marble rolls down three ramps. Curved guides turn it at each drop before it lands in the cup.",
     [
       ["Bounce", "Marbles hop a little after each drop; they could bounce high, or land without a hop."],
       ["Order", "They roll one behind the other; they could overtake."],
@@ -789,7 +789,7 @@ export const entries = [
   entry(
     "R15",
     "Glowing balls",
-    "The blue button spills three glowing balls. They bounce off everything, drift in space and fall on the ground. Tapping one bats it upwards.",
+    "The blue button spills three glowing balls. They bounce off each other, the rocket, saucers and planets. They fall near the ground and drift in space. Tapping one bats it upwards.",
     [
       ["Number", "Three for each press; there could be one."],
       ["Lifetime", "They fade away after a while; they could stay until they are tapped."],
@@ -894,7 +894,7 @@ export const entries = [
   entry(
     "C07",
     "Dominoes",
-    "Six dominoes knock each other over and the last one rings the bell. They stand up again by themselves, or at a tap.",
+    "Tap a domino to tip it into its neighbour. Each tile it reaches can knock over the next one. The last tile rings the bell. The row stands up again by itself or at a tap.",
     [
       ["Number", "Six; a longer row would take longer to fall."],
       ["Standing up", "They rise by themselves after a pause; they could wait for a tap."],
@@ -915,7 +915,7 @@ export const entries = [
   entry(
     "C09",
     "Trapdoor",
-    "Balls collect on two striped flaps. A tap drops them all; so does the fourth ball, or a short wait.",
+    "Balls collect on two striped flaps. A tap, a fourth ball or a short wait opens the flaps. The balls roll back to the cannon behind the closing doors.",
     [
       ["Trigger", "A tap, a full pocket or a wait opens it; it could open for every ball."],
     ],

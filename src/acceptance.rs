@@ -441,8 +441,29 @@ fn outlines_leave_a_steep_face_clear_and_trace_its_silhouette() {
             assert_eq!(plain.get_pixel(x, y), ink.get_pixel(x, y));
         }
         for x in [33, 94] {
-            assert!(ink.get_pixel(x, y)[0] < plain.get_pixel(x, y)[0] / 2);
+            let [r, g, b, _] = ink.get_pixel(x, y).0;
+            assert!(
+                (100..=140).contains(&r) && (200..=225).contains(&g) && b >= 245,
+                "expected a light blue edge at {x}, {y}, got {r}, {g}, {b}"
+            );
         }
+    }
+}
+
+#[test]
+fn outlines_separate_touching_parts_at_the_same_depth() {
+    let mut renderer = gpu();
+    let mut scene = Scene::new([128, 128], 1.);
+    scene.with_outlines(true, |s| {
+        for center in [32., 96.] {
+            s.put("plane", at(center, 64., 0.) * size(64., 96., 1.));
+        }
+    });
+    renderer.draw(&mut scene);
+    let ink = renderer.photograph().unwrap();
+    for x in [63, 64] {
+        let [r, g, b, _] = ink.get_pixel(x, 64).0;
+        assert!(r < 140 && g >= 200 && b >= 245, "lost the seam at {x}");
     }
 }
 

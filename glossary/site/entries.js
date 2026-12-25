@@ -1075,15 +1075,15 @@ export const entries = [
   entry(
     "G16",
     "Object outlines",
-    "This switch starts off. Tick it and tap Start play to draw dark lines around the toy parts. The game remembers the choice when you open it again.",
-    [["Scope", "One switch covers all eight toys, including both toys on an unfolded phone."]],
+    "This switch starts off. Tick it and tap Start play to draw light blue lines around the toy parts. The game remembers the choice when you open it again.",
+    [["Scope", "One switch covers all eight toys, including both toys on an unfolded phone. Each toy could have its own switch."]],
     "settings parent checkbox edges contours contrast depth 3D",
   ),
   entry(
     "G17",
     "Outlined toy parts",
     "As the door swings, the lines follow the edges of the bolt, handle and panel. The lines stop where another part hides them. The picture buttons stay as they were.",
-    [["Stroke", "The lines are dark brown. They could also take their colour from each part."]],
-    "object outlines silhouette edges contrast depth 3D door hinges",
+    [["Stroke", "Light blue stands out against wood and shadows. Wider lines would be easier to see on small screens but cover more detail."]],
+    "object outlines light blue silhouette edges contrast depth 3D door hinges",
   ),
 ];

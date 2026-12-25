@@ -21,12 +21,11 @@ fn occlusion(p:vec2f,z:f32,offset:vec2f)->f32 {
     return smoothstep(reach*.64,reach*2.6+1.,rise);
 }
 
-// Opposing samples cancel the slope of a tilted face. A step in depth
-// survives, even when the parts on either side have the same paint.
-fn contour(p:vec2i,z:f32,delta:vec2i)->f32 {
-    let a = textureLoad(depth,coord(p-delta),0).r;
-    let b = textureLoad(depth,coord(p+delta),0).r;
-    return smoothstep(1.5,5.,abs((a-z)+(b-z))*1536.);
+// Comparing part labels keeps bevels clear and catches flush joints.
+fn contour(p:vec2i,part:f32,delta:vec2i)->f32 {
+    let a = textureLoad(paint,coord(p-delta),0).a;
+    let b = textureLoad(paint,coord(p+delta),0).a;
+    return select(0.,1.,a!=part || b!=part);
 }
 
 @fragment fn fragment(@builtin(position) pos:vec4f)->@location(0) vec4f {
@@ -49,12 +48,12 @@ fn contour(p:vec2i,z:f32,delta:vec2i)->f32 {
         pigment(xy+vec2i(1,0))+pigment(xy-vec2i(1,0)))*.25;
     let edge = min(.38,length(crosshair-center)*1.2);
     var rgb = mix(center,crosshair,edge)*exp(-shadow*vec3f(.061,.073,.08));
-    if surface.a > .5 {
+    if surface.a > 0. {
         // A one-pixel fringe softens the stroke as a part turns or moves.
         let r = max(1,i32(round(view.z*.8)));
-        let coverage = contour(xy,z,vec2i(r,r)) + contour(xy,z,vec2i(r,-r))
-            + contour(xy,z,vec2i(r+1,0)) + contour(xy,z,vec2i(0,r+1));
-        rgb = mix(rgb,vec3f(.10,.052,.046),.87*smoothstep(.2,2.5,coverage));
+        let coverage = contour(xy,surface.a,vec2i(r,r)) + contour(xy,surface.a,vec2i(r,-r))
+            + contour(xy,surface.a,vec2i(r+1,0)) + contour(xy,surface.a,vec2i(0,r+1));
+        rgb = mix(rgb,vec3f(.46,.84,1.),smoothstep(0.,3.,coverage));
     }
     let linear = select(pow((rgb+.055)/1.055,vec3f(2.4)),rgb/12.92,rgb<=vec3f(.04045));
     return vec4f(linear,1.);

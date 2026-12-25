@@ -4,14 +4,14 @@ use crate::{
     scene::*,
 };
 use glam::{Vec2, vec2};
-use rapier2d::prelude::{
-    ColliderBuilder, ColliderHandle, PhysicsWorld, RevoluteJointBuilder, RigidBodyBuilder,
-};
+use rapier2d::prelude::*;
 
 const FEED: Vec2 = vec2(63., 143.);
 const PIVOT: Vec2 = vec2(291., 156.);
 const THROW: f32 = -86.;
 const RADIUS: f32 = 18.;
+const WHEEL: Vec2 = vec2(198., 278.);
+const WHEEL_SCALE: f32 = 0.70;
 const BELL_X: [f32; 3] = [126., 202., 278.];
 pub const NOTES: [&str; 3] = ["low", "mid", "high"];
 const GRAVITY: f32 = 1120.;
@@ -21,13 +21,10 @@ pub(crate) struct Marbles {
     open: bool,
     pub button: Spring,
     pub cup: Spring,
-    pub bells: [Spring; 3],
-    pub clappers: [Spring; 3],
+    glow: [f32; 3],
     pub balls: Vec<Marble>,
     track: Track,
     pub next: usize,
-    pub spin: f32,
-    pub angle: f32,
     pub sparkle: f32,
     pub feed: f32,
     bell: Option<usize>,
@@ -36,14 +33,84 @@ pub(crate) struct Marbles {
 
 pub(crate) struct Marble {
     pub ball: Ball,
-    strikes: [bool; 4],
+    strikes: [bool; 3],
 }
 
 struct Track {
     world: Box<PhysicsWorld>,
     gate: Hinge,
-    instruments: [ColliderHandle; 4],
+    wheel: RigidBodyHandle,
+    bells: [Hinge; 3],
     cup: ColliderHandle,
+}
+
+// The axle has a little vertical play. The paddles lift clear of the
+// marble even when the next arm points straight at the sloping track.
+fn pinwheel(world: &mut PhysicsWorld) -> RigidBodyHandle {
+    let s = WHEEL_SCALE;
+    let arms = (0..4)
+        .map(|i| {
+            (
+                Pose::rotation((45. * i as f32).to_radians()),
+                SharedShape::capsule_y(54.5 * s, 12. * s),
+            )
+        })
+        .collect();
+    let mount = world.insert_body(RigidBodyBuilder::fixed().translation(WHEEL));
+    let (wheel, _) = world.insert(
+        RigidBodyBuilder::dynamic()
+            .translation(WHEEL)
+            .gravity_scale(0.)
+            .angular_damping(3.5)
+            .sleeping(true),
+        ColliderBuilder::compound(arms).mass(0.035).friction(0.45),
+    );
+    world.insert_impulse_joint(
+        mount,
+        wheel,
+        GenericJointBuilder::new(JointAxesMask::LIN_X)
+            .limits(JointAxis::LinY, [-8., 0.])
+            .motor_position(JointAxis::LinY, 0., 1350., 60.),
+    );
+    world.bodies[wheel].activation_mut().time_until_sleep = 0.25;
+    wheel
+}
+
+fn bell_pin(i: usize) -> Vec2 {
+    vec2(BELL_X[i], 415. + 18. * i as f32)
+}
+
+// The lower rail falls 19 units between notes, the brackets only 18.
+fn clapper_length(i: usize) -> f32 {
+    38. + i as f32
+}
+
+fn bell(world: &mut PhysicsWorld, i: usize) -> Hinge {
+    let shape = ColliderBuilder::compound(vec![
+        (Pose::translation(0., 22.), SharedShape::ball(15.)),
+        (
+            Pose::translation(0., 29.75),
+            SharedShape::capsule_x(18., 3.),
+        ),
+        (
+            Pose::translation(0., clapper_length(i)),
+            SharedShape::ball(7.3),
+        ),
+    ]);
+    let stop = 64_f32.to_radians();
+    let bell = Hinge::new(
+        world,
+        bell_pin(i),
+        RigidBodyBuilder::dynamic()
+            .gravity_scale(0.)
+            .ccd_enabled(true),
+        shape.mass(0.014).friction(0.1),
+        RevoluteJointBuilder::new()
+            .limits([-stop, stop])
+            .motor_position(0., 950., 42.),
+    );
+    world.bodies[bell.body].activation_mut().angular_threshold = 0.06;
+    bell
 }
 
 impl Default for Track {
@@ -57,10 +124,26 @@ impl Default for Track {
             world.insert_collider(rail(start, end, 12.), None);
         }
         for (x, y, side) in [(372., 262., 1.), (28., 420., -1.)] {
-            let wire = [(-7., -56.), (0., -39.), (0., 15.), (-3., 42.), (-20., 62.)]
-                .map(|(dx, dy)| vec2(x + side * dx, y + dy));
+            // Sample the rounded centreline of the moulded guide, including
+            // the bow between its control points. The tube radius is ten.
+            let wire = [
+                (-7., -56.),
+                (0., -39.),
+                (1.5, -29.),
+                (2., -20.5),
+                (1.5, -4.),
+                (0., 15.),
+                (-0.5, 33.),
+                (-1.35, 37.35),
+                (-3., 42.),
+                (-6., 47.3),
+                (-10., 52.),
+                (-15.5, 57.6),
+                (-20., 62.),
+            ]
+            .map(|(dx, dy)| vec2(x + side * dx, y + dy));
             for edge in wire.windows(2) {
-                world.insert_collider(rail(edge[0], edge[1], 5.).friction(0.1), None);
+                world.insert_collider(rail(edge[0], edge[1], 10.).friction(0.1), None);
             }
         }
         // The left edge under the feed and the lip inside the brass cup.
@@ -77,17 +160,8 @@ impl Default for Track {
                 .motor_position(0., 1100., 68.)
                 .motor_max_force(125_000.),
         );
-        // The paddle and bell clappers are behind the rolling surface. Their
-        // tips can be struck without blocking the marble's path down the rail.
-        let instruments = [
-            vec2(198., 345.),
-            vec2(126., 466.),
-            vec2(202., 484.),
-            vec2(278., 502.),
-        ]
-        .map(|p| {
-            world.insert_collider(ColliderBuilder::ball(7.).translation(p).sensor(true), None)
-        });
+        let wheel = pinwheel(&mut world);
+        let bells = std::array::from_fn(|i| bell(&mut world, i));
         let cup = world.insert_collider(
             ColliderBuilder::cuboid(46., 12.)
                 .translation(vec2(330., 612.))
@@ -97,7 +171,8 @@ impl Default for Track {
         Self {
             world,
             gate,
-            instruments,
+            wheel,
+            bells,
             cup,
         }
     }
@@ -105,7 +180,9 @@ impl Default for Track {
 
 impl Marbles {
     fn ring(&mut self, index: usize, direction: f32, fx: &mut Sounds) {
-        self.bells[index].speed = 690. * direction;
+        let body = self.track.bells[index].body;
+        self.track.world.bodies[body].set_angvel(-15. * direction, true);
+        self.glow[index] = 1.;
         fx.play(NOTES[index]);
     }
     pub fn launch(&mut self, fx: &mut Sounds) {
@@ -129,7 +206,7 @@ impl Marbles {
                 RADIUS,
                 0.19,
             ),
-            strikes: [false; 4],
+            strikes: [false; 3],
         });
         self.next = (self.next + 1) % 4;
         self.feed = 0.22;
@@ -154,19 +231,30 @@ impl Marbles {
         }
     }
 
-    fn gate_moving(&self) -> bool {
-        self.track.gate.moving(&self.track.world)
+    fn moving_parts(&self) -> bool {
+        let t = &self.track;
+        t.gate.moving(&t.world)
+            || !t.world.bodies[t.wheel].is_sleeping()
+            || t.bells.iter().any(|b| b.moving(&t.world))
+    }
+
+    fn spin_wheel(&mut self, speed: f32) {
+        self.track.world.bodies[self.track.wheel].set_angvel(speed.to_radians(), true);
+    }
+
+    pub fn wheel(&self) -> &RigidBody {
+        &self.track.world.bodies[self.track.wheel]
     }
 
     fn roll(&mut self, dt: f32, fx: &mut Sounds) {
-        if dt <= 0. || (self.balls.is_empty() && !self.gate_moving()) {
+        if dt <= 0. || (self.balls.is_empty() && !self.moving_parts()) {
             return;
         }
         let track = &mut self.track;
         let world = &mut track.world;
         world.integration_parameters.dt = dt;
         world.step();
-        let mut notes = [false; 3];
+        let bells = track.bells.map(|bell| bell.collider(world));
         self.balls.retain_mut(|m| {
             let ball = &m.ball;
             if world.intersection_pair(ball.collider, track.cup) == Some(true) {
@@ -178,33 +266,25 @@ impl Marbles {
             }
             let body = &world.bodies[ball.body];
             if !body.is_sleeping() {
-                for (i, sensor) in track.instruments.iter().enumerate() {
-                    if !m.strikes[i]
-                        && world.intersection_pair(ball.collider, *sensor) == Some(true)
-                    {
-                        m.strikes[i] = true;
-                        if i == 0 {
-                            self.spin = (body.linvel().length() * 1.6).clamp(100., 530.);
-                        } else {
-                            notes[i - 1] = true;
+                let mut impact = None;
+                for (other, impulse) in ball.contacts(world) {
+                    if let Some(i) = bells.iter().position(|&h| h == other) {
+                        if !m.strikes[i] && impulse > 0. {
+                            m.strikes[i] = true;
+                            self.glow[i] = 1.;
+                            fx.play(NOTES[i]);
                         }
+                    } else if impulse > 85. {
+                        let click = world.colliders[other].parent().is_some();
+                        impact = Some(if click { "click" } else { "knock" });
                     }
                 }
-                for (other, impulse) in ball.contacts(world) {
-                    if impulse > 85. {
-                        let click = world.colliders[other].parent().is_some();
-                        fx.play(if click { "click" } else { "knock" });
-                        break;
-                    }
+                if let Some(cue) = impact {
+                    fx.play(cue);
                 }
             }
             true
         });
-        for (i, struck) in notes.into_iter().enumerate() {
-            if struck {
-                self.ring(i, 1., fx);
-            }
-        }
     }
 }
 impl Toy for Marbles {
@@ -215,7 +295,7 @@ impl Toy for Marbles {
             fx.play("click");
         } else if !(125.0..=565.).contains(&y) {
             self.launch(fx);
-        } else if y < 260. && x > 160. {
+        } else if y < 260. && x > 160. && p.distance(self.wheel().translation()) > 50. {
             self.toggle_gate();
             fx.play("click");
         } else if y > 404. && y < 495. + (x - 126.) * 0.24 && x > 85. && x < 322. {
@@ -224,7 +304,7 @@ impl Toy for Marbles {
             self.ring(i, 1., fx);
         } else {
             self.hand = Some(x);
-            self.spin = 430.;
+            self.spin_wheel(430.);
             fx.play("roll");
         }
     }
@@ -247,9 +327,8 @@ impl Toy for Marbles {
         }
         if let Some(last) = self.hand {
             let dx = p.x - last;
-            self.angle += dx * 1.7;
             if dx.abs() > 1. {
-                self.spin = 325f32.copysign(dx);
+                self.spin_wheel(325f32.copysign(dx));
             }
             self.hand = Some(p.x);
         }
@@ -264,26 +343,17 @@ impl Toy for Marbles {
         self.cup.advance(dt, 23., 0.44);
         fade(&mut self.sparkle, dt);
         fade(&mut self.feed, dt);
-        for (shell, weight) in self.bells.iter_mut().zip(&mut self.clappers) {
-            shell.advance(dt, 16., 0.25);
-            weight.advance(dt, 22., 0.19);
-            let gap = weight.value - shell.value;
-            if gap.abs() > 23. {
-                weight.value = shell.value + 23f32.copysign(gap);
-                weight.speed = shell.speed - 0.52 * (weight.speed - shell.speed);
-            }
+        for glow in &mut self.glow {
+            fade(glow, dt * 2.8);
         }
-        self.angle += self.spin * dt;
-        self.spin = approach(self.spin, 0., dt * 435.);
         self.roll(dt, fx);
     }
     fn moving(&self) -> bool {
-        self.spin != 0.
-            || self.feed + self.sparkle > 0.
-            || self.gate_moving()
+        self.feed + self.sparkle > 0.
+            || self.moving_parts()
             || self.button.moving()
             || self.cup.moving()
-            || self.bells.iter().chain(&self.clappers).any(Spring::moving)
+            || self.glow != [0.; 3]
             || self.balls.iter().any(|b| !self.resting(b))
     }
     fn draw(&self, s: &mut Scene) {
@@ -302,25 +372,31 @@ impl Toy for Marbles {
         let y = 74. + 6. * self.button.value;
         s.put("drop", at(224., y, 42. - self.button.value * 5.));
         s.marble(self.next, vec2(182., y), 76., 18.);
-        s.put("paddle", at(198., 287., 33.) * spin(self.angle));
-        s.put("pivot", at(198., 287., 68.) * scale(0.75));
+        let axle = self.wheel().translation();
+        s.put(
+            "paddle",
+            at(axle.x, axle.y, 33.)
+                * spin(self.wheel().rotation().angle().to_degrees())
+                * scale(WHEEL_SCALE),
+        );
+        s.put("pivot", at(axle.x, axle.y, 63.) * scale(0.56));
         s.put(
             "gate",
             at(PIVOT.x, PIVOT.y, 31.) * spin(self.track.gate.degrees(&self.track.world)),
         );
         s.marble(if self.open { 2 } else { 0 }, PIVOT, 46., 19.);
-        for (i, x) in BELL_X.iter().copied().enumerate() {
-            let y = 424. + i as f32 * 18.;
-            let shell = self.bells[i];
-            let strength = clamp((shell.speed.abs() + 16. * shell.value.abs()) / 690.);
+        for (i, name) in BELLS.iter().enumerate() {
+            let Vec2 { x, y } = bell_pin(i);
+            let strength = self.glow[i];
             if strength > 0.02 {
                 s.glow(GOLD, x, y + 28., 32., 60., 0.7 * strength);
             }
-            s.put("clapper", at(x, y, 32.) * spin(-self.clappers[i].value));
+            let angle = spin(self.track.bells[i].degrees(&self.track.world));
             s.put(
-                BELLS[i],
-                at(x, y, 44.) * spin(-shell.value) * size(1.17, 0.93, 1.),
+                "clapper",
+                at(x, y, 32.) * angle * size(1., clapper_length(i) / 42., 1.),
             );
+            s.put(name, at(x, y, 44.) * angle * size(1., 0.85, 1.));
         }
         for i in 0..4 {
             let x = 63. + i as f32 * 54.;
@@ -367,10 +443,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_yellow_guides_and_each_instrument_are_solid() {
+        let track = Track::default();
+        for p in [
+            vec2(365., 277.),
+            vec2(35., 435.),
+            vec2(198., 317.),
+            vec2(126., 454.),
+            vec2(202., 473.),
+            vec2(278., 492.),
+        ] {
+            assert!(
+                track
+                    .world
+                    .colliders
+                    .iter()
+                    .any(|(_, c)| { !c.is_sensor() && c.shape().contains_point(c.position(), p) }),
+                "marble can pass through the surface at {p}"
+            );
+        }
+    }
+
+    #[test]
     fn every_marble_rings_the_bells_and_lands_in_the_cup() {
         for fps in [30, 60, 90, 120, 144] {
             let mut m = Marbles::default();
             let mut fx = Sounds::default();
+            let base = m.track.world.bodies.len();
+            let mut touched = std::collections::HashSet::new();
             for frame in 0..fps * 15 {
                 if frame < fps * 6 && frame % fps == 0 {
                     m.launch(&mut fx);
@@ -380,7 +480,25 @@ mod tests {
                     m.toggle_gate();
                 }
                 m.step(1. / fps as f32, &mut fx);
+                let t = &m.track;
+                for marble in &m.balls {
+                    let p = m.center(marble);
+                    for (h, c) in t.world.colliders.iter() {
+                        if h == marble.ball.collider || c.is_sensor() {
+                            continue;
+                        }
+                        let overlap = RADIUS - c.shape().distance_to_point(c.position(), p, true);
+                        if c.parent() == Some(t.wheel) && overlap > -0.5 {
+                            touched.insert(marble.ball.body);
+                        }
+                        assert!(
+                            overlap < 1.,
+                            "{fps}Hz {frame}: {overlap} units inside {h:?} at {p}"
+                        );
+                    }
+                }
             }
+            assert_eq!(touched.len(), 6, "{fps}Hz");
             let count = |name| fx.cues.iter().filter(|c| c.0 == name).count();
             assert_eq!(
                 ["pop", "low", "mid", "high", "chime"].map(count),
@@ -388,7 +506,7 @@ mod tests {
                 "{fps}Hz"
             );
             assert!(m.balls.is_empty() && !m.moving());
-            assert_eq!(m.track.world.bodies.len(), 2);
+            assert_eq!(m.track.world.bodies.len(), base);
         }
     }
 

@@ -362,7 +362,7 @@ export const entries = [
   entry(
     "M08",
     "Pinwheel",
-    "The coloured paddles spin when a marble passes or a finger brushes them.",
+    "A rolling marble pushes the coloured paddles round. The wheel can lift a little to let the marble through. A finger can spin it either way.",
     [
       ["Slowdown", "It spins on and slows to a stop within a second or so; it could keep turning much longer."],
     ],
@@ -372,7 +372,7 @@ export const entries = [
   entry(
     "M09",
     "Hanging bells",
-    "Three bells on strings, red, blue and green. A passing marble or a sweeping finger rings them, and each one swings and glows.",
+    "Each marble knocks the clappers under the red, blue and green bells. Each bell swings and lights up as it sounds. A finger can play them too.",
     [
       ["Number", "Three bells; five could play a longer tune."],
       ["Light", "Only the bell that rings glows; all three could answer together."],
@@ -789,7 +789,7 @@ export const entries = [
   entry(
     "R15",
     "Glowing balls",
-    "The blue button spills three glowing balls. They bounce off each other, the rocket, saucers and planets. They fall near the ground and drift in space. Tapping one bats it upwards.",
+    "The blue button spills three glowing balls. They bounce off each other, the rocket and its moving feet, the saucers and the planets. They fall near the ground and drift in space. Tapping one bats it upwards.",
     [
       ["Number", "Three for each press; there could be one."],
       ["Lifetime", "They fade away after a while; they could stay until they are tapped."],
@@ -884,7 +884,7 @@ export const entries = [
   entry(
     "C06",
     "Toy box",
-    "The lid flips and an animal springs out, a different one each time.",
+    "The lid flips up and an animal springs out, a different one each time. The lid can knock a ball into the air.",
     [
       ["Guest", "A different animal each time; it could be the one from the round window."],
     ],
@@ -894,7 +894,7 @@ export const entries = [
   entry(
     "C07",
     "Dominoes",
-    "Tap a domino to tip it into its neighbour. Each tile it reaches can knock over the next one. The last tile rings the bell. The row stands up again by itself or at a tap.",
+    "Tap a domino to tip it into its neighbour. The last tile strikes the brass bell and swings it aside. The row stands up by itself or at a tap. Tap again to start another run.",
     [
       ["Number", "Six; a longer row would take longer to fall."],
       ["Standing up", "They rise by themselves after a pause; they could wait for a tap."],

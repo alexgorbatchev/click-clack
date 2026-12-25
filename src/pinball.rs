@@ -4,9 +4,18 @@ use crate::physics::{self, Ball, Hinge, rail};
 use glam::{Vec2, vec2};
 use rapier2d::prelude::*;
 
+pub const LID: Vec2 = vec2(381., 304.);
+pub const SLICES: [Vec2; 2] = [vec2(-22., 0.), vec2(22., 4.)];
 pub const SEE: Vec2 = vec2(215., 215.);
 pub const FAN: Vec2 = vec2(352., 440.);
-pub const BELL: Vec2 = vec2(280., 446.);
+pub const BELL: Vec2 = vec2(280., 422.);
+const BELL_MOUNT: Vec2 = vec2(280., 424.);
+pub const BELL_SCALE: f32 = 0.78;
+pub const FIRST_PIN: f32 = 27.;
+pub const PITCH: f32 = 24.;
+pub fn tile_pin(i: usize) -> f32 {
+    FIRST_PIN + PITCH * i as f32
+}
 pub const BUMPS: [Vec2; 3] = [vec2(150., 120.), vec2(235., 92.), vec2(318., 130.)];
 pub const RADIUS: f32 = 12.;
 pub const TILT: f32 = 15.;
@@ -39,9 +48,91 @@ pub struct Table {
     pub tiles: [Hinge; 6],
     bumpers: [ColliderHandle; 3],
     fan: ColliderHandle,
-    bell: ColliderHandle,
+    pub bell: Hinge,
+    bell_mount: ColliderHandle,
     toaster: ColliderHandle,
     jack: ColliderHandle,
+    pub lid: Hinge,
+    pub toast: Plunger,
+    pub guest: Plunger,
+}
+
+/// A spring-loaded slide under the slices or the animal. A ball resting
+/// on top rides up on the same body that carries the model.
+pub struct Plunger {
+    body: RigidBodyHandle,
+    joint: ImpulseJointHandle,
+    origin: Vec2,
+    travel: f32,
+}
+
+impl Plunger {
+    fn new(world: &mut PhysicsWorld, origin: Vec2, travel: f32, shape: ColliderBuilder) -> Self {
+        let mount = world.insert_body(RigidBodyBuilder::fixed().translation(origin));
+        let (body, _) = world.insert(
+            RigidBodyBuilder::dynamic()
+                .gravity_scale(0.)
+                .translation(origin)
+                .sleeping(true)
+                .ccd_enabled(true),
+            shape.mass(3.).restitution(0.3).collision_groups(HARDWARE),
+        );
+        let joint = world.insert_impulse_joint(
+            mount,
+            body,
+            PrismaticJointBuilder::new(-Vec2::Y)
+                .limits([0., travel + 10.])
+                .motor_position(0., 860., 29.)
+                .motor_max_force(160_000.),
+        );
+        world.bodies[body].activation_mut().time_until_sleep = 0.25;
+        Self {
+            body,
+            joint,
+            origin,
+            travel,
+        }
+    }
+
+    pub fn position(&self, world: &PhysicsWorld) -> Vec2 {
+        world.bodies[self.body].translation()
+    }
+
+    pub fn extension(&self, world: &PhysicsWorld) -> f32 {
+        (self.origin.y - self.position(world).y) / self.travel
+    }
+
+    pub fn raise(&self, world: &mut PhysicsWorld, up: bool) {
+        let height = if up { self.travel } else { 0. };
+        let motor = world
+            .impulse_joints
+            .get_mut(self.joint, true)
+            .expect("guided plunger");
+        motor
+            .data
+            .set_motor_position(JointAxis::LinX, height, 860., 29.);
+        world.bodies[self.body].wake_up(true);
+    }
+}
+
+fn toast(world: &mut PhysicsWorld) -> Plunger {
+    let slice = SharedShape::convex_hull(&[
+        vec2(-15., 20.),
+        vec2(-18., -10.),
+        vec2(-15., -19.),
+        vec2(0., -22.),
+        vec2(15., -19.),
+        vec2(18., -10.),
+        vec2(15., 20.),
+    ])
+    .expect("solid slice");
+    let shapes = SLICES.map(|p| (Pose::new(p, 0.), slice.clone()));
+    Plunger::new(
+        world,
+        vec2(126., 306.),
+        42.,
+        ColliderBuilder::compound(shapes.into()),
+    )
 }
 
 fn rails(world: &mut PhysicsWorld) {
@@ -78,11 +169,11 @@ fn rails(world: &mut PhysicsWorld) {
 
 fn domino(world: &mut PhysicsWorld, i: usize) -> Hinge {
     let axis = Vec2::from_angle(SLOPE.to_radians());
-    let pin = ROW + axis * (32. + 26. * i as f32);
+    let pin = ROW + axis * tile_pin(i);
     let limit = SLOPE + if i == 5 { 84. } else { 66. };
     let contacts = InteractionGroups::new(
         Group::GROUP_3,
-        Group::GROUP_1 | Group::GROUP_3,
+        Group::GROUP_1 | Group::GROUP_3 | Group::GROUP_5,
         InteractionTestMode::And,
     );
     Hinge::new(
@@ -98,6 +189,43 @@ fn domino(world: &mut PhysicsWorld, i: usize) -> Hinge {
             .collision_groups(contacts),
         RevoluteJointBuilder::new().limits([SLOPE.to_radians(), limit.to_radians()]),
     )
+}
+
+// The lip sweeps past the last tile and stops short of the fan cage.
+// Use the same pivot, dome, skirt, rolled rim and weight as the brass model.
+fn bell(world: &mut PhysicsWorld) -> Hinge {
+    let s = BELL_SCALE;
+    let at = |y| Pose::translation(0., y * s);
+    let shape = ColliderBuilder::compound(vec![
+        (at(6.), SharedShape::capsule_y(5. * s, 3. * s)),
+        (at(28.), SharedShape::ball(19.5 * s)),
+        (at(34.), SharedShape::round_cuboid(17.5 * s, 4. * s, 3. * s)),
+        (at(43.), SharedShape::capsule_x(22.5 * s, 3.5 * s)),
+        (at(48.), SharedShape::ball(7.5 * s)),
+    ]);
+    let contacts = InteractionGroups::new(
+        Group::GROUP_5,
+        Group::GROUP_1 | Group::GROUP_3,
+        InteractionTestMode::And,
+    );
+    let stop = 25_f32.to_radians();
+    let bell = Hinge::new(
+        world,
+        BELL,
+        RigidBodyBuilder::dynamic()
+            .gravity_scale(0.)
+            .ccd_enabled(true),
+        shape
+            .mass(0.025)
+            .friction(0.08)
+            .restitution(0.24)
+            .collision_groups(contacts),
+        RevoluteJointBuilder::new()
+            .limits([-stop, stop])
+            .motor_position(0., 450., 46.),
+    );
+    world.bodies[bell.body].activation_mut().angular_threshold = 0.06;
+    bell
 }
 
 fn seesaw(world: &mut PhysicsWorld) -> Hinge {
@@ -151,14 +279,36 @@ impl Default for Table {
                 .motor_position(0., 80., 12.),
         );
         let tiles = std::array::from_fn(|i| domino(&mut world, i));
+        let bell = bell(&mut world);
+        let lid = Hinge::new(
+            &mut world,
+            LID,
+            RigidBodyBuilder::dynamic()
+                .gravity_scale(0.)
+                .ccd_enabled(true),
+            rail(vec2(-87.5, 0.), vec2(-4.5, 0.), 5.5)
+                .mass(2.)
+                .collision_groups(HARDWARE),
+            RevoluteJointBuilder::new()
+                .limits([0., 84_f32.to_radians()])
+                .motor_position(0., 1750., 68.)
+                .motor_max_force(7_500_000.),
+        );
+        let toast = toast(&mut world);
+        let guest = Plunger::new(
+            &mut world,
+            vec2(332., 340.),
+            68.,
+            ColliderBuilder::ball(34.),
+        );
         let mut mount =
             |shape: ColliderBuilder| world.insert_collider(shape.collision_groups(HARDWARE), None);
         let bumpers = BUMPS.map(|p| mount(ColliderBuilder::ball(27.).translation(p)));
-        let fan = mount(ColliderBuilder::ball(34.).translation(FAN));
-        let bell = mount(ColliderBuilder::ball(18.).translation(BELL).sensor(true));
+        let fan = mount(ColliderBuilder::ball(39.).translation(FAN));
+        let bell_mount = mount(ColliderBuilder::ball(11.).translation(BELL_MOUNT));
         let toaster =
-            mount(ColliderBuilder::round_cuboid(43., 27., 6.).translation(vec2(126., 325.)));
-        let jack = mount(ColliderBuilder::round_cuboid(40., 29., 6.).translation(vec2(340., 341.)));
+            mount(ColliderBuilder::round_cuboid(29., 13., 20.).translation(vec2(126., 325.)));
+        let jack = mount(ColliderBuilder::round_cuboid(39., 30., 7.).translation(vec2(340., 341.)));
         Self {
             world,
             seesaw,
@@ -168,8 +318,12 @@ impl Default for Table {
             bumpers,
             fan,
             bell,
+            bell_mount,
             toaster,
             jack,
+            lid,
+            toast,
+            guest,
         }
     }
 }
@@ -190,8 +344,21 @@ impl Table {
         self.tiles
             .iter()
             .chain(&self.doors)
-            .chain([&self.seesaw, &self.flap])
+            .chain([&self.seesaw, &self.flap, &self.bell, &self.lid])
             .any(|joint| joint.moving(&self.world))
+            || !self.world.bodies[self.toast.body].is_sleeping()
+            || !self.world.bodies[self.guest.body].is_sleeping()
+    }
+
+    pub fn strikes_bell(&self) -> bool {
+        self.world
+            .contact_pair(
+                self.tiles[5].collider(&self.world),
+                self.bell.collider(&self.world),
+            )
+            .is_some_and(|pair| {
+                pair.has_any_active_contact() && pair.total_impulse_magnitude() > 0.
+            })
     }
 
     pub fn leans(&self) -> [f32; 6] {
@@ -237,19 +404,22 @@ impl Table {
     pub fn hit(&self, shot: &mut Shot, tilt: f32, hits: &mut Hits) {
         let ball = &shot.ball;
         let p = ball.center(&self.world);
-        let ringing = self.world.intersection_pair(ball.collider, self.bell) == Some(true);
-        hits.bell |= ringing && !shot.ringing;
-        shot.ringing = ringing;
+        let mut ringing = false;
         for (other, impulse) in ball.contacts(&self.world) {
+            ringing |= other == self.bell_mount || other == self.bell.collider(&self.world);
             hits.loud |= impulse > 210.;
             if impulse < 24. {
                 continue;
             }
             if let Some(i) = self.bumpers.iter().position(|&h| h == other) {
                 hits.bumped[i] = true;
-            } else if other == self.toaster && p.y < 292. {
+            } else if (other == self.toaster
+                || self.world.colliders[other].parent() == Some(self.toast.body))
+                && p.y < 292.
+            {
                 hits.toast = true;
-            } else if other == self.jack && p.y < 306. {
+            } else if (other == self.jack || other == self.lid.collider(&self.world)) && p.y < 306.
+            {
                 hits.jack = true;
             } else if other == self.fan {
                 hits.fan = true;
@@ -261,6 +431,8 @@ impl Table {
                 }
             }
         }
+        hits.bell |= ringing && !shot.ringing;
+        shot.ringing = ringing;
     }
 }
 
@@ -270,8 +442,8 @@ mod tests {
 
     #[test]
     fn dominoes_only_fall_across_a_gap_they_can_reach() {
-        // A 50-unit tile reaches across one missing tile (40 clear units),
-        // but cannot cross a double gap (66 clear units).
+        // A 50-unit tile reaches across one missing tile (36 clear units),
+        // but cannot cross a double gap (60 clear units).
         for gap in [1, 2] {
             let mut table = Table::default();
             for tile in &table.tiles[2..2 + gap] {

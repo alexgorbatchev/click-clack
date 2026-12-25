@@ -494,10 +494,10 @@ def runway():
     # Pivot mounts
     disc(291, 156, 8, 25, 17, 4, bronze)
     disc(291, 156, 16, 23, 12, 3, gold)
-    disc(198, 287, 7, 33, 16, 5, bronze)
-    disc(198, 287, 15, 27, 15, 4, gold)
+    disc(198, 278, 7, 33, 16, 5, bronze)
+    disc(198, 278, 15, 27, 15, 4, gold)
     for j, x in enumerate([126, 202, 278]):
-        y = 424 + 18 * j
+        y = 415 + 18 * j
         bar(x, 400 - (j * 17), 12, x, y, 8, 9, 3, bronze)
         bolt(x, 400 - j * 17, 18, 5)
         disc(x, y, 19, 11, 9, 3, gold)

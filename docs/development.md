@@ -21,7 +21,7 @@ Replace `emulator-5554` with your ARM64 device or emulator serial. The APK is `d
 
 The build takes the Rust crate, Java bridge and release tools from the same pinned [gpui-mobile-updater](https://github.com/alexgorbatchev/gpui-mobile-updater) revision. The game creates one updater per process when a grown-up first asks to check. Android manages downloads and installation. The updater verifies the file digest, app identity, newer version and signing certificate before installation.
 
-Install unzip, xmllint, OpenSSL, shasum and sha256sum. Set `RELEASE_KEYSTORE` to the existing private release keystore. Increase Android's version code and set the same new version name in the Android manifest and Cargo package. Write the changes for players in a Markdown file.
+Install unzip, xmllint, OpenSSL, shasum and sha256sum. Set `RELEASE_KEYSTORE` to the original Click Clack keystore. Its certificate must match `release-signing-cert.pem` so Android can update installed copies in place. Increase Android's version code and set the same new version name in the Android manifest and Cargo package. Write the changes for players in a Markdown file.
 
 ```sh
 just release-update notes.md
@@ -45,7 +45,11 @@ After a surface is attached, the game requests 60 Hz on Android 11 or later. And
 
 The marble run, chain wall and rocket each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides elapsed play time into steps of at most 1/120 second. Continuous collision detection keeps fast shots on the rails.
 
-The gate, seesaw, one-way flap, dominoes and trapdoors pivot on joints. Motors open, close or reset them. The return ramp runs behind the trapdoors so the flaps can close over a departing ball. Sensors register the cup, pinwheel and bells without blocking the track. The pilot steers the rocket and the balls rebound from its moving hull and fins. Gravity fades with altitude.
+Marbles push the pinwheel paddles and strike the three bell clappers on their way to the cup. The pinwheel axle can rise to give the marble clearance. Each bell swings on a hinge. A sensor counts the marbles that reach the cup.
+
+On the chain wall, the last domino strikes the swinging brass bell. The hinges release their motors when the row stands upright again. The toast and toy animal slide on vertical joints. The lid, seesaw, one-way flap and trapdoors pivot on hinges. The return ramp runs behind the trapdoors so the flaps can close over a departing ball.
+
+In flight, the hull, fins, engine and nose light move with the rocket. The landing feet follow their hinges as they fold. Balls can bounce off these moving parts, saucers and planets. Gravity fades with altitude.
 
 Each visible toy advances with the game clock. A queue at rest can sleep until a new marble arrives or the gate moves. Controls with a fixed path, such as the lift and sliding bolts, keep their travel limits and respond directly to gestures.
 

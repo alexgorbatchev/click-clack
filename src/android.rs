@@ -5,6 +5,7 @@ use async_channel::{Receiver, Sender};
 use glam::vec2;
 use gpui::{App, AppContext, Context, IntoElement, Render, Styled, Task, Window, canvas};
 use gpui_mobile::android::{host, jni as platform};
+use gpui_mobile_updater::{State, Updater};
 use gpui_wgpu::{Underlay, set_underlay};
 use jni::{
     EnvUnowned,
@@ -14,7 +15,7 @@ use jni::{
 };
 use ndk::native_window::NativeWindow;
 use std::{
-    sync::{LazyLock, Mutex, Once},
+    sync::{LazyLock, Mutex, Once, OnceLock},
     time::{Duration, Instant},
 };
 
@@ -48,6 +49,7 @@ enum Callback {
     Gpu(i32),
     Save(Selection),
     Panel,
+    Update,
     FirstFrame,
     Sound(&'static str, bool),
 }
@@ -91,6 +93,23 @@ impl Callback {
                 Self::Panel => {
                     env.call_method(&activity, jni_str!("openPanel"), jni_sig!("()V"), &[])
                 }
+                Self::Update => {
+                    let view = crate::updates::panel(&UPDATE_STATE.lock().expect("update state"));
+                    let mut string = |text: &str| env.new_string(text).map_err(|e| e.to_string());
+                    let title = string(&view.title)?;
+                    let message = string(&view.message)?;
+                    let action = string(view.action)?;
+                    let dismiss = string(view.dismiss)?;
+                    env.call_method(
+                        &activity,
+                        jni_str!("updateStatus"),
+                        jni_sig!("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V"),
+                        &[
+                            (&title).into(), (&message).into(), (&action).into(), (&dismiss).into(),
+                            JValue::Int(view.percent.map_or(-1, i32::from)),
+                        ],
+                    )
+                }
                 Self::FirstFrame => {
                     env.call_method(&activity, jni_str!("firstFrame"), jni_sig!("()V"), &[])
                 }
@@ -110,6 +129,81 @@ impl Callback {
             }
             result.map(|_| ()).map_err(|e| e.to_string())
         })
+    }
+}
+
+// Start only when a grown-up asks. A restored download must not open Android's
+// installer in the middle of a child's next game. Keep one updater across Activities.
+static UPDATER: OnceLock<Option<Updater>> = OnceLock::new();
+static UPDATE_STATE: Mutex<State> = Mutex::new(State::Idle);
+
+fn update_changed(state: State) {
+    *UPDATE_STATE.lock().expect("update state") = state;
+    // During startup the crate can synchronously restore a cached offer. Let the
+    // requested check refresh it before presenting the install button.
+    if UPDATER.get().is_some() {
+        tell_android(Callback::Update);
+    }
+}
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_alexgorbatchev_clickclack_Game_checkUpdates(
+    _: EnvUnowned<'_>,
+    activity: JObject<'_>,
+) {
+    let updater = UPDATER.get_or_init(|| {
+        // SAFETY: startHost registered this process's VM. Android keeps the calling
+        // Activity's local JNI reference alive for this entire synchronous call.
+        unsafe {
+            Updater::start(
+                platform::java_vm(),
+                activity.as_raw().cast(),
+                update_changed,
+            )
+        }
+        .inspect_err(|error| log::error!("Cannot start updater: {error}"))
+        .ok()
+    });
+    let settled = matches!(
+        *UPDATE_STATE.lock().expect("update state"),
+        State::Idle | State::Available(_) | State::Current | State::Unreachable
+    );
+    // Calling the updater can immediately invoke update_changed on this thread.
+    // Never hold the state lock across a call.
+    if let Some(updater) = updater
+        && settled
+    {
+        updater.check();
+    } else {
+        tell_android(Callback::Update);
+    }
+}
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_alexgorbatchev_clickclack_Game_continueUpdate(
+    _: EnvUnowned<'_>,
+    _: JObject<'_>,
+) {
+    if let Some(Some(updater)) = UPDATER.get() {
+        let retry_check = matches!(
+            *UPDATE_STATE.lock().expect("update state"),
+            State::Unreachable
+        );
+        if retry_check {
+            updater.check();
+        } else {
+            updater.install();
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_alexgorbatchev_clickclack_Game_cancelUpdate(
+    _: EnvUnowned<'_>,
+    _: JObject<'_>,
+) {
+    if let Some(Some(updater)) = UPDATER.get() {
+        updater.cancel();
     }
 }
 
@@ -283,6 +377,22 @@ fn open_window(cx: &mut App, saved: Selection, input: Receiver<Event>) {
         log::error!("Opening game failed: {error}");
         gpu_status(host::GpuOutcome::Failed);
     }
+}
+
+#[cfg(feature = "glossary")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_alexgorbatchev_clickclack_Photos_previewUpdate<'a>(
+    mut env: EnvUnowned<'a>,
+    _: JObject<'a>,
+    scene: jni::objects::JString<'a>,
+) {
+    env.with_env(|env| -> JniResult<()> {
+        let sample = crate::camera::update_example(&scene.try_to_string(env)?);
+        *UPDATE_STATE.lock().expect("update state") = sample;
+        tell_android(Callback::Update);
+        Ok(())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[cfg(feature = "glossary")]

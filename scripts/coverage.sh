@@ -20,7 +20,8 @@ prepare() {
     apk=$work/test.apk
     manifest=$work/AndroidManifest.xml
     sed -e "s/package=\"com.alexgorbatchev.clickclack\"/package=\"$package\"/" \
-        -e 's/<application /<application android:debuggable="true" /' \
+        -e 's/<application /<application android:debuggable="true" android:usesCleartextTraffic="true" /' \
+        -e 's|https://github.com/alexgorbatchev/click-clack/releases/latest/download/update.json|http://127.0.0.1:38542/update.json|' \
         -e 's/android:name=".Game"/android:name="com.alexgorbatchev.clickclack.PlayTest"/' AndroidManifest.xml >"$manifest"
     mkdir -p "$work/gen/com/alexgorbatchev/clickclack"
 }

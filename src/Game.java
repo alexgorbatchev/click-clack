@@ -8,6 +8,9 @@ import android.content.res.Configuration;
 import android.graphics.*;
 import android.media.*;
 import android.os.*;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.LeadingMarginSpan;
 import android.view.*;
 import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
@@ -30,6 +33,12 @@ public class Game extends Activity {
 
   private native void touch(int action, int id, float x, float y);
 
+  private native void checkUpdates();
+
+  private native void continueUpdate();
+
+  private native void cancelUpdate();
+
   private static boolean started;
   private boolean ready, resumed;
   private final Runnable timeout = this::refresh;
@@ -41,6 +50,7 @@ public class Game extends Activity {
   int minutes;
   long deadline;
   AlertDialog dialog;
+  UpdateDialog updates;
 
   @Override
   public void onCreate(Bundle state) {
@@ -126,6 +136,7 @@ public class Game extends Activity {
 
   @Override
   protected void onDestroy() {
+    if (updates != null) updates.dismiss();
     if (dialog != null) dialog.dismiss();
     if (ready && isFinishing()) lifecycle(-1);
     pool.release();
@@ -263,12 +274,10 @@ public class Game extends Activity {
     }
     times.check(100 + minutes);
     panel.addView(times);
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(panel);
+    panel.addView(versionRow(p));
     dialog =
         new AlertDialog.Builder(this)
             .setTitle("Grown-ups")
-            .setView(scroll)
             .setNeutralButton("Exit game", (d, w) -> finish())
             .setNegativeButton("Cancel", null)
             .setPositiveButton(
@@ -287,7 +296,155 @@ public class Game extends Activity {
                       .apply();
                   refresh();
                 })
-            .show();
+            .create();
+    ScrollView scroll = new DialogBody(dialog);
+    scroll.addView(panel);
+    dialog.setView(scroll);
+    dialog.show();
+  }
+
+  LinearLayout versionRow(int padding) {
+    TextView number = new TextView(this);
+    try {
+      number.setText(
+          "Version " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      number.setText("Click Clack");
+    }
+    Button check = new Button(this, null, android.R.attr.buttonBarButtonStyle);
+    check.setText("Check for updates");
+    check.setOnClickListener(
+        v -> {
+          showUpdateDialog();
+          checkUpdates();
+        });
+    LinearLayout version =
+        new LinearLayout(this) {
+          @Override
+          protected void onMeasure(int width, int height) {
+            number.measure(0, 0);
+            check.measure(0, 0);
+            int needed = number.getMeasuredWidth() + check.getMeasuredWidth() + padding / 2;
+            setOrientation(needed <= MeasureSpec.getSize(width) ? HORIZONTAL : VERTICAL);
+            super.onMeasure(width, height);
+          }
+        };
+    version.setGravity(Gravity.CENTER_VERTICAL);
+    version.setPadding(0, padding / 2, 0, 0);
+    version.addView(
+        number,
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    version.addView(check);
+    return version;
+  }
+
+  // AlertDialog reserves only the first action's height when Android stacks its
+  // buttons. Give the rest of the footer room before measuring the scrolling body.
+  static final class DialogBody extends ScrollView {
+    private final AlertDialog owner;
+
+    DialogBody(AlertDialog owner) {
+      super(owner.getContext());
+      this.owner = owner;
+    }
+
+    @Override
+    protected void onMeasure(int width, int height) {
+      ViewParent parent = owner.getButton(AlertDialog.BUTTON_NEGATIVE).getParent();
+      if (parent instanceof LinearLayout
+          && ((LinearLayout) parent).getOrientation() == LinearLayout.VERTICAL
+          && MeasureSpec.getMode(height) == MeasureSpec.AT_MOST) {
+        View footer = (View) parent;
+        int extra = Math.max(0, footer.getMeasuredHeight() - footer.getMinimumHeight());
+        height =
+            MeasureSpec.makeMeasureSpec(
+                Math.max(0, MeasureSpec.getSize(height) - extra), MeasureSpec.AT_MOST);
+      }
+      super.onMeasure(width, height);
+    }
+  }
+
+  void showUpdateDialog() {
+    updates = new UpdateDialog();
+    updates.show();
+  }
+
+  // Keep the parent's unsaved settings and the timer intact behind the update.
+  final class UpdateDialog extends AlertDialog {
+    final TextView message = new TextView(getContext());
+    final ScrollView scroll = new DialogBody(this);
+    final ProgressBar progress =
+        new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
+
+    UpdateDialog() {
+      super(Game.this);
+      setTitle("Click Clack");
+      int p = (int) (24 * getResources().getDisplayMetrics().density);
+      LinearLayout body = new LinearLayout(getContext());
+      body.setOrientation(LinearLayout.VERTICAL);
+      body.setPadding(p, p / 2, p, p / 2);
+      message.setTextSize(16);
+      message.setLineSpacing(p / 12f, 1);
+      message.setText("Checking for updates…");
+      message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+      body.addView(message);
+      progress.setVisibility(View.GONE);
+      body.addView(progress);
+      scroll.addView(body);
+      setView(scroll);
+      setButton(BUTTON_NEGATIVE, "Close", (d, w) -> cancel());
+      setButton(BUTTON_POSITIVE, "Update", (DialogInterface.OnClickListener) null);
+      setOnCancelListener(d -> cancelUpdate());
+      setCanceledOnTouchOutside(false);
+    }
+
+    @Override
+    protected void onStart() {
+      super.onStart();
+      Button action = getButton(BUTTON_POSITIVE);
+      action.setVisibility(View.GONE);
+      // AlertDialog's default listener would dismiss the dialog after each step.
+      action.setOnClickListener(v -> continueUpdate());
+    }
+
+    // Keep wrapped lines aligned with the list text and the bullets in the margin.
+    void showMessage(String text) {
+      if (!text.contains("\n• ")) {
+        message.setText(text);
+        return;
+      }
+      SpannableString list = new SpannableString(text);
+      int indent = (int) Math.ceil(message.getPaint().measureText("• "));
+      for (int start = 0; start < text.length(); ) {
+        int end = text.indexOf('\n', start);
+        if (end == -1) end = text.length();
+        if (text.startsWith("• ", start))
+          list.setSpan(
+              new LeadingMarginSpan.Standard(0, indent),
+              start,
+              end,
+              Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        start = end + 1;
+      }
+      message.setText(list);
+    }
+  }
+
+  void updateStatus(String title, String text, String action, String dismiss, int percent) {
+    runOnUiThread(
+        () -> {
+          if (updates == null || !updates.isShowing()) return;
+          updates.setTitle(title);
+          updates.showMessage(text);
+          updates.scroll.scrollTo(0, 0);
+          updates.progress.setVisibility(percent < 0 ? View.GONE : View.VISIBLE);
+          if (percent >= 0) updates.progress.setProgress(percent);
+          Button button = updates.getButton(AlertDialog.BUTTON_POSITIVE);
+          button.setText(action);
+          button.setVisibility(action.isEmpty() ? View.GONE : View.VISIBLE);
+          updates.getButton(AlertDialog.BUTTON_NEGATIVE).setText(dismiss);
+        });
   }
 
   final class Board extends SurfaceView implements SurfaceHolder.Callback {

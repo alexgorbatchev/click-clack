@@ -26,21 +26,27 @@ abi=arm64-v8a
 target=aarch64-linux-android
 mkdir -p "$work/lib/$abi"
 TMPDIR=$work cargo build --locked --target "$target" "${features[@]}"
+updater=$(bash scripts/updater.sh)
+sources+=("$updater"/android/java/io/github/alexgorbatchev/updater/*.java)
 "$llvm/llvm-strip" -o "$work/lib/$abi/libclick_clack.so" "target/$target/release/libclick_clack.so"
 java scripts/Sounds.java "$work/assets"
 cp -R notices "$work/assets/"
+cp "$updater/LICENSE" "$work/assets/notices/gpui-mobile-updater.txt"
 "$tools/aapt2" compile --dir res -o "$work/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" -A "$work/assets" --custom-package com.alexgorbatchev.clickclack --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
 javac --release 11 -g -classpath "$platform" -d "$work/classes" "${sources[@]}" "$work"/gen/com/alexgorbatchev/clickclack/R.java
 inputs=("$work"/classes/com/alexgorbatchev/clickclack/*.class)
 
+if [[ $# -gt 0 && $1 != --photos ]]; then instrument; fi
+inputs+=("$work"/classes/io/github/alexgorbatchev/updater/*.class)
 if [[ $# -gt 0 ]]; then
-    if [[ $1 != --photos ]]; then instrument; fi
     "$tools/d8" --release --min-api 26 --lib "$platform" --output "$work" "${inputs[@]}"
 else
     java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 26 --lib "$platform" --pg-conf scripts/optimize.pro --pg-map-output .state/mapping.txt --output "$work" "${inputs[@]}"
 fi
 (cd "$work" && zip -q app.apk classes*.dex && zip -q -0 app.apk lib/*/*.so)
+# A fresh APK invalidates the size and digest in the previous release feed.
+if [[ $# -eq 0 ]]; then rm -f dist/update.json; fi
 "$tools/zipalign" -f -P 16 4 "$work/app.apk" "$apk"
 umask 077
 if [[ ! -f $key ]]; then

@@ -15,7 +15,7 @@ android=false
 while IFS= read -r -d '' path; do
     case "$path" in
         src/acceptance.rs|scripts/rust-coverage.sh) rust=true ;;
-        src/android.rs|src/*.java|res/*|AndroidManifest.xml|tests/*|vendor/*|notices/*|scripts/android.sh|scripts/build.sh|scripts/coverage.sh|scripts/sdk.sh|scripts/Sounds.java|scripts/optimize.pro)
+        src/android.rs|src/*.java|res/*|AndroidManifest.xml|tests/*|vendor/*|notices/*|scripts/android.sh|scripts/build.sh|scripts/coverage.sh|scripts/sdk.sh|scripts/updater.sh|scripts/Sounds.java|scripts/optimize.pro)
             android=true ;;
         src/*|assets/*|Cargo.*|justfile|scripts/affected.sh)
             rust=true

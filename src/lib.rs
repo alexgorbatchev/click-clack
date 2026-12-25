@@ -21,5 +21,7 @@ mod railway;
 mod rocket;
 mod shelf;
 mod space;
+#[cfg(any(target_os = "android", test))]
+mod updates;
 mod wall;
 mod wheel;

@@ -46,7 +46,10 @@ trap restore EXIT
 "${device[@]}" install "$work/photos.apk" >/dev/null
 
 drawn=()
-for name in "${scenes[@]}"; do [[ $name == panel ]] || drawn+=("$name"); done
+panels=()
+for name in "${scenes[@]}"; do
+    if [[ $name == panel* ]]; then panels+=("$name"); else drawn+=("$name"); fi
+done
 if [[ ${#drawn[@]} -gt 0 ]]; then
     names=$(IFS=,; echo "${drawn[*]}")
     "${device[@]}" shell am start -W -n "$activity" --es scenes "$names" --ei fps "${GLOSSARY_FPS:-20}" >/dev/null
@@ -67,24 +70,27 @@ if [[ ${#drawn[@]} -gt 0 ]]; then
         mv "$work"/files/frames/* "$GLOSSARY_FRAMES/"
     fi
 fi
-if [[ ${#drawn[@]} -lt ${#scenes[@]} ]]; then
+for name in ${panels[@]+"${panels[@]}"}; do
     "${device[@]}" shell am force-stop "$package"
-    "${device[@]}" shell am start -W -n "$activity" --es scenes panel >/dev/null
+    "${device[@]}" shell am start -W -n "$activity" --es scenes "$name" >/dev/null
     # Wait for the panel, then for its entrance to finish.
+    required=2
+    if [[ $name != panel ]]; then required=3; fi
     for ((i = 0; i < 40; i++)); do
         windows=$("${device[@]}" shell dumpsys window windows | grep -c "Window{.*$package" || true)
-        if ((windows >= 2)); then break; fi
+        if ((windows >= required)); then break; fi
         sleep .5
     done
-    ((windows >= 2)) || { echo "The grown-ups' panel did not open" >&2; exit 1; }
+    ((windows >= required)) || { echo "The $name dialog did not open" >&2; exit 1; }
+    rm -f "$work/last.png"
     for ((i = 0; i < 20; i++)); do
-        agent-snip screen capture --adb "$serial" -o "$output/panel.png" >&2
-        if [[ -f $work/last.png ]] && cmp -s "$output/panel.png" "$work/last.png"; then break; fi
-        cp "$output/panel.png" "$work/last.png"
+        agent-snip screen capture --adb "$serial" -o "$output/$name.png" >&2
+        if [[ -f $work/last.png ]] && cmp -s "$output/$name.png" "$work/last.png"; then break; fi
+        cp "$output/$name.png" "$work/last.png"
         sleep .7
     done
-    echo "panel 2.634146 410 889.0926" >>"$work/list"
-fi
+    echo "$name 2.634146 410 889.0926" >>"$work/list"
+done
 awk -v dir="$output" 'BEGIN { printf "[" }
     { printf "%s{\"name\":\"%s\",\"path\":\"%s/%s.png\",\"scale\":%s,\"logical_width\":%s,\"logical_height\":%s}", (NR > 1 ? "," : ""), $1, dir, $1, $2, $3, $4 }
     END { print "]" }' "$work/list" >"$output/manifest.json"

@@ -4,7 +4,7 @@ The Android app runs on 64-bit ARM. The Rust game draws the same 3D scene in hos
 
 ## Build and run
 
-Install Rust 1.98 or later with rustup, JDK 21, Bash, just, zip, Android SDK platform 36, Build Tools 36, the NDK (tested with 28.2.13676358) and platform tools. Set `ANDROID_HOME` to the SDK directory and put `adb` on `PATH`. To select a particular NDK, set `ANDROID_NDK_HOME` to its directory.
+Install Rust 1.98 or later with rustup, JDK 21, Bash, just, jq, zip, Android SDK platform 36, Build Tools 36, the NDK (tested with 28.2.13676358) and platform tools. Set `ANDROID_HOME` to the SDK directory and put `adb` on `PATH`. To select a particular NDK, set `ANDROID_NDK_HOME` to its directory.
 
 ```sh
 just setup
@@ -15,7 +15,21 @@ just run emulator-5554
 
 Replace `emulator-5554` with your ARM64 device or emulator serial. The APK is `dist/click-clack.apk`. The first local build creates a signing key in `.state/`. Preserve it for compatible local updates. Android rejects a local build over a release signed by a different key.
 
-For a release, set `RELEASE_KEYSTORE` to the existing release keystore before running `just build`. The build checks the APK against the public certificate in `release-signing-cert.pem`. Keep the keystore private. The build uses R8, strips native debug symbols and checks 16 KB alignment.
+## Publishing an Android update
+
+The build takes the Rust crate, Java bridge and release tools from the same pinned [gpui-mobile-updater](https://github.com/alexgorbatchev/gpui-mobile-updater) revision. The game creates one updater per process when a grown-up first asks to check. Android manages downloads and installation. The updater verifies the file digest, app identity, newer version and signing certificate before installation.
+
+Install unzip, xmllint, OpenSSL, shasum and sha256sum. Set `RELEASE_KEYSTORE` to the existing private release keystore. Increase Android's version code and set the same new version name in the Android manifest and Cargo package. Write the changes for players in a Markdown file.
+
+```sh
+just release-update notes.md
+```
+
+The command signs the optimized APK, checks 16 KB alignment and verifies the signer against `release-signing-cert.pem`. It generates `dist/update.json` from the signed file and the release notes, then checks the size and digest. Running `just build` replaces the APK and removes the old feed.
+
+To offer smaller downloads, pass one or more previously published APKs after the notes file. Use versions starting at 2.1.0, the first release that can read the feed.
+
+Publish `dist/click-clack.apk`, `dist/update.json` and any patches printed by the command together in the latest GitHub release. Tag it with `v` followed by the version name. The game checks the [latest feed](https://github.com/alexgorbatchev/click-clack/releases/latest/download/update.json), which points to files on that tag. After publishing, open **Check for updates** on the new version and verify that it says **Up to date**.
 
 ## Artwork and rendering
 
@@ -35,6 +49,8 @@ just check
 ```
 
 The full check runs formatting, lint, documentation, glossary validation, Rust tests and an Android playthrough. The Android test uses its own application ID, refuses to replace an existing test installation and removes its package afterward. It checks actual displayed pixels, gestures, simultaneous hands, folding, switching boards, the parent timer and reopening after exit.
+
+Only the test APK uses a local HTTP feed on the emulator. The playthrough checks failed and successful requests, long release notes, permission prompts, dismissal, narrow screens and checking again after reopening. It stops before granting install permission. The release APK uses HTTPS.
 
 - `just test-game wheel` runs matching Rust tests without coverage.
 - `just test-affected origin/main` selects the Rust suite, Android suite or both for changed code.

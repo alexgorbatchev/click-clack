@@ -415,12 +415,13 @@ dependencies = [
 
 [[package]]
 name = "click-clack"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "android-activity",
  "async-channel",
  "bytemuck",
  "glam",
+ "gpui-mobile-updater",
  "gpui-pre",
  "gpui-pre-mobile",
  "gpui-pre-wgpu",
@@ -1185,6 +1186,15 @@ dependencies = [
  "presser",
  "thiserror 2.0.24",
  "windows",
+]
+
+[[package]]
+name = "gpui-mobile-updater"
+version = "0.5.0"
+source = "git+https://github.com/alexgorbatchev/gpui-mobile-updater.git?rev=741e123a3b4b42f5488afd339ad7e96d530549e8#741e123a3b4b42f5488afd339ad7e96d530549e8"
+dependencies = [
+ "jni 0.22.5",
+ "log",
 ]
 
 [[package]]

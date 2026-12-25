@@ -7,6 +7,35 @@ use glam::vec2;
 use std::{fs, io::Write, path::PathBuf, time::Duration};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+// Exercise the real dialogs without contacting a release server or queuing an install.
+pub fn update_example(scene: &str) -> gpui_mobile_updater::State {
+    use gpui_mobile_updater::{Notes, Reason, State, Update};
+
+    let sample = Update {
+        version: "2.2.0".into(),
+        size: 31_100_000,
+        notes: Notes::parse(
+            "• The train whistle is easier to tap.\n• The rocket lands more gently.",
+        ),
+    };
+    match scene {
+        "panel-available" => State::Available(sample),
+        "panel-permission" => State::Permission(sample),
+        "panel-downloading" => State::Downloading {
+            update: sample,
+            done: 12_440_000,
+        },
+        "panel-current" => State::Current,
+        "panel-unreachable" => State::Unreachable,
+        "panel-installing" => State::Installing(sample),
+        "panel-confirming" => State::Confirming(sample),
+        "panel-failed" => State::Failed(sample, Reason::Damaged),
+        "panel-checking" => State::Checking,
+        _ => panic!("Unknown panel {scene}"),
+    }
+}
+
 pub struct Request {
     pub directory: PathBuf,
     pub scenes: String,

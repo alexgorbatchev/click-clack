@@ -9,6 +9,11 @@ setup:
 build:
     bash scripts/build.sh
 
+# Sign the APK and generate its release feed, optionally with patches from older APKs
+[positional-arguments]
+release-update notes *previous:
+    bash scripts/update-manifest.sh "$@"
+
 run serial:
     adb -s {{ quote(serial) }} install -r dist/click-clack.apk
     adb -s {{ quote(serial) }} shell am start -W com.alexgorbatchev.clickclack/.Game

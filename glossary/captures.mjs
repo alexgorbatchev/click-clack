@@ -7,7 +7,12 @@ const upright = { x: 0, y: 0, width: 409, height: 888 };
 const whole = box(0, 0, 400, 676);
 
 const background = "#24160e";
-const quality = 88;
+// Android rounds the shade behind dialogs by a single level. Lossy WebP spreads
+// those pixels across whole blocks, so keep the grown-ups' dialogs lossless.
+const phone = (scene) => ({
+  scene: `phone/${scene}`,
+  quality: scene.startsWith("panel") ? undefined : 88,
+});
 
 // Track the functions that move and draw each part.
 const at = (name, ...functions) => functions.map((fn) => `src/${name}.rs#fn ${fn}(`);
@@ -16,16 +21,25 @@ const panel = (...lines) => lines.map((line) => `src/Game.java#${line}`);
 // A still outlines its part, unless it shows a whole screen or toy.
 const still = (source, scene, target) => ({
   source,
-  scene: `phone/${scene}`,
+  ...phone(scene),
   target,
   spotlight: true,
   background,
 });
-const view = (source, scene, target) => ({ source, scene: `phone/${scene}`, target, padding: 10, background });
-const clip = (source, scene, seconds, poster) => ({ source, scene: `phone/${scene}`, seconds, poster, background });
+const view = (source, scene, target) => ({ source, ...phone(scene), target, padding: 10, background });
+const update = (state, height) => view(
+  [
+    ...panel("final class UpdateDialog", "void updateStatus(", "final class DialogBody"),
+    ...at("updates", "panel", "size", "failure"),
+    "glossary/driver.rs#fn update_example(",
+  ],
+  `panel-${state}`,
+  { x: 24, y: 470 - height / 2, width: 361, height },
+);
+const clip = (source, scene, seconds, poster) => ({ source, ...phone(scene), seconds, poster, background });
 
 // A screen marks the stills of its scene. `parts` adds the places of entries shown by a clip.
-const screen = (scene, parts = {}) => ({ scene: `phone/${scene}`, parts, quality });
+const screen = (scene, parts = {}) => ({ ...phone(scene), parts });
 
 export default {
   // The project. `scenes` commands run here and `source` paths start here.
@@ -33,7 +47,6 @@ export default {
   scenes: { phone: ["bash", "glossary/photograph.sh"] },
   scale: 2,
   fps: 20,
-  quality,
 
   // The wood behind every toy, and how every part gets its light and shadow.
   shared: [
@@ -108,6 +121,15 @@ export default {
     "Unfolded phone": screen("unfolded"),
     "Grown-ups' panel": screen("panel"),
     "Time up": screen("moon"),
+    "Checking for updates": screen("panel-checking"),
+    "Up to date": screen("panel-current"),
+    "Update check failed": screen("panel-unreachable"),
+    "Update available": screen("panel-available"),
+    "Allow updates": screen("panel-permission"),
+    "Download progress": screen("panel-downloading"),
+    "Installing an update": screen("panel-installing"),
+    "Confirm the update": screen("panel-confirming"),
+    "Update failed": screen("panel-failed"),
   },
 
   captures: {
@@ -221,19 +243,33 @@ export default {
     C12: clip(at("wall", "drop", "add", "drag"), "wall-drop", 2.4, 0.4),
 
     G01: clip([...at("game", "tick", "pointer"), ...at("shelf", "draw")], "gear", 2, 0.6),
-    G02: view(panel("void settings() {"), "panel", { x: 24, y: 249, width: 361, height: 442 }),
+    G02: view(panel("void settings() {", "LinearLayout versionRow(", "final class DialogBody"), "panel", {
+      x: 24, y: 217, width: 361, height: 506,
+    }),
     G03: still(panel("for (int value : new int[]", "times.check("), "panel", {
       x: 44,
-      y: 399,
+      y: 370,
       width: 318,
       height: 198,
     }),
     G04: still(panel(".setNeutralButton(", ".setNegativeButton(", "Start play"), "panel", {
       x: 42,
-      y: 623,
+      y: 654,
       width: 326,
       height: 36,
     }),
     G05: view([...panel("boolean resting() {"), ...at("game", "scene"), ...at("shelf", "background")], "moon", upright),
+    G06: still(panel("LinearLayout versionRow("), "panel", {
+      x: 43, y: 583, width: 323, height: 46,
+    }),
+    G07: update("checking", 148),
+    G08: update("current", 166),
+    G09: update("unreachable", 166),
+    G10: update("available", 206),
+    G11: update("permission", 186),
+    G12: update("downloading", 160),
+    G13: update("installing", 166),
+    G14: update("confirming", 166),
+    G15: update("failed", 166),
   },
 };

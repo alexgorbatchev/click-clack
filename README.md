@@ -35,7 +35,7 @@
 
 - The phone draws the toys as you play. The two boards share a limit of two million triangles per frame. A still board stops requesting frames when its parts settle. A running train or a rocket in flight keeps drawing.
 - The game stores your chosen toys, sound and vibration settings, play length and timer deadline on the device. Hidden toys pause. The timer counts time away from the app.
-- Everything needed for play is in the APK. The app has no network permission.
+- Everything needed for play is in the APK. Only the update feature uses the internet. It checks GitHub when a grown-up asks and downloads a new version after they choose **Update**.
 
 # Prerequisites
 
@@ -44,6 +44,17 @@
 # Installation
 
 Open the [Android download](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) on the phone and tap **Install**. Android may ask for permission to install apps from your browser. Install releases over the existing app to keep your settings.
+
+## Getting updates
+
+If you're on 2.0.0 or earlier, install the [latest APK](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) once as described above. Starting with 2.1.0 you can update from the game.
+
+1. Hold the gear for about two seconds and tap **Check for updates** below the play times.
+2. Read the changes and download size. Tap **Update** to continue or **Not now** to return to settings.
+3. If Android asks for permission, tap **Open settings**, turn on **Allow from this source** for Click Clack and return to the game. Confirm the installation if Android asks.
+4. Open Click Clack again after it closes. Your saved settings and toy selection carry over.
+
+You can cancel a download before installation starts. An update check leaves the play timer running and keeps any unsaved settings in the panel.
 
 # Quick Start
 
@@ -58,7 +69,7 @@ Open the [Android download](https://github.com/alexgorbatchev/click-clack/releas
 
 # Configuration
 
-<img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptic and play time settings and an Exit game button">
+<img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptic and play time settings, the installed version and Check for updates">
 
 Hold the gear for about two seconds to change sounds, haptic clicks or play time. Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The hold gesture discourages accidental changes.
 
@@ -74,4 +85,4 @@ See [Build and run](docs/development.md#build-and-run), [Artwork and rendering](
 
 # Licenses
 
-The [GPUI renderer](notices/gpui-wgpu.txt) and [Android physics lab](notices/physics-lab.txt) notices are included in the APK.
+The APK includes notices for the [GPUI renderer](notices/gpui-wgpu.txt), [Android physics lab](notices/physics-lab.txt) and [mobile updater](https://github.com/alexgorbatchev/gpui-mobile-updater/blob/741e123a3b4b42f5488afd339ad7e96d530549e8/LICENSE).

@@ -104,7 +104,9 @@
     "src/shelf.rs#fn draw(": "b857ae8ca27a"
   },
   "G02": {
-    "src/Game.java#void settings() {": "91b7332865b0"
+    "src/Game.java#void settings() {": "0671b64db7a6",
+    "src/Game.java#LinearLayout versionRow(": "ebab340c22aa",
+    "src/Game.java#final class DialogBody": "b97243a3ab85"
   },
   "G03": {
     "src/Game.java#for (int value : new int[]": "14bdb085063d",
@@ -119,6 +121,90 @@
     "src/Game.java#boolean resting() {": "0fb4459ec5ab",
     "src/game.rs#fn scene(": "b197b8b7de7a",
     "src/shelf.rs#fn background(": "890c641fc2c7"
+  },
+  "G06": {
+    "src/Game.java#LinearLayout versionRow(": "ebab340c22aa"
+  },
+  "G07": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G08": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G09": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G10": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G11": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G12": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G13": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G14": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
+  },
+  "G15": {
+    "src/Game.java#final class UpdateDialog": "d8866a64c066",
+    "src/Game.java#void updateStatus(": "dbac430dfee2",
+    "src/Game.java#final class DialogBody": "b97243a3ab85",
+    "src/updates.rs#fn panel(": "e78db67769e3",
+    "src/updates.rs#fn size(": "ac9d55c67cde",
+    "src/updates.rs#fn failure(": "b9dfce3112a9",
+    "glossary/driver.rs#fn update_example(": "d819c9bc7775"
   },
   "K01": {
     "src/latches.rs#fn draw(": "bb954622e65a",

@@ -647,23 +647,30 @@ export const screens = [
       {
         "code": "G02",
         "x": 24,
-        "y": 249,
+        "y": 217,
         "width": 361,
-        "height": 442
+        "height": 506
       },
       {
         "code": "G03",
         "x": 44,
-        "y": 399,
+        "y": 370,
         "width": 318,
         "height": 198
       },
       {
         "code": "G04",
         "x": 42,
-        "y": 623,
+        "y": 654,
         "width": 326,
         "height": 36
+      },
+      {
+        "code": "G06",
+        "x": 43,
+        "y": 583,
+        "width": 323,
+        "height": 46
       }
     ]
   },
@@ -679,6 +686,141 @@ export const screens = [
         "y": 0,
         "width": 409,
         "height": 888
+      }
+    ]
+  },
+  {
+    "name": "Checking for updates",
+    "file": "checking-for-updates.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G07",
+        "x": 24,
+        "y": 396,
+        "width": 361,
+        "height": 148
+      }
+    ]
+  },
+  {
+    "name": "Up to date",
+    "file": "up-to-date.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G08",
+        "x": 24,
+        "y": 387,
+        "width": 361,
+        "height": 166
+      }
+    ]
+  },
+  {
+    "name": "Update check failed",
+    "file": "update-check-failed.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G09",
+        "x": 24,
+        "y": 387,
+        "width": 361,
+        "height": 166
+      }
+    ]
+  },
+  {
+    "name": "Update available",
+    "file": "update-available.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G10",
+        "x": 24,
+        "y": 367,
+        "width": 361,
+        "height": 206
+      }
+    ]
+  },
+  {
+    "name": "Allow updates",
+    "file": "allow-updates.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G11",
+        "x": 24,
+        "y": 377,
+        "width": 361,
+        "height": 186
+      }
+    ]
+  },
+  {
+    "name": "Download progress",
+    "file": "download-progress.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G12",
+        "x": 24,
+        "y": 390,
+        "width": 361,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "Installing an update",
+    "file": "installing-an-update.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G13",
+        "x": 24,
+        "y": 387,
+        "width": 361,
+        "height": 166
+      }
+    ]
+  },
+  {
+    "name": "Confirm the update",
+    "file": "confirm-the-update.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G14",
+        "x": 24,
+        "y": 387,
+        "width": 361,
+        "height": 166
+      }
+    ]
+  },
+  {
+    "name": "Update failed",
+    "file": "update-failed.webp",
+    "width": 410,
+    "height": 889.0926,
+    "parts": [
+      {
+        "code": "G15",
+        "x": 24,
+        "y": 387,
+        "width": 361,
+        "height": 166
       }
     ]
   }

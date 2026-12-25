@@ -10,6 +10,10 @@ import android.os.*;
 import android.view.*;
 import android.widget.RadioButton;
 import java.io.*;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
@@ -79,6 +83,10 @@ public class PlayTest extends Game {
         Thread.sleep(220);
         check(before != picture(), "same screen after reopening and changing boards");
         check(cues.contains("click"), "missing feedback after reopening");
+        ui(this::openPanel);
+        try (ServerSocket server = localFeed()) {
+          currentVersion(server, this::checkForUpdates);
+        }
       } else {
         exercise();
         exited = true;
@@ -179,6 +187,135 @@ public class PlayTest extends Game {
     if (fallback) check(prefs.getBoolean("gl", false), "driver fallback");
   }
 
+  // Only the test application points at this device-local feed.
+  ServerSocket localFeed() throws IOException {
+    ServerSocket server = new ServerSocket(38542, 1, InetAddress.getByName("127.0.0.1"));
+    server.setSoTimeout(5000);
+    return server;
+  }
+
+  void answer(ServerSocket server, Runnable tap, String body) throws Exception {
+    ui(tap);
+    try (Socket request = server.accept()) {
+      request.setSoTimeout(3000);
+      BufferedReader in =
+          new BufferedReader(
+              new InputStreamReader(request.getInputStream(), StandardCharsets.US_ASCII));
+      check(in.readLine().startsWith("GET /update.json "), "unexpected request");
+      while (!in.readLine().isEmpty()) {}
+      byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+      OutputStream out = request.getOutputStream();
+      String header =
+          "HTTP/1.1 200 OK\r\n"
+              + "Connection: close\r\n"
+              + "Content-Type: application/json\r\n"
+              + "Content-Length: "
+              + bytes.length
+              + "\r\n\r\n";
+      out.write(header.getBytes(StandardCharsets.US_ASCII));
+      out.write(bytes);
+    }
+  }
+
+  void checkForUpdates() {
+    ArrayList<View> matches = new ArrayList<>();
+    dialog
+        .getWindow()
+        .getDecorView()
+        .findViewsWithText(matches, "Check for updates", View.FIND_VIEWS_WITH_TEXT);
+    check(matches.size() == 1 && matches.get(0).performClick(), "check for updates button");
+  }
+
+  void updateAction() {
+    updates.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+  }
+
+  void closeUpdate() throws Exception {
+    ui(() -> updates.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+    await("return to parent panel", () -> !updates.isShowing() && dialog.isShowing());
+  }
+
+  void currentVersion(ServerSocket server, Runnable tap) throws Exception {
+    answer(server, tap, "{\"schema\":1,\"versionCode\":1}");
+    await(
+        "current version",
+        () ->
+            updates.message.getText().toString().contains("You're running the latest version")
+                && !updates.getButton(AlertDialog.BUTTON_POSITIVE).isShown());
+    closeUpdate();
+  }
+
+  // Android stacks the three footer buttons on narrow displays.
+  void narrowPanel() throws Exception {
+    Window window = dialog.getWindow();
+    ui(() -> window.setLayout(800, 1500));
+    await(
+        "stacked actions",
+        () -> {
+          if (window.getDecorView().getWidth() != 800) return false;
+          View exit = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+          Rect visible = new Rect();
+          return exit.getGlobalVisibleRect(visible) && visible.height() == exit.getHeight();
+        });
+    ui(
+        () ->
+            window.setLayout(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT));
+  }
+
+  void exerciseUpdates() throws Exception {
+    long before = deadline;
+    try (ServerSocket server = localFeed()) {
+      answer(server, this::checkForUpdates, "{}");
+      await(
+          "unusable response",
+          () ->
+              updates
+                  .getButton(AlertDialog.BUTTON_POSITIVE)
+                  .getText()
+                  .toString()
+                  .equals("Try again"));
+      currentVersion(server, this::updateAction);
+      String notes =
+          String.join("\\n", Collections.nCopies(50, "• This is a long list of changes."));
+      String release =
+          "{\"schema\":1,\"versionCode\":10000,\"versionName\":\"test\",\"notes\":\"First\\n"
+              + notes
+              + "\\n"
+              + "Last\",\"apks\":{\"universal\":{\"url\":\"https://example.invalid/test.apk\",\"size\":31000000,\"sha256\":\""
+              + String.join("", Collections.nCopies(64, "0"))
+              + "\"}}}";
+      answer(server, this::checkForUpdates, release);
+      await(
+          "scrollable release notes",
+          () ->
+              updates.message.getText().toString().endsWith("Last")
+                  && updates.scroll.canScrollVertically(1));
+      ui(
+          () -> {
+            check(
+                updates.message.getText().toString().contains("31.0\u00a0MB download\n\nFirst\n• "),
+                "missing size or list");
+            updateAction();
+          });
+      await(
+          "install permission",
+          () ->
+              updates
+                      .getButton(AlertDialog.BUTTON_POSITIVE)
+                      .getText()
+                      .toString()
+                      .equals("Open settings")
+                  && updates.scroll.getScrollY() == 0);
+      closeUpdate();
+      ui(
+          () ->
+              check(
+                  ((RadioButton) dialog.findViewById(105)).isChecked() && before == deadline,
+                  "update lost pending settings or changed the timer"));
+    }
+  }
+
   void exercise() throws Exception {
     firstDraw();
     check(sounds.containsKey("click") && sounds.containsKey("bell"), "audio samples");
@@ -252,8 +389,10 @@ public class PlayTest extends Game {
         () -> {
           event(ACTION_UP, 857, 2214);
           ((RadioButton) dialog.findViewById(105)).performClick();
-          dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         });
+    narrowPanel();
+    exerciseUpdates();
+    ui(() -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
     await(
         "play timer",
         () -> hasWindowFocus() && minutes == 5 && !resting() && view.getKeepScreenOn());

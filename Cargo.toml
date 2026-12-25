@@ -1,6 +1,6 @@
 [package]
 name = "click-clack"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -15,6 +15,7 @@ glossary = []
 [dependencies]
 bytemuck = { version = "1", features = ["derive"] }
 glam = "0.33"
+gpui-mobile-updater = { git = "https://github.com/alexgorbatchev/gpui-mobile-updater.git", rev = "741e123a3b4b42f5488afd339ad7e96d530549e8" }
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 log = "0.4"
 miniz_oxide = "0.8"

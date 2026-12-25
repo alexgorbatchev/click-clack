@@ -1,3 +1,4 @@
 [clean]
     path = .cache/
+    path = target/
     path = dist/

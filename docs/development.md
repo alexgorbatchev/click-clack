@@ -1,0 +1,57 @@
+# Building Click Clack
+
+The Android app runs on 64-bit ARM. The Rust game draws the same 3D scene in host tests, in the Android glossary camera and in the app. GPUI presents it on Android through a shared wgpu texture. The Android host supplies the surface, raw pointers for both hands, audio, haptics and the system settings dialog.
+
+## Build and run
+
+Install Rust 1.98 or later with rustup, JDK 21, Bash, just, zip, Android SDK platform 36, Build Tools 36, the NDK (tested with 28.2.13676358) and platform tools. Set `ANDROID_HOME` to the SDK directory and put `adb` on `PATH`. To select a particular NDK, set `ANDROID_NDK_HOME` to its directory.
+
+```sh
+just setup
+just build
+adb devices
+just run emulator-5554
+```
+
+Replace `emulator-5554` with your ARM64 device or emulator serial. The APK is `dist/click-clack.apk`. The first local build creates a signing key in `.state/`. Preserve it for compatible local updates. Android rejects a local build over a release signed by a different key.
+
+For a release, set `RELEASE_KEYSTORE` to the existing release keystore before running `just build`. The build checks the APK against the public certificate in `release-signing-cert.pem`. Keep the keystore private. The build uses R8, strips native debug symbols and checks 16 KB alignment.
+
+## Artwork and rendering
+
+The indexed meshes in `assets/toys.mesh` are checked in. To regenerate them from the Blender parts in `art/`, install [uv](https://docs.astral.sh/uv/) and run `just meshes`. The command selects Python 3.13 and Blender 5.3.1. The plush characters use the original cutouts on curved surfaces. The sky uses the original painted landscape.
+
+One frame has a budget of 2,000,000 triangles across both boards, the picture tabs and the final screen passes. Every copy of a part counts. The renderer skips a part that would exceed the limit. Scene tests and glossary captures fail on any omission. The rendering path uses a depth buffer for visibility and contact shadows, then sends the finished image to GPUI without copying it back to the CPU. Only the tests and glossary camera read pixels back.
+
+After a surface is attached, the game requests 60 Hz on Android 11 or later. Android chooses the actual refresh rate. A motionless board stops scheduling animation frames until input or a change to the window wakes it.
+
+## Verification
+
+Use a dedicated unlocked ARM64 Android emulator, a host with a graphics adapter, uv, Node 22 or later, ffmpeg with ffprobe, curl, shasum and xmllint. The first check downloads checksum-pinned JaCoCo and google-java-format jars.
+
+```sh
+export ANDROID_SERIAL=emulator-5554
+just check
+```
+
+The full check runs formatting, lint, documentation, glossary validation, Rust tests and an Android playthrough. The Android test uses its own application ID, refuses to replace an existing test installation and removes its package afterward. It checks actual displayed pixels, gestures, simultaneous hands, folding, switching boards, the parent timer and reopening after exit.
+
+- `just test-game wheel` runs matching Rust tests without coverage.
+- `just test-affected origin/main` selects the Rust suite, Android suite or both for changed code.
+- `TEST_GL=true just test-android` exercises recovery from a failed Vulkan launch through OpenGL ES.
+
+The Rust suite requires 90% line and function coverage of the portable game and renderer. The Android-only bridge runs in the device suite. JaCoCo requires 90% line and method coverage of the Java host. Reports are in `.state/rust-coverage.txt`, `.state/rust-lines.txt` and `.state/coverage/`.
+
+## Interface glossary
+
+Serve `glossary/site` locally with `uv run --no-project python -m http.server --bind 127.0.0.1 --directory glossary/site`. Open [the glossary](http://127.0.0.1:8000) to search the toys or choose a hotspot in **Screens**.
+
+To refresh changed entries, use the dedicated emulator and install agent-snip and ffmpeg with libwebp and VP9. Leave the codes out to refresh every entry.
+
+```sh
+export ANDROID_SERIAL=emulator-5554
+just glossary D08
+just glossary-check
+```
+
+The camera replays touches at fixed time steps in a separate build. Android supplies the parent panel. Review the pictures and clips, check the descriptions and inspect the comparison in `glossary/changes/index.html`.

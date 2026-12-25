@@ -1,116 +1,110 @@
 {
   "C01": {
-    "src/Wall.java#void press(": "e301dcf14c50",
-    "src/WallArt.java#void draw(Canvas c) {": "8e20311f6e5f"
+    "src/wall.rs#fn draw(": "f1a013c6e516"
   },
   "C02": {
-    "src/Wall.java#void fire() {": "632f10f94bba",
-    "src/Wall.java#private Ball add(": "4c5d4d65303d",
-    "src/WallArt.java#pieces.raised(wl_cannon,": "0c93ed02ce70"
+    "src/wall.rs#fn fire(": "082568be4462",
+    "src/wall.rs#fn draw(": "f1a013c6e516"
   },
   "C03": {
-    "src/Wall.java#void thump(": "0e9eb7191512",
-    "src/Wall.java#private void kick(": "bfefb025ac89",
-    "src/WallArt.java#private void bumpers(": "7b5d3808963f"
+    "src/wall.rs#fn thump(": "fe168dc05cba",
+    "src/wall.rs#fn draw(": "f1a013c6e516",
+    "src/pinball.rs#fn hit(": "28c0373bab19"
   },
   "C04": {
-    "src/Wall.java#void flip(": "0a27c471b986",
-    "src/Wall.java#private void seesaw(": "d53808c32d41",
-    "src/Wall.java#float angle() {": "d809ea5df37e",
-    "src/WallArt.java#pieces.raised(wl_plank,": "17c90d906286"
+    "src/wall.rs#fn flip(": "f45532773afa",
+    "src/wall.rs#fn draw(": "f1a013c6e516",
+    "src/pinball.rs#fn seesaw(": "1e02f3def8e6"
   },
   "C05": {
-    "src/Wall.java#void pushToast() {": "86f4ad885cbc",
-    "src/Wall.java#private void throwUp(": "d80fe3275279",
-    "src/WallArt.java#private void toaster() {": "952a80612bea"
+    "src/wall.rs#fn push_toast(": "3af9fe92663a",
+    "src/wall.rs#fn throw_up(": "45067c30e88e",
+    "src/wall.rs#fn appliances(": "41bc80ebf4e8"
   },
   "C06": {
-    "src/Wall.java#void popJack() {": "6e53bdb8dd22",
-    "src/Wall.java#private void throwUp(": "d80fe3275279",
-    "src/WallArt.java#private void jack(": "a641e72716e9"
+    "src/wall.rs#fn pop_jack(": "ece780729c62",
+    "src/wall.rs#fn throw_up(": "45067c30e88e",
+    "src/wall.rs#fn appliances(": "41bc80ebf4e8"
   },
   "C07": {
-    "src/Wall.java#void topple(": "ff835fb2cbc0",
-    "src/Wall.java#private void dominoes(": "1be792d71ca9",
-    "src/Wall.java#void ring() {": "06c47ed31119",
-    "src/WallArt.java#private void dominoes(": "c7b57d2915b2",
-    "src/WallArt.java#private void bell(": "832ea94559f6"
+    "src/wall.rs#fn topple(": "ce0d6769e685",
+    "src/wall.rs#fn dominoes(": "0eec784d7dda",
+    "src/wall.rs#fn row(": "9f70504fc0f7"
   },
   "C08": {
-    "src/Wall.java#void blow() {": "b11c4fa8d118",
-    "src/Wall.java#if (fan > 0 && b.y > 392": "2bce5cf899a9",
-    "src/WallArt.java#private void fan(": "5d5e71d09935"
+    "src/wall.rs#fn blow(": "f44a37f87d83",
+    "src/wall.rs#fn roll(": "fda9e0e8d55d",
+    "src/wall.rs#fn row(": "9f70504fc0f7"
   },
   "C09": {
-    "src/Wall.java#void openTrap() {": "3797b2866bf8",
-    "src/Wall.java#if (waiting >= 4": "5c1f3ff2f523",
-    "src/WallArt.java#private void trap(": "617f931c31f3"
+    "src/wall.rs#fn open_trap(": "a394b34f8970",
+    "src/wall.rs#fn roll(": "fda9e0e8d55d",
+    "src/wall.rs#fn draw(": "f1a013c6e516"
   },
   "C10": {
-    "src/Wall.java#void cheer() {": "aa532f425571",
-    "src/WallArt.java#private void face(": "e700c6de3d4d"
+    "src/wall.rs#fn cheer(": "0f5324b70d0d",
+    "src/wall.rs#fn draw(": "f1a013c6e516"
   },
   "C11": {
-    "src/Wall.java#private void wave(": "468df0b3a86b",
-    "src/WallArt.java#pieces.raised(wl_star, -41": "1f3bdaa526d8"
+    "src/wall.rs#fn chorus(": "9e995541f895",
+    "src/wall.rs#fn draw(": "f1a013c6e516"
   },
   "C12": {
-    "src/Wall.java#private void drop(": "9b73fd3f1d53",
-    "src/Wall.java#void drag(": "c0b53f142e14",
-    "src/Wall.java#private Ball add(": "4c5d4d65303d"
+    "src/wall.rs#fn drop(": "070e857be3ae",
+    "src/wall.rs#fn add(": "540a0a3352a5",
+    "src/wall.rs#fn drag(": "0a048760ece6"
   },
   "D01": {
-    "src/Painter.java#void drawDoor() {": "48a402b21241"
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D02": {
-    "src/Door.java#peek = .65f;": "e0a7606dec6c",
-    "src/Door.java#peek = max(": "1029ea6669bc",
-    "src/Painter.java#float hop = abs((float) sin(door.peek": "9b8a347048de"
+    "src/door.rs#fn press(": "e15a638cd53e",
+    "src/door.rs#fn advance(": "37c79f735d5c",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D03": {
-    "src/Door.java#grab(bolt,": "38708f58bcb1",
-    "src/Door.java#bolt.advance(": "f4de2bf3b6f3",
-    "src/Painter.java#hinged.part(boltrod,": "805db4d0c4fd",
-    "src/Painter.java#hinged.ball(boltknob,": "9afbdbca0ce6",
-    "src/Painter.java#hinged.part(sleeve,": "3b0c2ed2fab7"
+    "src/door.rs#fn grab(": "166b2a663349",
+    "src/door.rs#fn drag(": "35055bf361a9",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D04": {
-    "src/Painter.java#pieces.raised(keeper,": "6297cfe4dab0"
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D05": {
-    "src/Door.java#grab(key,": "d22460c4a5d8",
-    "src/Door.java#key.advance(": "478eb4b5db59",
-    "src/Painter.java#float turn = 90 *": "5f2671a8e55a",
-    "src/Painter.java#hinged.part(key,": "e35c2222ac8c"
+    "src/door.rs#fn drag(": "35055bf361a9",
+    "src/door.rs#fn release(": "80b4f60bbcbd",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D06": {
-    "src/Painter.java#hinged.part(shut ? locked": "6404499debff"
+    "src/door.rs#fn locked(": "93bb38c454f4",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D07": {
-    "src/Painter.java#hinged.part(pull,": "99c34c7acd8a"
+    "src/door.rs#fn press(": "e15a638cd53e",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D08": {
-    "src/Door.java#} else if (locked()) {": "d3c78c4303cb",
-    "src/Door.java#boolean locked() {": "ba2bd7a0ce5b",
-    "src/Painter.java#float jiggle =": "868788e10c0a"
+    "src/door.rs#fn locked(": "93bb38c454f4",
+    "src/door.rs#fn press(": "e15a638cd53e",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D09": {
-    "src/Hinged.java": "0b2bbd11b9de",
-    "src/Door.java#void drag(": "ef68b681f449",
-    "src/Door.java#void release(": "6503cfca359f",
-    "src/Door.java#swing.advance(": "2ebb2b4b9f4d"
+    "src/door.rs#fn drag(": "35055bf361a9",
+    "src/door.rs#fn release(": "80b4f60bbcbd",
+    "src/door.rs#fn advance(": "37c79f735d5c",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "D10": {
-    "src/Door.java#void close() {": "3bd6966e58d6",
-    "src/Painter.java#if (reveal > 0) {": "46fccd315105",
-    "src/Painter.java#pieces.friend(door.friend": "33156484da2f"
+    "src/door.rs#fn close(": "bf3c1398f3bb",
+    "src/door.rs#fn draw(": "1783396a827a"
   },
   "G01": {
-    "src/Game.java#float progress =": "4d702c27ca01",
-    "src/Painter.java#if (withGear) {": "d951b90f9efc"
+    "src/game.rs#fn tick(": "6031dcd7a1db",
+    "src/game.rs#fn pointer(": "179e20e28dde",
+    "src/shelf.rs#fn draw(": "b857ae8ca27a"
   },
   "G02": {
-    "src/Game.java#void settings() {": "0041dbd49777"
+    "src/Game.java#void settings() {": "91b7332865b0"
   },
   "G03": {
     "src/Game.java#for (int value : new int[]": "14bdb085063d",
@@ -119,325 +113,308 @@
   "G04": {
     "src/Game.java#.setNeutralButton(": "ca237f76d73d",
     "src/Game.java#.setNegativeButton(": "e10a4074d001",
-    "src/Game.java#.setPositiveButton(": "56aca0f8ac6b"
+    "src/Game.java#Start play": "874dfc5d1ccb"
   },
   "G05": {
     "src/Game.java#boolean resting() {": "0fb4459ec5ab",
-    "src/Painter.java#if (asleep) {": "bcae1b213505"
+    "src/game.rs#fn scene(": "b197b8b7de7a",
+    "src/shelf.rs#fn background(": "890c641fc2c7"
   },
   "K01": {
-    "src/LatchesArt.java#void draw(Canvas c) {": "0a5a53d54606",
-    "src/LatchesArt.java#private void cubby(": "b6d5fc000785"
+    "src/latches.rs#fn draw(": "bb954622e65a",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K02": {
-    "src/Latches.java#latch[i].advance(": "8be803534749",
-    "src/LatchesArt.java#private void hook(": "fa1d6606131a"
+    "src/latches.rs#fn drag(": "e3aafaec6ae1",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K03": {
-    "src/Latches.java#private void turn(": "aa5dffc8fb10",
-    "src/LatchesArt.java#private void dial(": "fa8f41991d40"
+    "src/latches.rs#fn turn(": "c96c676e264a",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K04": {
-    "src/Latches.java#private void push(": "8c7d1c9e7ff2",
-    "src/LatchesArt.java#private void button(": "e2d09ca2cee1"
+    "src/latches.rs#fn push(": "b2d264dbad42",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K05": {
-    "src/Latches.java#private void slide(": "285aee32f4ac",
-    "src/Latches.java#static float slotX(": "8f88fb7c5c77",
-    "src/Latches.java#static float slotY(": "d772e9b9cf63"
+    "src/latches.rs#fn slide(": "6e7cbc74e239",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K06": {
-    "src/Hinged.java": "0b2bbd11b9de",
-    "src/LatchesArt.java#private void cubby(": "b6d5fc000785"
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K07": {
-    "src/Latches.java#private void shut(": "4837016c3bbf"
+    "src/latches.rs#fn shut(": "2dc4cd081505",
+    "src/latches.rs#fn advance(": "84455f238e23",
+    "src/latches.rs#fn cubby(": "107850011fda"
   },
   "K08": {
-    "src/Latches.java#if (all && !celebrated) {": "b51abfab74fd",
-    "src/LatchesArt.java#private void party(": "e903aca92d9a"
+    "src/latches.rs#fn advance(": "84455f238e23",
+    "src/latches.rs#fn draw(": "bb954622e65a"
   },
   "L01": {
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L02": {
-    "src/Lift.java#void release(": "3182b89f7703",
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+    "src/lift.rs#fn travel(": "2bd7f4a3c41a",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L03": {
-    "src/Lift.java#void call(": "e4424baa271f",
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+    "src/lift.rs#fn call(": "5e4f559e0252",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L04": {
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+    "src/lift.rs#fn height(": "c07e934dcd34",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L05": {
-    "src/Lift.java#private void ding(": "f691b957f2be",
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19"
+    "src/lift.rs#fn ding(": "dd7f13fce606",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L06": {
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19",
-    "src/LiftArt.java#private void friend(": "d2d44669dbb3"
+    "src/lift.rs#fn passenger(": "03f567d06cbe",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L07": {
-    "src/Lift.java#private void ride(": "85904dc68845",
-    "src/Lift.java#private void travel(": "1096728c2898",
-    "src/Lift.java#private void arrive(": "5dca6c70af4b"
+    "src/lift.rs#fn ride(": "20d06eba4635",
+    "src/lift.rs#fn arrive(": "5481393f50c3",
+    "src/lift.rs#fn draw(": "52fbb7236de9"
   },
   "L08": {
-    "src/Lift.java#if (walk > 0) {": "0deceb879abe",
-    "src/LiftArt.java#void draw(Canvas c) {": "41ff54736f19",
-    "src/LiftArt.java#private void friend(": "d2d44669dbb3"
+    "src/lift.rs#fn arrive(": "5481393f50c3",
+    "src/lift.rs#fn advance(": "a27b12c87890",
+    "src/lift.rs#fn passenger(": "03f567d06cbe"
   },
   "M01": {
-    "src/Painter.java#void drawRun() {": "9c6a1089461b"
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M02": {
-    "src/Marbles.java#if (y > 550 && x < 263) {": "a9133b9c67fa",
-    "src/Painter.java#int x = 63 + i * 54;": "6cbcba343da6",
-    "src/Painter.java#if (i == run.nextColor) {": "cfd08911f951"
+    "src/marbles.rs#fn press(": "f0611b942d97",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M03": {
-    "src/Painter.java#marble((run.nextColor + i) % 4": "a318feeed925",
-    "src/Painter.java#pieces.raised(chute,": "5cb1aa63ede2"
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M04": {
-    "src/Marbles.java#void launch() {": "6ff761d2a7de",
-    "src/Painter.java#pieces.raised(drop,": "4945e7d86774",
-    "src/Painter.java#marble(run.nextColor, 182": "10106fd26ea0"
+    "src/marbles.rs#fn launch(": "4631422f254e",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M05": {
-    "src/Marbles.java#gate.target = 1 - gate.target;": "07e507949096",
-    "src/Painter.java#pieces.raised(gate,": "c82ae7c3bdc3",
-    "src/Painter.java#marble(run.gate.target": "84fabd0a3981"
+    "src/marbles.rs#fn press(": "f0611b942d97",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M06": {
-    "src/Marbles.java#boolean advanceBall(": "3c3362af2929"
+    "src/marbles.rs#fn roll(": "b43f45f70558",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M07": {
-    "src/Marbles.java#static final class Ball {": "c0354ff13325",
-    "src/Marbles.java#boolean advanceBall(": "3c3362af2929",
-    "src/Painter.java#for (Marbles.Ball ball": "091a4d837dd0"
+    "src/marbles.rs#fn drop(": "d8eba4d8db91",
+    "src/marbles.rs#fn roll(": "b43f45f70558",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M08": {
-    "src/Marbles.java#spin = 430;": "ce9e959fa8e4",
-    "src/Marbles.java#spin = copySign(max(": "de7d9363ff22",
-    "src/Painter.java#pieces.raised(paddle,": "eb99e56f6f3e"
+    "src/marbles.rs#fn press(": "f0611b942d97",
+    "src/marbles.rs#fn advance(": "fd1a1d3dc88b",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M09": {
-    "src/Marbles.java#void ring(": "c0ca869be401",
-    "src/Marbles.java#for (int i = 0; i < bells.length; i++) {": "e0d3b282be56",
-    "src/Painter.java#float x = Marbles.BELL_X[i]": "2e549baaa294",
-    "src/Painter.java#pieces.raised(clapper,": "83262ff61b80",
-    "src/Painter.java#pieces.raised(BELLS[i]": "110c86175c3b"
+    "src/marbles.rs#fn ring(": "ef69d6f589f3",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "M10": {
-    "src/Marbles.java#cup.speed = 135;": "9d46aeee44c1",
-    "src/Painter.java#pieces.raised(cup,": "caa597a0b62c",
-    "src/Painter.java#if (run.sparkle > 0) {": "5657d13b5e35"
+    "src/marbles.rs#fn roll(": "b43f45f70558",
+    "src/marbles.rs#fn draw(": "820c471a34e7"
   },
   "R01": {
-    "src/RocketArt.java#void draw(Canvas c) {": "c425262a4912",
-    "src/RocketArt.java#private void ship(Canvas c) {": "3f8aafa2920b"
+    "src/rocket.rs#fn draw(": "db4ae3039a45",
+    "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R02": {
-    "src/RocketArt.java#private void ship(Canvas c) {": "3f8aafa2920b"
+    "src/rocket.rs#fn press(": "9b6d503b2624",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8"
   },
   "R03": {
-    "src/Rocket.java#grab(lever,": "6ced1f561613",
-    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
-    "src/Rocket.java#float y() {": "060e5f980334",
-    "src/RocketArt.java#float y = 612 -": "bf734b15aa9c",
-    "src/RocketArt.java#pieces.raised(boltknob,": "f194ef9dd26b"
+    "src/rocket.rs#fn drag(": "1d512ba3f801",
+    "src/rocket.rs#fn fly(": "5da272978be0",
+    "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R04": {
-    "src/Rocket.java#if (x < 188) {": "99825c343c51",
-    "src/RocketArt.java#if (toy.lamp) {": "1a4453888bba",
-    "src/RocketArt.java#rocker(toy.lamp": "0b76bfac4c00",
-    "src/RocketArt.java#private void rocker(": "25159b8481eb"
+    "src/rocket.rs#fn play(": "04e15fa2e9bc",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8",
+    "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R05": {
-    "src/Rocket.java#} else if (x < 248) {": "31d1b4fa232f",
-    "src/Rocket.java#legs.advance(": "34a6a755dbed",
-    "src/RocketArt.java#for (int side = -1; side <= 1; side += 2) {": "c4c697728bb9",
-    "src/RocketArt.java#private void rocker(": "25159b8481eb"
+    "src/rocket.rs#fn play(": "04e15fa2e9bc",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8"
   },
   "R06": {
-    "src/Rocket.java#} else if (cover.target == 0": "e724725b0446",
-    "src/Rocket.java#cover.advance(": "5b5e48136a3d",
-    "src/RocketArt.java#double angle = toRadians(100": "e9d934a8f0cc",
-    "src/RocketArt.java#pieces.draw(rk_cover,": "9d67f4d205b2"
+    "src/rocket.rs#fn press(": "9b6d503b2624",
+    "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R07": {
-    "src/Rocket.java#private void fire() {": "298e7ea568d5",
-    "src/RocketArt.java#pieces.raised(rk_launch,": "907e9864d726"
+    "src/rocket.rs#fn press(": "9b6d503b2624",
+    "src/rocket.rs#fn controls(": "1d00e71c1b79"
   },
   "R08": {
-    "src/Rocket.java#private void fire() {": "298e7ea568d5",
-    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
-    "src/RocketArt.java#private void dust(": "3dd15059fecb",
-    "src/RocketArt.java#if (toy.burn > 0) {": "76acfaaec71b"
+    "src/rocket.rs#fn press(": "9b6d503b2624",
+    "src/rocket.rs#fn fly(": "5da272978be0",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8"
   },
   "R09": {
-    "src/Rocket.java#float roll() {": "4988ec31164e",
-    "src/Rocket.java#if (height > CRUISE) boost": "70621abe92aa"
+    "src/rocket.rs#fn fly(": "5da272978be0",
+    "src/rocket.rs#fn flight(": "0f3ccd7671f1",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8"
   },
   "R10": {
-    "src/Rocket.java#void drag(": "5e4ae115cd31",
-    "src/Rocket.java#steer.advance(": "2619054a4c5d",
-    "src/Rocket.java#float roll() {": "4988ec31164e"
+    "src/rocket.rs#fn drag(": "1d512ba3f801",
+    "src/rocket.rs#fn flight(": "0f3ccd7671f1",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8"
   },
   "R11": {
-    "src/Rocket.java#private void fly(": "8fada5e4ce4c",
-    "src/RocketArt.java#private void dust(": "3dd15059fecb"
+    "src/rocket.rs#fn fly(": "5da272978be0",
+    "src/rocket.rs#fn ship(": "78cfc756bfd8",
+    "src/rocket.rs#fn draw(": "db4ae3039a45"
   },
   "R12": {
-    "src/Rocket.java#if (button == HORN) {": "c010a99f6aac",
-    "src/Space.java#void startle() {": "12d9eabbb7ea",
-    "src/RocketArt.java#if (toy.toot > 0) {": "a91fd0c04da2",
-    "src/RocketArt.java#push(c, Rocket.HORN": "7b6803c95969"
+    "src/rocket.rs#fn play(": "04e15fa2e9bc",
+    "src/space.rs#fn startle(": "925dd8f0ace9",
+    "src/space.rs#fn draw(": "4d5d08b86067"
   },
   "R13": {
-    "src/Space.java#void reach() {": "8c6d1083c915",
-    "src/Space.java#private void arm(": "3838634fa62a",
-    "src/Space.java#private void hold(": "b722b2a25775",
-    "src/RocketArt.java#private void arm(": "55c227b515c7",
-    "src/RocketArt.java#push(c, Rocket.ARM": "c1bbe783c31c"
+    "src/rocket.rs#fn play(": "04e15fa2e9bc",
+    "src/space.rs#fn reach(": "6bef6b65642d",
+    "src/space.rs#fn arm(": "01246240f263",
+    "src/space.rs#fn draw(": "4d5d08b86067"
   },
   "R14": {
-    "src/Space.java#void fireworks() {": "0ed0013e3334",
-    "src/Space.java#private void blast(": "4c7bc31f54a6",
-    "src/RocketArt.java#private void fireworks() {": "68c68172312e",
-    "src/RocketArt.java#push(c, Rocket.BURST": "9cac4957a62e"
+    "src/space.rs#fn fireworks(": "fbdb449fa4fc",
+    "src/space.rs#fn lights(": "7f95e6b6adb7"
   },
   "R15": {
-    "src/Space.java#void spill() {": "d45ada2e495d",
-    "src/Space.java#private void drop(": "222801b56197",
-    "src/Space.java#private void fly(": "0cdb258390b8",
-    "src/RocketArt.java#private void balls() {": "c43d45f206a0",
-    "src/RocketArt.java#push(c, Rocket.BALLS": "c254d9596073"
+    "src/space.rs#fn spill(": "24b8f053da7e",
+    "src/space.rs#fn advance(": "d5e2b187ba7f",
+    "src/space.rs#fn draw(": "4d5d08b86067"
   },
   "R16": {
-    "src/Space.java#drop(s.x, s.y + 24": "4ddeee9221ca",
-    "src/Space.java#private void poke(": "5fc73386f05f",
-    "src/RocketArt.java#private void saucers(": "5b5e755ea74d"
+    "src/space.rs#fn poke(": "89c88bdf5344",
+    "src/space.rs#fn touch(": "07ee274814b3",
+    "src/space.rs#fn draw(": "4d5d08b86067"
   },
   "R17": {
-    "src/Space.java#private void wobble(": "025996e4840b",
-    "src/Space.java#float worldY(": "a8903dae7544",
-    "src/RocketArt.java#float y = toy.space.worldY(i)": "9dc5af855485",
-    "src/RocketArt.java#pieces.draw(rk_planet": "c14b2464d1bf",
-    "src/RocketArt.java#pieces.draw(i == 0 ? rk_world0": "fe26e2279482"
+    "src/space.rs#fn planet(": "c93ed1b6f7f8",
+    "src/space.rs#fn touch(": "07ee274814b3",
+    "src/space.rs#fn sky(": "08098ffaf847"
   },
   "R18": {
-    "src/Space.java#void twinkle(": "8b89b772b1f4",
-    "src/Rocket.java#void drag(": "5e4ae115cd31",
-    "src/RocketArt.java#for (Space.Twinkle t": "8d797e0c6a4e"
+    "src/space.rs#fn twinkle(": "d3d08f6b3af0",
+    "src/space.rs#fn lights(": "7f95e6b6adb7"
   },
   "S01": {
-    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
-    "src/Shelf.java": "428ef1a128cb"
+    "src/shelf.rs#fn layout(": "d530d254f5f5",
+    "src/shelf.rs#fn draw(": "b857ae8ca27a"
   },
   "S02": {
-    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
-    "src/Shelf.java": "428ef1a128cb"
+    "src/shelf.rs#fn layout(": "d530d254f5f5",
+    "src/shelf.rs#fn with_pane(": "b9ddf8c8d1f4"
   },
   "S03": {
-    "src/Game.java#void arrange(int w, int h) {": "bc8a34a659e0",
-    "src/Shelf.java": "428ef1a128cb"
+    "src/shelf.rs#fn layout(": "d530d254f5f5",
+    "src/shelf.rs#fn with_pane(": "b9ddf8c8d1f4"
   },
   "S04": {
-    "src/Shelf.java": "428ef1a128cb",
-    "src/Painter.java#for (int i = 0; i < TOYS; i++) {": "82b5b622d60f",
-    "src/Painter.java#private void icon(int toy) {": "7a972fb83cec"
+    "src/shelf.rs#fn draw(": "b857ae8ca27a",
+    "src/shelf.rs#fn icon(": "ccee27f55755",
+    "src/shelf.rs#fn slot(": "4e781e3e057e"
   },
   "S05": {
-    "src/Painter.java#pieces.raised(i == board ? active : idle": "f10cbb492683"
+    "src/shelf.rs#fn draw(": "b857ae8ca27a",
+    "src/game.rs#fn select(": "0fdf3d49aac2"
   },
   "S06": {
-    "src/Painter.java#if (!withGear)": "a007ea826647"
+    "src/shelf.rs#fn draw(": "b857ae8ca27a"
   },
   "S07": {
     "res/drawable-anydpi-v26/icon.xml": "60de304df807",
     "res/drawable-nodpi/fox.png": "719505b66aa3"
   },
   "T01": {
-    "src/Painter.java#void drawRail() {": "aadcb1856dd3"
+    "src/railway.rs#fn draw(": "e9a5ef138fa0"
   },
   "T02": {
-    "src/Railway.java#if (x < 137 && y < 219) {": "1d2456afd703",
-    "src/Painter.java#rail.running ? redoff": "ae326e065465",
-    "src/Painter.java#rail.running ? go": "2bd3cf6598a8",
-    "src/Painter.java#rail.running ? greenGlow": "35167a24f8f9"
+    "src/railway.rs#fn press(": "4b093e345317",
+    "src/railway.rs#fn draw(": "e9a5ef138fa0"
   },
   "T03": {
-    "src/Railway.java#float motor =": "563d46a59378",
-    "src/Painter.java#void train(float x) {": "539b33e0a40d"
+    "src/railway.rs#fn roll(": "1820947a010f",
+    "src/railway.rs#fn train(": "e134a33547ea"
   },
   "T04": {
-    "src/Painter.java#for (int j = 0; j < 2; j++) {": "de4ee10d49c4"
+    "src/railway.rs#fn train(": "e134a33547ea"
   },
   "T05": {
-    "src/Railway.java#whistle = .86f;": "b736e628e25f",
-    "src/Railway.java#whistle = max(": "a77801b8e980",
-    "src/Painter.java#bob -= rail.whistle": "7b1ab822cdb6",
-    "src/Painter.java#for (int i = 5; i >= 0; i--) {": "0aae18b092cb",
-    "src/Painter.java#void loco(": "7591155e021a"
+    "src/railway.rs#fn press(": "4b093e345317",
+    "src/railway.rs#fn advance(": "3a7ca92bbde1",
+    "src/railway.rs#fn engine(": "99738523b995"
   },
   "T06": {
-    "src/Painter.java#pieces.raised(arm,": "20933af4e6a1"
+    "src/railway.rs#fn draw(": "e9a5ef138fa0"
   },
   "T07": {
-    "src/Railway.java#grab(lever,": "38b1e75d8754",
-    "src/Railway.java#arm.target =": "be103598a480",
-    "src/Railway.java#arm.advance(": "29bbdfb25abb",
-    "src/Painter.java#float cy = 480": "1ff295e2044b",
-    "src/Painter.java#pieces.draw(lever,": "7666e7a30e69",
-    "src/Painter.java#pieces.raised(knob,": "f0a4200a4a1a"
+    "src/railway.rs#fn drag(": "cdc1b073aaff",
+    "src/railway.rs#fn advance(": "3a7ca92bbde1",
+    "src/railway.rs#fn draw(": "e9a5ef138fa0"
   },
   "T08": {
-    "src/Railway.java#ring = .86f;": "d7e2a250b1eb",
-    "src/Painter.java#pieces.raised(bellcap,": "1499f7de97f0",
-    "src/Painter.java#if (rail.ring > 0) {": "d3844050fe73"
+    "src/railway.rs#fn press(": "4b093e345317",
+    "src/railway.rs#fn advance(": "3a7ca92bbde1",
+    "src/railway.rs#fn draw(": "e9a5ef138fa0"
   },
   "W01": {
-    "src/SwitchboardArt.java#void draw(Canvas canvas) {": "254e3dde7623",
-    "src/SwitchboardArt.java#private void wheel() {": "7bb92cff3e59"
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b",
+    "src/wheel.rs#fn controls(": "fb955c3ce65e"
   },
   "W02": {
-    "src/Switchboard.java#private void sway(": "cb5c911748a8",
-    "src/SwitchboardArt.java#private void cabin(": "345dcdccd2a9"
+    "src/wheel.rs#fn sway(": "6367e3800bba",
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "W03": {
-    "src/Switchboard.java#private void flip(": "b39b4603397d",
-    "src/SwitchboardArt.java#private void lever(": "1efc740f86ac"
+    "src/wheel.rs#fn flip(": "f5014325049a",
+    "src/wheel.rs#fn controls(": "fb955c3ce65e"
   },
   "W04": {
-    "src/Switchboard.java#if (since[c] >= i / 3": "8337b7818a46",
-    "src/SwitchboardArt.java#private void bulb(": "98192f832f6d",
-    "src/SwitchboardArt.java#private void shine(": "81515caffa1f"
+    "src/wheel.rs#fn advance(": "39a71c15c182",
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "W05": {
-    "src/Switchboard.java#private void rotate(": "9f93ce07cf3c",
-    "src/SwitchboardArt.java#private void crank(": "31565b46b531"
+    "src/wheel.rs#fn rotate(": "833374af4468",
+    "src/wheel.rs#fn controls(": "fb955c3ce65e"
   },
   "W06": {
-    "src/Switchboard.java#private void strike(": "dd022038a078",
-    "src/SwitchboardArt.java#private void gong(": "9a477a4c3811"
+    "src/wheel.rs#fn strike(": "b72e43995a55",
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "W07": {
-    "src/Switchboard.java#power += ": "8d05167d568b",
-    "src/SwitchboardArt.java#private void marquee(": "5b5613ca1368"
+    "src/wheel.rs#fn advance(": "39a71c15c182",
+    "src/wheel.rs#fn marquee(": "89a1fb40d707"
   },
   "W08": {
-    "src/Switchboard.java#if (power > .93f && ready) {": "4c2d7fc2900b"
+    "src/wheel.rs#fn advance(": "39a71c15c182",
+    "src/wheel.rs#fn marquee(": "89a1fb40d707",
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "W09": {
-    "src/Switchboard.java#if (car >= 0) {": "5707fdaaa719",
-    "src/Switchboard.java#hop[i] = max(": "4ed295ba0171"
+    "src/wheel.rs#fn press(": "27b3097767b6",
+    "src/wheel.rs#fn sway(": "6367e3800bba",
+    "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "shared": {
-    "src/Pieces.java": "c9e5e37ccb65",
-    "src/Painter.java#void background(": "419b822f1369"
+    "src/scene.rs": "93607b95d9ce",
+    "src/solid.wgsl": "77260b700051",
+    "src/finish.wgsl": "64000aa0848e",
+    "src/meshes.rs": "d8fe5bf91d09",
+    "src/renderer.rs": "304d12619fc0",
+    "src/mechanisms.rs": "8eab127f5fd0",
+    "assets/toys.mesh": "6ab70902f76d",
+    "src/shelf.rs#fn background(": "890c641fc2c7"
   }
 }

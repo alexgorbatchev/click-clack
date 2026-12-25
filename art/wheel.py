@@ -1,9 +1,29 @@
-"""Every rendered part of the Ferris wheel board. Usage: render <piece>... | all"""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent))
-sys.dont_write_bytecode = True
-from kit import *
+from math import cos, pi, radians, sin
+
+import bpy as B
+from kit import (
+    ball,
+    bar,
+    bolt,
+    bright,
+    bronze,
+    cut,
+    disc,
+    finish,
+    gold,
+    group,
+    ink,
+    mat,
+    plate,
+    red,
+    rim,
+    ring,
+    shape,
+    slab,
+    star,
+    twist,
+    wire,
+)
 
 HUB = (200, 196)
 R = 116
@@ -12,36 +32,23 @@ PINION = (171.8, 457.7)
 ROWS = (455, 533, 611)
 PIVOT = 276
 
-plum = mat('Plum enamel', '9A2A68', .02, .33, .35, .3)
-grape = mat('Grape', '5A2560', 0, .42, .2, .42)
-mulberry = mat('Mulberry', '7F2F66', 0, .42, .2, .42)
-night = mat('Aubergine', '32143C', 0, .5, .12, .4)
-ivory = mat('Ivory enamel', 'F6E8CC', .02, .3, .4, .16)
-shade = mat('Ivory edge', 'D8BE93', .03, .4, .2, .25)
-coral = mat('Coral', 'E8432C', .03, .3, .35, .28)
-sky = mat('Sky enamel', '1C7FCC', .04, .3, .35, .3)
-sun = mat('Sun enamel', 'FFB51C', .03, .32, .32, .28)
-leaf = mat('Leaf enamel', '3FA546', .02, .31, .3, .28)
+plum = mat("Plum enamel", "9A2A68", 0.02, 0.33, 0.35, 0.3)
+grape = mat("Grape", "5A2560", 0, 0.42, 0.2, 0.42)
+mulberry = mat("Mulberry", "7F2F66", 0, 0.42, 0.2, 0.42)
+night = mat("Aubergine", "32143C", 0, 0.5, 0.12, 0.4)
+ivory = mat("Ivory enamel", "F6E8CC", 0.02, 0.3, 0.4, 0.16)
+shade = mat("Ivory edge", "D8BE93", 0.03, 0.4, 0.2, 0.25)
+coral = mat("Coral", "E8432C", 0.03, 0.3, 0.35, 0.28)
+sky = mat("Sky enamel", "1C7FCC", 0.04, 0.3, 0.35, 0.3)
+sun = mat("Sun enamel", "FFB51C", 0.03, 0.32, 0.32, 0.28)
+leaf = mat("Leaf enamel", "3FA546", 0.02, 0.31, 0.3, 0.28)
 
 GLASS = {
-    'red': ('8E1B1B', 'F00A02', 'FF7A3C'),
-    'sun': ('9A6A10', 'FF9C00', 'FFE680'),
-    'sky': ('144C8C', '0A78FF', 'A6E4FF'),
+    "red": ("8E1B1B", "F00A02", "FF7A3C"),
+    "sun": ("9A6A10", "FF9C00", "FFE680"),
+    "sky": ("144C8C", "0A78FF", "A6E4FF"),
 }
-warm = ('8C6A42', 'FFB02E', 'FFEBA8')
-
-
-def frames(name, fun, box, count, sector, px=2.6):
-    """The part holds still while the studio turns around it. Drawn back at the
-    matching angle the highlights stay put, as they do on a real spinning part."""
-    if name not in sys.argv and 'all' not in sys.argv:
-        return
-    clear()
-    fun()
-    for i in range(count):
-        rig.rotation_euler.z = radians(sector * i / count)
-        render(f'{name}-{i:02}', box, px)
-    rig.rotation_euler.z = 0
+warm = ("8C6A42", "FFB02E", "FFEBA8")
 
 
 def clipped(pts, x0, y0, x1, y1):
@@ -62,7 +69,7 @@ def gearpts(teeth, r, depth):
     pts = []
     pitch = 360 / teeth
     for j in range(teeth):
-        for u, rad in ((-.27, r - depth), (-.15, r), (.15, r), (.27, r - depth)):
+        for u, rad in ((-0.27, r - depth), (-0.15, r), (0.15, r), (0.27, r - depth)):
             a = radians((j + u) * pitch)
             pts.append((cos(a) * rad, sin(a) * rad))
     return pts
@@ -82,13 +89,23 @@ def back():
     for i in range(24):
         a, b = radians(15 * i - 7.3), radians(15 * i + 7.3)
         far = 620
-        wedge = [(hx + 8 * cos(a), hy + 8 * sin(a)), (hx + far * cos(a), hy + far * sin(a)),
-                 (hx + far * cos(b), hy + far * sin(b)), (hx + 8 * cos(b), hy + 8 * sin(b))]
+        wedge = [
+            (hx + 8 * cos(a), hy + 8 * sin(a)),
+            (hx + far * cos(a), hy + far * sin(a)),
+            (hx + far * cos(b), hy + far * sin(b)),
+            (hx + 8 * cos(b), hy + 8 * sin(b)),
+        ]
         pts = clipped(wedge, 19, 19, 381, 420)
         if len(pts) > 2:
             shape(0, 0, -29, pts, 9 + (i % 2) * 3, 1.3, (grape, mulberry)[i % 2])
-    for x, y, r, turn in ((50, 62, 11, 8), (350, 62, 11, -8), (39, 330, 10, -12), (361, 330, 10, 12),
-                          (88, 384, 7, 10), (312, 384, 7, -10)):
+    for x, y, r, turn in (
+        (50, 62, 11, 8),
+        (350, 62, 11, -8),
+        (39, 330, 10, -12),
+        (361, 330, 10, 12),
+        (88, 384, 7, 10),
+        (312, 384, 7, -10),
+    ):
         twist(star(x, y, -21, r, bright), turn)
     # Trestle that carries the axle.
     for side in (-1, 1):
@@ -171,23 +188,38 @@ def wheel():
         rad = 21 if i % 2 == 0 else 11.5
         pts.append((rad * cos(a), rad * sin(a)))
     slab(0, 0, 22, pts, 9, 2, gold)
-    ball(0, 0, 26, 8.5, bright, .7)
+    ball(0, 0, 26, 8.5, bright, 0.7)
 
 
 def car(body):
     """An open cabin. The passenger shows through the window."""
+
     def build():
         for x in (-37, 37):
             plate(x, 42, 5, 7, 56, 11, 3, 2.3, gold)
         # Canopy with scalloped trim.
-        shape(0, 0, 6, [(-44, 21), (-41, 13), (-30, 6), (-14, 2), (14, 2), (30, 6), (41, 13), (44, 21)],
-              26, 5, body)
+        shape(
+            0,
+            0,
+            6,
+            [(-44, 21), (-41, 13), (-30, 6), (-14, 2), (14, 2), (30, 6), (41, 13), (44, 21)],
+            26,
+            5,
+            body,
+        )
         for i in range(7):
             disc(-36 + 12 * i, 20, 15, 6.9, 9, 2.4, (ivory, body)[i % 2])
         plate(0, 16.5, 20, 88, 6, 6, 3, 1.8, bright)
         # Tub with a rolled rim and riveted skirt.
-        shape(0, 0, 9, [(-43, 66), (43, 66), (40, 78), (32, 87), (16, 90), (-16, 90), (-32, 87), (-40, 78)],
-              30, 7, body)
+        shape(
+            0,
+            0,
+            9,
+            [(-43, 66), (43, 66), (40, 78), (32, 87), (16, 90), (-16, 90), (-32, 87), (-40, 78)],
+            30,
+            7,
+            body,
+        )
         plate(0, 66, 19, 90, 9, 13, 4.5, 3.2, gold)
         plate(0, 65, 24, 86, 3.6, 5, 1.8, 1.2, bright)
         star(0, 78, 25, 8, ivory)
@@ -195,26 +227,36 @@ def car(body):
             bolt(x, 77.5, 23.5, 3.4)
         disc(0, 0, 19, 11, 12, 3, bronze)
         bolt(0, 0, 25, 8)
+
     return build
 
 
 def glass(tint, lit):
     off, on, core = tint
+
     def build():
         disc(0, 0, -1, 19, 5, 2, gold)
         ring(0, 0, 2, 19.4, 3.4, 6, 1.6, bright)
         if lit:
-            ball(0, 0, 0, 16, mat('Lit', on, 0, .3, .12, .02, emission=.55), .82)
+            ball(0, 0, 0, 16, mat("Lit", on, 0, 0.3, 0.12, 0.02, emission=0.55), 0.82)
             for i in range(8):
                 a = radians(45 * i)
-                ball(9.3 * cos(a), 9.3 * sin(a), 10.4, 2.1, mat('Facet', core, 0, .2, .2, .02, emission=.75), .5)
-            ball(0, 0, 9.6, 5.6, mat('Core', core, 0, .2, .2, .02, emission=1.9), .7)
+                ball(
+                    9.3 * cos(a),
+                    9.3 * sin(a),
+                    10.4,
+                    2.1,
+                    mat("Facet", core, 0, 0.2, 0.2, 0.02, emission=0.75),
+                    0.5,
+                )
+            ball(0, 0, 9.6, 5.6, mat("Core", core, 0, 0.2, 0.2, 0.02, emission=1.9), 0.7)
         else:
-            ball(0, 0, 0, 16, mat('Unlit', off, .1, .13, .8, .05), .82)
+            ball(0, 0, 0, 16, mat("Unlit", off, 0.1, 0.13, 0.8, 0.05), 0.82)
             for i in range(8):
                 a = radians(45 * i)
-                ball(9.3 * cos(a), 9.3 * sin(a), 10.4, 2.3, mat('Facet', off, .1, .12, .9, .02), .5)
-            ball(-5, -6, 11, 2.7, ivory, .4)
+                ball(9.3 * cos(a), 9.3 * sin(a), 10.4, 2.3, mat("Facet", off, 0.1, 0.12, 0.9, 0.02), 0.5)
+            ball(-5, -6, 11, 2.7, ivory, 0.4)
+
     return build
 
 
@@ -252,8 +294,9 @@ def grip():
 
 def shaft():
     """Tapered lever, laid along +x and foreshortened as it stands up."""
-    B.ops.mesh.primitive_cone_add(vertices=96, radius1=10, radius2=7, depth=40,
-                                  location=(20, 0, 0), rotation=(0, pi / 2, 0))
+    B.ops.mesh.primitive_cone_add(
+        vertices=28, radius1=10, radius2=7, depth=40, location=(20, 0, 0), rotation=(0, pi / 2, 0)
+    )
     finish(B.context.object, bright, 1.2)
 
 
@@ -261,6 +304,7 @@ def tip(m):
     def build():
         disc(0, 0, -8, 15, 10, 3, gold)
         ball(0, 0, 8, 26, m, 1.05)
+
     return build
 
 
@@ -268,10 +312,10 @@ def gong():
     bolt(0, 0, 0, 6)
     wire(0, 0, -3, [(0, 0, 0), (0, 11, 0)], 3, bronze)
     ball(0, 48, 2, 7.5, bronze)
-    ball(0, 28, 0, 19.5, gold, .9)
-    disc(0, 34, 0, 20.5, 14, 3.2, gold, 'y')
-    disc(0, 43, 0, 26, 7, 3, bright, 'y')
-    disc(0, 22, 0, 19.4, 3, 1.2, bright, 'y')
+    ball(0, 28, 0, 19.5, gold, 0.9)
+    disc(0, 34, 0, 20.5, 14, 3.2, gold, "y")
+    disc(0, 43, 0, 26, 7, 3, bright, "y")
+    disc(0, 22, 0, 19.4, 3, 1.2, bright, "y")
 
 
 def icon():
@@ -287,7 +331,7 @@ def icon():
     plate(0, 44, 12, 63, 9, 10, 4, 2, bright)
     disc(0, -6, 15, 11, 8, 3, bronze)
     disc(0, -6, 20, 9.5, 8, 3, red)
-    ball(0, -6, 24, 5, bright, .7)
+    ball(0, -6, 24, 5, bright, 0.7)
     for i, m in enumerate((coral, sun, sky, coral, leaf)):
         a = radians(72 * i - 90)
         x, y = 35 * cos(a), 35 * sin(a) - 6
@@ -298,19 +342,19 @@ def icon():
 
 
 board = (0, 0, 400, 676)
-group('sb_back', back, board, None, 2.75)
-frames('sb_wheel', wheel, (-134, -134, 268, 268), 4, 90, 2.6)
-for name, m in (('fox', coral), ('bunny', sky), ('bear', sun), ('raccoon', leaf)):
-    group('sb_' + name, car(m), (-48, -13, 96, 106), None, 3)
-for name, tint in list(GLASS.items()) + [('bead', warm)]:
+group("sb_back", back)
+group("sb_wheel", wheel)
+for name, m in (("fox", coral), ("bunny", sky), ("bear", sun), ("raccoon", leaf)):
+    group("sb_" + name, car(m))
+for name, tint in list(GLASS.items()) + [("bead", warm)]:
     for lit in (0, 1):
-        group(f'sb_{name}{("off", "on")[lit]}', glass(tint, lit), (-21, -21, 42, 42), None, 3 if name != 'bead' else 1.6)
-frames('sb_gear', gear, (-83, -83, 166, 166), 2, 60, 2.6)
-frames('sb_pinion', pinion, (-31, -31, 62, 62), 3, 45, 2.6)
-frames('sb_arm', arm, (-24, -24, 102, 48), 12, 360, 2.6)
-group('sb_grip', grip, (-33, -33, 66, 66), None, 3)
-group('sb_shaft', shaft, (0, -12, 40, 24), None, 3)
-for name, m in (('red', coral), ('sun', sun), ('sky', sky)):
-    group('sb_tip' + name, tip(m), (-29, -29, 58, 58), None, 3)
-group('sb_gong', gong, (-29, -9, 58, 68), None, 3)
-group('sb_icon', icon, (-52, -52, 104, 104), None, 2)
+        group(f"sb_{name}{('off', 'on')[lit]}", glass(tint, lit))
+group("sb_gear", gear)
+group("sb_pinion", pinion)
+group("sb_arm", arm)
+group("sb_grip", grip)
+group("sb_shaft", shaft)
+for name, m in (("red", coral), ("sun", sun), ("sky", sky)):
+    group("sb_tip" + name, tip(m))
+group("sb_gong", gong)
+group("sb_icon", icon)

@@ -93,10 +93,10 @@ export const screens = [
     "parts": [
       {
         "code": "D10",
-        "x": 171,
+        "x": 160,
         "y": 57.7,
-        "width": 168,
-        "height": 396
+        "width": 198,
+        "height": 548
       }
     ]
   },
@@ -647,23 +647,23 @@ export const screens = [
       {
         "code": "G02",
         "x": 24,
-        "y": 223,
+        "y": 249,
         "width": 361,
-        "height": 443
+        "height": 442
       },
       {
         "code": "G03",
         "x": 44,
-        "y": 378,
+        "y": 399,
         "width": 318,
-        "height": 190
+        "height": 198
       },
       {
         "code": "G04",
-        "x": 48,
-        "y": 606,
-        "width": 316,
-        "height": 22
+        "x": 42,
+        "y": 623,
+        "width": 326,
+        "height": 36
       }
     ]
   },

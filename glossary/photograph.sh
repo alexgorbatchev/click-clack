@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draw scenes of Photos.java on a dedicated emulator, as refresh.mjs asks:
+# Draw the Rust scenes and Android controls on a dedicated emulator, as refresh.mjs asks:
 #   photograph.sh capture DIRECTORY SCENE... --manifest
 # Clips go to $GLOSSARY_FRAMES at $GLOSSARY_FPS. The app has an ID of its own and is removed afterwards.
 cd "$(dirname "$0")/.."
@@ -21,23 +21,23 @@ fi
 mkdir -p .tmp .state "$output"
 work=$(mktemp -d "$PWD/.tmp/glossary.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-mkdir "$work"/{gen,classes}
 sed -e "s/package=\"com.alexgorbatchev.clickclack\"/package=\"$package\"/" \
     -e 's/<application /<application android:debuggable="true" /' \
     -e 's/android:name=".Game"/android:name="com.alexgorbatchev.clickclack.Photos"/' \
     -e 's/fullUser/portrait/' AndroidManifest.xml >"$work/AndroidManifest.xml"
-"$tools/aapt2" compile --dir res -o "$work/res.zip"
-"$tools/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" --custom-package com.alexgorbatchev.clickclack --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
-javac --release 11 -g -classpath "$platform" -d "$work/classes" src/*.java glossary/Photos.java "$work"/gen/com/alexgorbatchev/clickclack/R.java
-"$tools/d8" --release --min-api 26 --lib "$platform" --output "$work" "$work"/classes/com/alexgorbatchev/clickclack/*.class
-(cd "$work" && zip -q app.apk classes*.dex)
-"$tools/zipalign" -f 4 "$work/app.apk" "$work/photos.apk"
-keytool -genkeypair -keystore "$work/key" -storepass android -keypass android -alias photos -dname 'CN=Click Clack Photos' -keyalg RSA 2>/dev/null
-"$tools/apksigner" sign --v4-signing-enabled false --ks "$work/key" --ks-pass pass:android "$work/photos.apk"
+bash scripts/build.sh --photos "$work/AndroidManifest.xml" "$work/photos.apk" >&2
+previous_size=$("${device[@]}" shell wm size | awk '/Override size:/ {print $3}')
+previous_density=$("${device[@]}" shell wm density | awk '/Override density:/ {print $3}')
 
+previous_confirmation=$("${device[@]}" shell settings get secure immersive_mode_confirmations)
 restore() {
-    "${device[@]}" uninstall "$package" >/dev/null
-    "${device[@]}" shell "wm size reset; wm density reset"
+    "${device[@]}" uninstall "$package" >/dev/null || true
+    "${device[@]}" shell "wm size ${previous_size:-reset}; wm density ${previous_density:-reset}"
+    if [[ $previous_confirmation == null ]]; then
+        "${device[@]}" shell settings delete secure immersive_mode_confirmations >/dev/null
+    elif [[ $previous_confirmation != confirmed ]]; then
+        "${device[@]}" shell settings put secure immersive_mode_confirmations "$previous_confirmation"
+    fi
     rm -rf "$work"
 }
 trap restore EXIT
@@ -52,8 +52,10 @@ if [[ ${#drawn[@]} -gt 0 ]]; then
     "${device[@]}" shell am start -W -n "$activity" --es scenes "$names" --ei fps "${GLOSSARY_FPS:-20}" >/dev/null
     for ((i = 0; i < 600; i++)); do
         if "${device[@]}" shell run-as "$package" test -f files/result; then break; fi
+        if ! "${device[@]}" shell pidof "$package" >/dev/null; then break; fi
         sleep 1
     done
+    "${device[@]}" shell run-as "$package" test -f files/result || { echo "Gallery did not finish" >&2; exit 1; }
     "${device[@]}" exec-out run-as "$package" cat files/result >"$work/result"
     grep -qx PASS "$work/result" || { cat "$work/result" >&2; exit 1; }
     mkdir "$work/files"
@@ -62,7 +64,7 @@ if [[ ${#drawn[@]} -gt 0 ]]; then
     cp "$work/files/list" "$work/list"
     if [[ -d $work/files/frames && -n ${GLOSSARY_FRAMES:-} ]]; then
         mkdir -p "$GLOSSARY_FRAMES"
-        cp -r "$work/files/frames/." "$GLOSSARY_FRAMES/"
+        mv "$work"/files/frames/* "$GLOSSARY_FRAMES/"
     fi
 fi
 if [[ ${#drawn[@]} -lt ${#scenes[@]} ]]; then
@@ -76,7 +78,7 @@ if [[ ${#drawn[@]} -lt ${#scenes[@]} ]]; then
     done
     ((windows >= 2)) || { echo "The grown-ups' panel did not open" >&2; exit 1; }
     for ((i = 0; i < 20; i++)); do
-        "${device[@]}" exec-out screencap -p >"$output/panel.png"
+        agent-snip screen capture --adb "$serial" -o "$output/panel.png" >&2
         if [[ -f $work/last.png ]] && cmp -s "$output/panel.png" "$work/last.png"; then break; fi
         cp "$output/panel.png" "$work/last.png"
         sleep .7

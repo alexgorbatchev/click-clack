@@ -1,13 +1,33 @@
 #!/usr/bin/env bash
+# Unit tests cover the Rust simulation and renderer. Device tests also drive
+# that code through the Android host and its real presentation surface.
 set -euo pipefail
-# The single instrumentation suite loads the whole app, including resources and generated audio.
-inputs=(src tests res AndroidManifest.xml justfile scripts)
-if git rev-parse --verify HEAD >/dev/null 2>&1 && base=$(git merge-base "$1" HEAD); then
-    untracked=$(git ls-files --others --exclude-standard -- "${inputs[@]}")
-    if [[ -z $untracked ]] && git diff --quiet "$base" -- "${inputs[@]}"; then
-        echo "No affected tests"
-        exit 0
-    fi
+if ! base=$(git merge-base "$1" HEAD); then
+    exec just test "$2"
 fi
-echo "Selected Android playthrough and coverage"
-exec just test "$2"
+mkdir -p .tmp
+files=$(mktemp "$PWD/.tmp/affected.XXXXXX")
+trap 'rm -f "$files"' EXIT
+git diff --no-renames --name-only -z "$base" -- >"$files"
+git ls-files --others --exclude-standard -z >>"$files"
+rust=false
+android=false
+while IFS= read -r -d '' path; do
+    case "$path" in
+        src/acceptance.rs|scripts/rust-coverage.sh) rust=true ;;
+        src/android.rs|src/*.java|res/*|AndroidManifest.xml|tests/*|vendor/*|notices/*|scripts/android.sh|scripts/build.sh|scripts/coverage.sh|scripts/sdk.sh|scripts/Sounds.java|scripts/optimize.pro)
+            android=true ;;
+        src/*|assets/*|Cargo.*|justfile|scripts/affected.sh)
+            rust=true
+            android=true ;;
+    esac
+done <"$files"
+if $rust && $android; then
+    just test "$2"
+elif $rust; then
+    just test-rust
+elif $android; then
+    just test-android "$2"
+else
+    echo "No affected tests"
+fi

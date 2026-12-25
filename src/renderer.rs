@@ -668,6 +668,7 @@ fn motion_matches_a_full_repaint() {
         (1, 0, vec2(90., 158.), vec2(200., 182.)),
         (3, 6, vec2(104., 533.), vec2(76., 612.)),
         (4, 5, vec2(340., 152.), vec2(66., 532.)),
+        (8, 7, vec2(79., 609.), vec2(340., 606.)),
     ] {
         let mut game = Game::new(
             display,

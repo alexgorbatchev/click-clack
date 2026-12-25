@@ -23,3 +23,26 @@
   --title-size-narrow: clamp(43px, 13vw, 68px);
   --title-spacing: -0.045em;
 }
+
+/* The square previews contain a full portrait board or phone between two
+   blank strips. Fit that picture to the viewer and keep the controls in reach. */
+#viewer[open] figure {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  container-type: size;
+}
+#viewer figure :is(
+  img[src$="01.webp"], img[src="media/G17.webp"], img[src="media/G05.webp"],
+  video[src="media/M07.webm"], video[src="media/W04.webm"], video[src="media/L07.webm"],
+  video[src="media/K08.webm"], video[src="media/R03.webm"], video[src="media/R08.webm"],
+  video[src="media/R14.webm"], video[src="media/R15.webm"], video[src="media/C02.webm"],
+  video[src="media/C11.webm"], video[src="media/Y04.webm"], video[src="media/Y05.webm"],
+  video[src="media/Y06.webm"]
+) {
+  --picture-ratio: 0.61;
+  width: min(100cqw, min(100cqh, 640px) * var(--picture-ratio));
+  aspect-ratio: var(--picture-ratio);
+  object-fit: cover;
+}
+#viewer figure img:is([src="media/S01.webp"], [src="media/G05.webp"]) {
+  --picture-ratio: 0.47;
+}

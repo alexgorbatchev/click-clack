@@ -45,13 +45,15 @@ After a surface is attached, the game requests 60 Hz on Android 11 or later. And
 
 ## Physics
 
-The marble run, chain wall and rocket each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides up to 250 ms of play time into steps of at most 1/120 second. A tap first advances moving toys to the time of contact so the hit test accounts for movement since the last frame. Returning from the background starts a fresh clock. Continuous collision detection keeps fast shots on the rails.
+The marble run, chain wall, rocket and Wrecking Yard each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides up to 250 ms of play time into steps of at most 1/120 second. A tap first advances moving toys to the time of contact so the hit test accounts for movement since the last frame. Returning from the background starts a fresh clock. Continuous collision detection keeps fast shots on the rails.
 
 Marbles push the pinwheel paddles and strike the three bell clappers on their way to the cup. The pinwheel axle can rise to give the marble clearance. Each bell swings on a hinge. A sensor counts the marbles that reach the cup.
 
 On the chain wall, the last domino strikes the swinging brass bell. The hinges release their motors when the row stands upright again. The toast and toy animal slide on vertical joints. The lid, seesaw, one-way flap and trapdoors pivot on hinges. The return ramp runs behind the trapdoors so the flaps can close over a departing ball.
 
 In flight, the hull, fins, engine and nose light move with the rocket. The landing feet follow their hinges as they fold. Balls can bounce off these moving parts, saucers and planets. Gravity fades with altitude.
+
+In Wrecking Yard, the ball and chain share a hinge. Both deflect the blocks. A drag steers the hinge motor or pulls a block with a spring so the solver still handles collisions. Steps shrink to at most 1/240 second during a drag and for 1.1 seconds after a swing or throw. This limits overlap on fast impacts. Once the next tower is built, the simulation waits for input.
 
 Each visible toy advances with the game clock. A queue at rest can sleep until a new marble arrives or the gate moves. Controls with a fixed path, such as the lift and sliding bolts, keep their travel limits and respond directly to gestures.
 

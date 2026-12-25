@@ -18,6 +18,7 @@ export const groups = {
   K: "Latches",
   R: "Rocket",
   C: "Chain wall",
+  Y: "Wrecking Yard",
   G: "Grown-ups",
 };
 
@@ -68,10 +69,10 @@ export const entries = [
   entry(
     "S04",
     "Picture tabs",
-    "Eight dark blue buttons, one picture for each toy. Tapping one changes the toy; tapping the toy on the other side swaps the two. The gear after them belongs to the grown-ups.",
+    "Nine picture buttons, one for each toy. The chosen toy has a gold button. Tapping the toy already on the other side swaps the two. The gear after them belongs to the grown-ups.",
     [
       ["Rows", "Two centred rows; one row of smaller buttons would leave the toy more height."],
-      ["Order", "The door comes first and the chain wall last; the toy played most could come first."],
+      ["Order", "Each picture keeps its place when you switch toys. The toy played most could come first."],
     ],
     "navigation menu switcher icons toy buttons bar",
   ),
@@ -955,6 +956,68 @@ export const entries = [
   ),
 
   entry(
+    "Y01",
+    "Wrecking Yard",
+    "A bear in a yellow crane swings a heavy ball at a tower of wooden blocks. The blocks tumble and a new tower builds itself after a short pause.",
+    [
+      ["Backdrop", "Hills and rooftops sit behind the crane. The crane could work by the sea."],
+      ["Towers", "Three shapes take turns. The same tower could come back each time."],
+    ],
+    "construction crane demolition city knock down building tower bear",
+  ),
+  entry(
+    "Y02",
+    "Wrecking ball",
+    "Tap the ball, chain or sky for a swing. Drag to steer the ball, then let go and watch it swing back. Blocks bounce off the chain too.",
+    [["Reach", "The chain hangs from a fixed pulley. The pulley could slide along the beam."]],
+    "weight swing chain pulley drag sky pendulum steer",
+    clip,
+  ),
+  entry(
+    "Y03",
+    "Wooden blocks",
+    "Tap a block to make it jump. Drag one out of the tower or flick it into the others. The block under your finger glows gold.",
+    [
+      ["Stamps", "Each colour has its own shape. The blocks could carry animal faces."],
+      ["Bounce", "The blocks bounce and spin on landing. They could settle sooner."],
+    ],
+    "shapes cubes throw stack pickup toss jump diamond star circle triangle",
+    clip,
+  ),
+  entry(
+    "Y04",
+    "Swing button",
+    "Tap the red star to swing the ball. Stars fly from a hard hit. Tap again for another swing or wait for the next tower.",
+    [["Return", "The crane pulls the ball back after each swing. It could swing freely for longer."]],
+    "red go strike hit crash smash impact sparkle automatic rebuild",
+    clip,
+  ),
+  entry(
+    "Y05",
+    "Horn button",
+    "The yellow button sounds the horn. The bear bobs up and the red light flashes without disturbing the tower.",
+    [["Sound", "Each tap gives one toot. Holding the button could give a longer blast."]],
+    "yellow speaker honk toot trumpet",
+    clip,
+  ),
+  entry(
+    "Y06",
+    "Rebuild button",
+    "Tap the blue blocks to bring up the next tower straight away. The ball winds in and the new blocks grow into place.",
+    [["Timing", "All the blocks appear together. They could pop up one row at a time."]],
+    "blue new stack restack tower reset again repeat",
+    clip,
+  ),
+  entry(
+    "Y07",
+    "Crane driver",
+    "Tap the bear in the hard hat or the red light on the crane to get a honk and a hop.",
+    [["Light", "The beacon flashes when the horn sounds or the ball strikes. It could spin instead."]],
+    "bear hard hat helmet cabin cab beacon light lamp flash",
+    clip,
+  ),
+
+  entry(
     "G01",
     "Gear hold",
     "The brass gear in the corner turns while held, and a yellow ring fills round it in about two seconds. Then the grown-ups' panel opens.",
@@ -1076,7 +1139,7 @@ export const entries = [
     "G16",
     "Object outlines",
     "This switch starts off. Tick it and tap Start play to draw light blue lines around the toy parts. The game remembers the choice when you open it again.",
-    [["Scope", "One switch covers all eight toys, including both toys on an unfolded phone. Each toy could have its own switch."]],
+    [["Scope", "One switch covers all nine toys, including both toys on an unfolded phone. Each toy could have its own switch."]],
     "settings parent checkbox edges contours contrast depth 3D",
   ),
   entry(

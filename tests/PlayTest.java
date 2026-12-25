@@ -152,7 +152,7 @@ public class PlayTest extends Game {
 
   // Coordinates are in the fixture's 1080 x 2342 display pixels.
   void play(int index) {
-    tap(index < 5 ? 119 + 211 * index : 224 + 211 * (index - 5), index < 5 ? 1970 : 2214);
+    tap(119 + 211 * (index % 5), index < 5 ? 1970 : 2214);
     switch (index) {
       case 0:
         tap(530, 1000);
@@ -180,6 +180,9 @@ public class PlayTest extends Game {
         break;
       case 7:
         tap(921, 1665);
+        break;
+      case 8:
+        tap(221, 1675);
         break;
       default:
         throw new AssertionError();
@@ -387,21 +390,27 @@ public class PlayTest extends Game {
         });
     exerciseOutlines();
     Set<Integer> screens = new HashSet<>();
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
       int index = i;
       ui(() -> play(index));
       await("board " + i, () -> prefs.getInt("board", 0) == index);
       Thread.sleep(220);
       screens.add(picture());
     }
-    check(screens.size() == 8, "distinct toy screens");
+    check(screens.size() == 9, "distinct toy screens");
+    cues.remove("ratchet");
+    ui(() -> tap(860, 1675));
+    await("rebuild the block tower", () -> cues.contains("ratchet"));
+    cues.remove("boom");
+    ui(() -> tap(221, 1675));
+    await("wrecking ball impact", () -> cues.contains("boom"));
     check(cues.contains("click") && cues.contains("bell"), "native feedback " + cues);
     check(sounds.keySet().containsAll(cues), "missing samples for " + cues);
     rotate(SCREEN_ORIENTATION_LANDSCAPE, 2342, 1080);
     ui(
         () -> {
-          tap(430, 640);
-          tap(2100, 435);
+          tap(430, 540);
+          tap(2100, 326);
           event(ACTION_DOWN, 620, 915);
           touch(
               ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT),
@@ -429,21 +438,21 @@ public class PlayTest extends Game {
     rotate(SCREEN_ORIENTATION_PORTRAIT, 1080, 2342);
     ui(
         () -> {
-          tap(857, 2214);
-          drag(857, 2214, 602, 2214);
-          event(ACTION_DOWN, 857, 2214);
-          event(ACTION_CANCEL, 857, 2214);
+          tap(962, 2214);
+          drag(962, 2214, 602, 2214);
+          event(ACTION_DOWN, 962, 2214);
+          event(ACTION_CANCEL, 962, 2214);
         });
     Thread.sleep(160);
     ui(
         () -> {
           check(!dialog.isShowing(), "short, moved and cancelled holds");
-          event(ACTION_DOWN, 857, 2214);
+          event(ACTION_DOWN, 962, 2214);
         });
     await("long press", () -> dialog != null && dialog.isShowing());
     ui(
         () -> {
-          event(ACTION_UP, 857, 2214);
+          event(ACTION_UP, 962, 2214);
           check(((CheckBox) setting("Object outlines")).isChecked(), "outlines after rotation");
           ((RadioButton) dialog.findViewById(105)).performClick();
         });
@@ -463,11 +472,11 @@ public class PlayTest extends Game {
     ui(() -> tap(120, 1970));
     Thread.sleep(180);
     check(prefs.getInt("board", -1) == 6, "sleep ignores tabs");
-    ui(() -> event(ACTION_DOWN, 857, 2214));
+    ui(() -> event(ACTION_DOWN, 962, 2214));
     await("sleep gear", () -> dialog.isShowing());
     ui(
         () -> {
-          event(ACTION_UP, 857, 2214);
+          event(ACTION_UP, 962, 2214);
           dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
         });
     await("parent exit", () -> destroyed && isFinishing());

@@ -13,7 +13,7 @@ pub fn update_example(scene: &str) -> gpui_mobile_updater::State {
     use gpui_mobile_updater::{Notes, Reason, State, Update};
 
     let sample = Update {
-        version: "2.4.0".into(),
+        version: "2.5.0".into(),
         size: 31_100_000,
         notes: Notes::parse(
             "• The train whistle is easier to tap.\n• The rocket lands more gently.",

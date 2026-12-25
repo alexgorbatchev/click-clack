@@ -68,6 +68,7 @@ export default {
       G01: box(294, 793, 52, 53),
     }),
     "Open door": screen("door-open"),
+    "Door with outlines": screen("door-outlined"),
     Train: screen("train-stopped", {
       T05: box(146, 140, 250, 176),
       T07: box(50, 446, 88, 200),
@@ -243,24 +244,24 @@ export default {
     C12: clip(at("wall", "drop", "add", "drag"), "wall-drop", 2.4, 0.4),
 
     G01: clip([...at("game", "tick", "pointer"), ...at("shelf", "draw")], "gear", 2, 0.6),
-    G02: view(panel("void settings() {", "LinearLayout versionRow(", "final class DialogBody"), "panel", {
-      x: 24, y: 217, width: 361, height: 506,
+    G02: view(panel("CheckBox toggle(", "void settings() {", "LinearLayout versionRow(", "final class DialogBody"), "panel", {
+      x: 24, y: 194, width: 361, height: 552,
     }),
     G03: still(panel("for (int value : new int[]", "times.check("), "panel", {
       x: 44,
-      y: 370,
+      y: 393,
       width: 318,
       height: 198,
     }),
     G04: still(panel(".setNeutralButton(", ".setNegativeButton(", "Start play"), "panel", {
       x: 42,
-      y: 654,
+      y: 677,
       width: 326,
       height: 36,
     }),
     G05: view([...panel("boolean resting() {"), ...at("game", "scene"), ...at("shelf", "background")], "moon", upright),
     G06: still(panel("LinearLayout versionRow("), "panel", {
-      x: 43, y: 583, width: 323, height: 46,
+      x: 43, y: 606, width: 323, height: 46,
     }),
     G07: update("checking", 148),
     G08: update("current", 166),
@@ -271,5 +272,9 @@ export default {
     G13: update("installing", 166),
     G14: update("confirming", 166),
     G15: update("failed", 166),
+    G16: still(panel("CheckBox toggle(", "Object outlines", "void refresh() {"), "panel", {
+      x: 46, y: 342, width: 132, height: 38,
+    }),
+    G17: view([...at("game", "scene"), ...at("door", "draw")], "door-outlined", whole),
   },
 };

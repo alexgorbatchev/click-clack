@@ -163,11 +163,14 @@ pub fn prepare(name: &str) -> Result<(Game, Option<Shot>)> {
     let toys = &mut game.toys;
     match name {
         "fold" | "wide" | "rocket-demo" | "wall-demo" => show_space(toys),
-        "door-open" | "door-swing" => {
+        "door-open" | "door-swing" | "door-outlined" => {
             toys.door.bolt.set(0.);
             toys.door.key.set(0.);
             if name == "door-open" {
                 toys.door.swing.set(1.);
+            } else if name == "door-outlined" {
+                game.outlines = true;
+                toys.door.swing.set(0.68);
             }
         }
         "train-coaches" | "train-pass" => {
@@ -261,10 +264,10 @@ pub fn prepare(name: &str) -> Result<(Game, Option<Shot>)> {
 
 fn clip(name: &str) -> Result<Option<Shot>> {
     let (seconds, bounds, hands): (f32, [i16; 4], &'static [Gesture]) = match name {
-        "sideways" | "unfolded" | "moon" | "door-shut" | "door-open" | "train-stopped"
-        | "train-coaches" | "marbles-waiting" | "wheel-lit" | "lift-called" | "latches-shut"
-        | "latches-open" | "rocket-pad" | "rocket-lit" | "rocket-space" | "wall-rest" | "wide"
-        | "fold" | "rocket-demo" | "wall-demo" => return Ok(None),
+        "sideways" | "unfolded" | "moon" | "door-shut" | "door-open" | "door-outlined"
+        | "train-stopped" | "train-coaches" | "marbles-waiting" | "wheel-lit" | "lift-called"
+        | "latches-shut" | "latches-open" | "rocket-pad" | "rocket-lit" | "rocket-space"
+        | "wall-rest" | "wide" | "fold" | "rocket-demo" | "wall-demo" => return Ok(None),
         "gear" => (2., [248, 752, 145, 145], &[HoldGear]),
         "door-peek" => (1.4, [50, 20, 300, 300], &[Tap(0.2, 200, 180)]),
         "door-bolt" => (

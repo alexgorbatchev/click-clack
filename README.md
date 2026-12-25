@@ -8,7 +8,7 @@
 
 - **Explore eight toys.** Open a door, drive a train, release marbles, spin a Ferris wheel, operate a lift, undo latches, fly a rocket and set off a chain reaction.
 - **Play with both hands.** Turn the phone sideways or open a large foldable to operate two different toys at once.
-- **Set limits.** Choose sounds, haptic clicks and a play timer in the grown-ups’ panel.
+- **Set up play.** Choose sounds, haptic clicks, object outlines and a play timer in the grown-ups’ panel.
 
 # How It Works
 
@@ -34,7 +34,7 @@
 # How it Really Works
 
 - The phone draws the toys as you play. The two boards share a limit of two million triangles per frame. A still board stops requesting frames when its parts settle. A running train or a rocket in flight keeps drawing.
-- The game stores your chosen toys, sound and vibration settings, play length and timer deadline on the device. Hidden toys pause. The timer counts time away from the app.
+- The game stores your chosen toys, sound, vibration, object outlines, play length and timer deadline on the device. Hidden toys pause. The timer counts time away from the app.
 - Everything needed for play is in the APK. Only the update feature uses the internet. It checks GitHub when a grown-up asks and downloads a new version after they choose **Update**.
 
 # Prerequisites
@@ -69,9 +69,11 @@ You can cancel a download before installation starts. An update check leaves the
 
 # Configuration
 
-<img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptic and play time settings, the installed version and Check for updates">
+<img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptics, object outlines, play time, the installed version and Check for updates">
 
-Hold the gear for about two seconds to change sounds, haptic clicks or play time. Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The hold gesture discourages accidental changes.
+Hold the gear for about two seconds to change the play settings. To make overlapping parts easier to see, tick **Object outlines** and tap **Start play**. Outlines are off by default. They follow the moving parts on all eight toys and leave the picture buttons alone.
+
+Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The hold gesture discourages accidental changes.
 
 Android's back gesture and back button do nothing during play, so a drag from the edge of the screen can't close the game. To leave, hold the gear and choose **Exit game**. The home gesture still works. To block that too, turn on Android's app pinning.
 

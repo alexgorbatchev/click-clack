@@ -28,7 +28,11 @@ static EVENTS: Mutex<Option<Sender<Event>>> = Mutex::new(None);
 
 enum Event {
     Pointer(Action, i32, f32, f32, Duration),
-    Playback(bool, bool),
+    Playback {
+        active: bool,
+        resting: bool,
+        outlines: bool,
+    },
     SurfaceAttached,
     Resize(Display),
     #[cfg(feature = "glossary")]
@@ -275,7 +279,14 @@ impl Play {
     fn event(&mut self, event: Event) {
         match event {
             Event::Pointer(action, id, x, y, now) => self.game.pointer(action, id, vec2(x, y), now),
-            Event::Playback(active, resting) => self.game.playback(active, resting),
+            Event::Playback {
+                active,
+                resting,
+                outlines,
+            } => {
+                self.game.outlines = outlines;
+                self.game.playback(active, resting);
+            }
             Event::Resize(display) => self.game.resize(display),
             Event::SurfaceAttached => self.surface_attached = true,
             #[cfg(feature = "glossary")]
@@ -536,8 +547,13 @@ extern "system" fn Java_com_alexgorbatchev_clickclack_Game_playback(
     _: JObject<'_>,
     active: bool,
     resting: bool,
+    outlines: bool,
 ) {
-    send(Event::Playback(active, resting));
+    send(Event::Playback {
+        active,
+        resting,
+        outlines,
+    });
 }
 
 #[unsafe(no_mangle)]

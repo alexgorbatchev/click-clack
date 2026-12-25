@@ -2,6 +2,8 @@
 
 The Android app runs on 64-bit ARM. The Rust game draws the same 3D scene in host tests, in the Android glossary camera and in the app. GPUI presents it on Android through a shared wgpu texture. The Android host supplies the surface, raw pointers for both hands, audio, haptics and the system settings dialog.
 
+Optional object outlines use the existing contact shadow pass. Opaque toy pixels mark the paint texture’s alpha channel. Translucent effects preserve that mask. The filter compares depth on opposite sides of each marked pixel so that a tilted surface stays clear and overlapping parts get a dark contour. This adds depth samples only when enabled and uses the same meshes, draw calls and render targets.
+
 ## Build and run
 
 Install Rust 1.98 or later with rustup, JDK 21, Bash, just, jq, zip, Android SDK platform 36, Build Tools 36, the NDK (tested with 28.2.13676358) and platform tools. Set `ANDROID_HOME` to the SDK directory and put `adb` on `PATH`. To select a particular NDK, set `ANDROID_NDK_HOME` to its directory.

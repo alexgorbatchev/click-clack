@@ -9,7 +9,11 @@ pub fn gpu() -> Renderer {
     Renderer::new(device, queue)
 }
 
-pub fn capture(renderer: &mut Renderer, scene: &mut Scene, name: &str) {
+pub fn capture(
+    renderer: &mut Renderer,
+    scene: &mut Scene,
+    name: &str,
+) -> (image::RgbaImage, Stats) {
     let (_, stats) = renderer.draw(scene);
     println!("{name} {stats:?}");
     assert!(stats.triangles <= TRIANGLE_LIMIT && stats.omitted == 0);
@@ -21,6 +25,7 @@ pub fn capture(renderer: &mut Renderer, scene: &mut Scene, name: &str) {
             .save(std::path::Path::new(&dir).join(format!("{name}.png")))
             .unwrap();
     }
+    (pixels, stats)
 }
 
 use crate::mechanisms::*;
@@ -417,6 +422,67 @@ fn slot(game: &mut Game, side: usize, index: usize) {
     finger(game, side, Action::Press, p);
     finger(game, side, Action::Release, p);
 }
+
+#[test]
+fn outlines_leave_a_steep_face_clear_and_trace_its_silhouette() {
+    let mut renderer = gpu();
+    let mut plate = |outlines| {
+        let mut scene = Scene::new([128, 128], 1.);
+        scene.with_outlines(outlines, |s| {
+            s.put("plane", at(64., 64., 0.) * yaw(75.) * size(240., 96., 1.));
+        });
+        renderer.draw(&mut scene);
+        renderer.photograph().unwrap()
+    };
+    let plain = plate(false);
+    let ink = plate(true);
+    for y in 20..108 {
+        for x in 36..92 {
+            assert_eq!(plain.get_pixel(x, y), ink.get_pixel(x, y));
+        }
+        for x in [33, 94] {
+            assert!(ink.get_pixel(x, y)[0] < plain.get_pixel(x, y)[0] / 2);
+        }
+    }
+}
+
+#[test]
+fn outlines_follow_both_toys_without_changing_the_shelf_or_budget() {
+    let mut renderer = gpu();
+    let mut game = Game::new(OPEN, Selection::default());
+    assert!(!game.outlines);
+    game.toys.door.bolt.set(0.);
+    game.toys.door.key.set(0.);
+    game.toys.door.swing.set(0.55);
+    let (plain, before) = capture(&mut renderer, &mut game.scene(), "fold-plain");
+    game.outlines = true;
+    let (ink, after) = capture(&mut renderer, &mut game.scene(), "fold-outlines");
+    assert_eq!(
+        (before.triangles, before.draws),
+        (after.triangles, after.draws)
+    );
+    let mut changed = [0; 2];
+    for (x, y, pixel) in plain.enumerate_pixels() {
+        let side = usize::from(x >= plain.width() / 2);
+        let local = game.layout.local(side, vec2(x as f32, y as f32));
+        if pixel != ink.get_pixel(x, y) {
+            assert!(local.y < 680., "outline on the shelf at {x}, {y}");
+            changed[side] += 1;
+        }
+    }
+    for count in changed {
+        assert!((5000..100000).contains(&count), "{count} changed pixels");
+    }
+    game.outlines = false;
+    let (restored, _) = capture(&mut renderer, &mut game.scene(), "fold-restored");
+    assert!(plain == restored);
+    game.playback(true, true);
+    let (rest, _) = capture(&mut renderer, &mut game.scene(), "sleep-plain");
+    game.outlines = true;
+    let (moon, _) = capture(&mut renderer, &mut game.scene(), "sleep-outlines");
+    assert!(rest == moon);
+}
+
 #[test]
 fn shelf() {
     let mut renderer = gpu();

@@ -85,6 +85,7 @@ pub struct Game {
     resting: bool,
     sounds: Sounds,
     pub show_settings: bool,
+    pub outlines: bool,
 }
 
 impl Game {
@@ -114,6 +115,7 @@ impl Game {
             resting: false,
             sounds: Sounds::default(),
             show_settings: false,
+            outlines: false,
         }
     }
 
@@ -294,7 +296,7 @@ impl Game {
             layout.with_pane(&mut scene, side, |s, shelf| {
                 let index = self.boards[side];
                 if !self.resting {
-                    self.toys.get(index).draw(s);
+                    s.with_outlines(self.outlines, |s| self.toys.get(index).draw(s));
                 }
                 shelf.draw(
                     s,

@@ -101,6 +101,21 @@ export const screens = [
     ]
   },
   {
+    "name": "Door with outlines",
+    "file": "door-with-outlines.webp",
+    "width": 409.99997,
+    "height": 889.0925,
+    "parts": [
+      {
+        "code": "G17",
+        "x": 5,
+        "y": 15.7,
+        "width": 400,
+        "height": 676
+      }
+    ]
+  },
+  {
     "name": "Train",
     "file": "train.webp",
     "width": 409.99997,
@@ -647,30 +662,37 @@ export const screens = [
       {
         "code": "G02",
         "x": 24,
-        "y": 217,
+        "y": 194,
         "width": 361,
-        "height": 506
+        "height": 552
       },
       {
         "code": "G03",
         "x": 44,
-        "y": 370,
+        "y": 393,
         "width": 318,
         "height": 198
       },
       {
         "code": "G04",
         "x": 42,
-        "y": 654,
+        "y": 677,
         "width": 326,
         "height": 36
       },
       {
         "code": "G06",
         "x": 43,
-        "y": 583,
+        "y": 606,
         "width": 323,
         "height": 46
+      },
+      {
+        "code": "G16",
+        "x": 46,
+        "y": 342,
+        "width": 132,
+        "height": 38
       }
     ]
   },

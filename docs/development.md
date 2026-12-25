@@ -2,7 +2,7 @@
 
 The Android app runs on 64-bit ARM. The Rust game draws the same 3D scene in host tests, in the Android glossary camera and in the app. GPUI presents it on Android through a shared wgpu texture. The Android host supplies the surface, raw pointers for both hands, audio, haptics and the system settings dialog.
 
-Optional object outlines use the existing contact shadow pass. Opaque toy pixels mark the paint texture’s alpha channel. Translucent effects preserve that mask. The filter compares depth on opposite sides of each marked pixel so that a tilted surface stays clear and overlapping parts get a dark contour. This adds depth samples only when enabled and uses the same meshes, draw calls and render targets.
+Optional object outlines use the existing contact shadow pass. The depth test leaves each visible part’s number in the paint texture’s alpha channel. Zero skips the filter on the shelf and when outlines are off. Each toy has 255 labels. Translucent effects preserve them. Comparing nearby labels draws light blue contours even where parts meet at the same height, without tracing every bevel. This adds texture samples only when enabled and uses the same meshes, draw calls and render targets.
 
 ## Build and run
 

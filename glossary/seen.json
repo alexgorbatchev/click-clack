@@ -504,9 +504,9 @@
     "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "shared": {
-    "src/scene.rs": "eb9f18932350",
+    "src/scene.rs": "ec014af4d108",
     "src/solid.wgsl": "963299f04be3",
-    "src/finish.wgsl": "c2e924ef6059",
+    "src/finish.wgsl": "6b0204355e9b",
     "src/meshes.rs": "d8fe5bf91d09",
     "src/renderer.rs": "923c793e63e2",
     "src/mechanisms.rs": "8eab127f5fd0",

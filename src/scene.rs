@@ -58,7 +58,7 @@ pub struct Scene {
     base: Mat4,
     clip: Vec4,
     radius: f32,
-    outlines: bool,
+    outline_id: u8,
     pub(crate) unit: f32,
     pub(crate) pixels: [u32; 2],
 }
@@ -70,7 +70,7 @@ impl Scene {
             base: Mat4::IDENTITY,
             clip: vec4(0., 0., pixels[0] as f32, pixels[1] as f32),
             radius: 0.,
-            outlines: false,
+            outline_id: 0,
             unit,
             pixels,
         }
@@ -101,10 +101,10 @@ impl Scene {
     }
 
     pub fn with_outlines(&mut self, enabled: bool, build: impl FnOnce(&mut Self)) {
-        let old = self.outlines;
-        self.outlines = enabled;
+        let old = self.outline_id;
+        self.outline_id = u8::from(enabled);
         build(self);
-        self.outlines = old;
+        self.outline_id = old;
     }
 
     /// A viewport in the current (axis-aligned) workbench.
@@ -158,10 +158,13 @@ impl Scene {
             .inverse()
             .transpose();
         let blend = tint.w < 1. || params.x >= 3. || (params.x == 1. && params.y > 0.);
-        // Only the opaque pass writes depth. Its spare alpha channel marks the
-        // visible toy pixels for the outline filter, leaving the shelf untouched.
+        // The opaque pass has a spare byte per pixel. Label each visible part
+        // within its toy, reserving zero for the shelf and disabled outlines.
         if !blend {
-            tint.w = f32::from(self.outlines);
+            tint.w = f32::from(self.outline_id) / 255.;
+            if self.outline_id != 0 {
+                self.outline_id = self.outline_id.wrapping_add(1).max(1);
+            }
         }
         self.items.push(Item {
             name,

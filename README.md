@@ -71,7 +71,7 @@ You can cancel a download before installation starts. An update check leaves the
 
 <img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptics, object outlines, play time, the installed version and Check for updates">
 
-Hold the gear for about two seconds to change the play settings. To make overlapping parts easier to see, tick **Object outlines** and tap **Start play**. Outlines are off by default. They follow the moving parts on all eight toys and leave the picture buttons alone.
+Hold the gear for about two seconds to change the play settings. To make overlapping parts easier to see, tick **Object outlines** and tap **Start play**. Outlines are off by default. The light blue lines follow the moving parts on all eight toys and leave the picture buttons alone.
 
 Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The hold gesture discourages accidental changes.
 

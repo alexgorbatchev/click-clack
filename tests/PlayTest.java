@@ -30,6 +30,7 @@ public class PlayTest extends Game {
   static boolean exited;
   boolean begun;
   boolean fallback;
+  boolean focusReturned;
   volatile boolean destroyed, drawn;
   final Set<String> cues = ConcurrentHashMap.newKeySet();
 
@@ -45,6 +46,7 @@ public class PlayTest extends Game {
   @Override
   public void onWindowFocusChanged(boolean focus) {
     super.onWindowFocusChanged(focus);
+    focusReturned = focus;
     if (focus && !begun) {
       begun = true;
       new Thread(this::run, "playthrough").start();
@@ -195,6 +197,29 @@ public class PlayTest extends Game {
                 && drawn
                 && !prefs.contains("starting"));
     if (fallback) check(prefs.getBoolean("gl", false), "driver fallback");
+  }
+
+  // Layout changes before the replacement surface presents. A focus change
+  // during rotation cancels touches, including a hold on the settings gear.
+  void rotate(int orientation, int width, int height) throws Exception {
+    ui(
+        () -> {
+          drawn = false;
+          focusReturned = false;
+          setRequestedOrientation(orientation);
+        });
+    await(
+        "first frame after rotation",
+        () -> view.getWidth() == width && view.getHeight() == height && drawn && hasWindowFocus());
+    picture();
+    // Android may transfer focus to the rotation animation after the first
+    // frame. With transitions disabled the window can keep focus throughout.
+    long end =
+        SystemClock.uptimeMillis()
+            + getResources().getInteger(android.R.integer.config_longAnimTime);
+    await(
+        "rotation focus",
+        () -> hasWindowFocus() && (focusReturned || SystemClock.uptimeMillis() >= end));
   }
 
   // Only the test application points at this device-local feed.
@@ -372,8 +397,7 @@ public class PlayTest extends Game {
     check(screens.size() == 8, "distinct toy screens");
     check(cues.contains("click") && cues.contains("bell"), "native feedback " + cues);
     check(sounds.keySet().containsAll(cues), "missing samples for " + cues);
-    ui(() -> setRequestedOrientation(SCREEN_ORIENTATION_LANDSCAPE));
-    await("rotation", () -> view.getWidth() == 2342 && hasWindowFocus());
+    rotate(SCREEN_ORIENTATION_LANDSCAPE, 2342, 1080);
     ui(
         () -> {
           tap(430, 640);
@@ -402,8 +426,7 @@ public class PlayTest extends Game {
             prefs.getInt("board", -1) == 6
                 && prefs.getInt("other", -1) == 7
                 && prefs.getInt("focus", -1) == 1);
-    ui(() -> setRequestedOrientation(SCREEN_ORIENTATION_PORTRAIT));
-    await("return upright", () -> view.getHeight() == 2342 && hasWindowFocus());
+    rotate(SCREEN_ORIENTATION_PORTRAIT, 1080, 2342);
     ui(
         () -> {
           tap(857, 2214);

@@ -39,11 +39,13 @@ The indexed meshes in `assets/toys.mesh` are checked in. To regenerate them from
 
 One frame has a budget of 2,000,000 triangles across both boards, the picture tabs and the final screen passes. Every copy of a part counts. The renderer skips a part that would exceed the limit. Scene tests and glossary captures fail on any omission. The rendering path uses a depth buffer for visibility and contact shadows, then sends the finished image to GPUI without copying it back to the CPU. Only the tests and glossary camera read pixels back.
 
+The renderer keeps the last finished picture. When a part moves, appears or disappears, it marks both the old and new positions for repainting. It includes shadows, light blue outlines and any neighbouring surfaces those effects sample. The two sides can update independently. A resize or a change of scale repaints the screen. For an opaque part facing the player, the renderer skips triangles that face away. A tilting door still uses the whole mesh.
+
 After a surface is attached, the game requests 60 Hz on Android 11 or later. Android chooses the actual refresh rate. A motionless board stops scheduling animation frames until input or a change to the window wakes it.
 
 ## Physics
 
-The marble run, chain wall and rocket each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides elapsed play time into steps of at most 1/120 second. Continuous collision detection keeps fast shots on the rails.
+The marble run, chain wall and rocket each have a Rapier 2D world. Their loose parts move in the plane of the board. The renderer places 3D meshes at the simulated positions and angles. One metre spans 100 board units, with gravity pointing down the screen. Each update divides up to 250 ms of play time into steps of at most 1/120 second. A tap first advances moving toys to the time of contact so the hit test accounts for movement since the last frame. Returning from the background starts a fresh clock. Continuous collision detection keeps fast shots on the rails.
 
 Marbles push the pinwheel paddles and strike the three bell clappers on their way to the cup. The pinwheel axle can rise to give the marble clearance. Each bell swings on a hinge. A sensor counts the marbles that reach the cup.
 

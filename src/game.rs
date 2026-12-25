@@ -171,6 +171,12 @@ impl Game {
                 if self.hands[side].is_some() {
                     return;
                 }
+                // A moving toy can have cleared a chute or finished a reset
+                // since the last display frame. Hit-test at the tap's time.
+                if !self.resting && self.last.is_some_and(|last| last < now) {
+                    self.advance_toys(now);
+                    self.last = Some(now);
+                }
                 let point = self.layout.local(side, pos);
                 let target = if (0. ..=400.).contains(&point.x) && (0. ..=676.).contains(&point.y) {
                     if self.resting {
@@ -272,20 +278,28 @@ impl Game {
             }
         }
         if !self.resting {
-            let dt = now
-                .saturating_sub(self.last.unwrap_or(now))
-                .as_secs_f32()
-                .min(0.08);
-            for side in self.layout.sides(self.focus) {
-                let index = self.boards[side];
-                self.sounds.quiet_motor = index >= 6 && self.hands.iter().all(Option::is_none);
-                let toy = self.toys.get(index);
-                toy.step(dt, &mut self.sounds);
-                animate |= toy.moving();
-            }
+            animate |= self.advance_toys(now);
         }
         self.last = animate.then_some(now);
         animate
+    }
+
+    fn advance_toys(&mut self, now: Duration) -> bool {
+        let mut moving = false;
+        // Slow tablets can miss several refreshes in a row. Catch up
+        // through 4 fps, bounding a stall at 30 integration steps per toy.
+        let dt = now
+            .saturating_sub(self.last.unwrap_or(now))
+            .as_secs_f32()
+            .min(0.25);
+        for side in self.layout.sides(self.focus) {
+            let index = self.boards[side];
+            self.sounds.quiet_motor = index >= 6 && self.hands.iter().all(Option::is_none);
+            let toy = self.toys.get(index);
+            toy.step(dt, &mut self.sounds);
+            moving |= toy.moving();
+        }
+        moving
     }
 
     pub fn scene(&mut self) -> Scene {

@@ -37,19 +37,31 @@ pub fn color(rgb: u32, alpha: f32) -> Vec4 {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
+#[derive(Clone, Copy, PartialEq, Pod, Zeroable)]
 pub(crate) struct Instance {
-    model: [[f32; 4]; 4],
+    pub(crate) model: [[f32; 4]; 4],
     normal: [[f32; 4]; 3],
-    clip: [f32; 4],
+    pub(crate) clip: [f32; 4],
     tint: [f32; 4],
     pub(crate) params: [f32; 4],
 }
 
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Item {
     pub name: &'static str,
     pub instance: Instance,
     pub blend: bool,
+}
+
+impl Item {
+    // Opaque parts batch by mesh. All translucent parts retain their compositing order.
+    pub fn sort_key(&self) -> (bool, &'static str) {
+        if self.blend {
+            (true, "")
+        } else {
+            (false, self.name)
+        }
+    }
 }
 
 /// A frame contains all visible toys, so there is one budget even on an open foldable.

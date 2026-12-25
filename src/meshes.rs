@@ -1,7 +1,7 @@
 //! The archive is generated at authoring time. There is no Blender or mesh construction
 //! dependency on the phone. Index offsets are global so GLES needs no base-vertex support.
 use bytemuck::{Pod, Zeroable};
-use glam::vec3;
+use glam::{Vec3, vec3};
 use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 use std::{collections::HashMap, ops::Range};
 
@@ -14,10 +14,48 @@ pub struct Vertex {
     surface: [u8; 4],
 }
 
+// Y points down in the archive. Keep seams, edge-on faces and bevels unless
+// both the projected winding and all three normals face away from the player.
+fn faces_away(face: [&Vertex; 3]) -> bool {
+    if face.iter().any(|v| v.normal[2] >= 0) {
+        return false;
+    }
+    let [[x, y, ..], [u, v, ..], [s, t, ..]] = face.map(|v| v.position.map(i64::from));
+    (u - x) * (t - y) > (v - y) * (s - x)
+}
+
+/// Local bounds include the exact quantized positions consumed by the vertex shader.
+pub struct Part {
+    pub indices: Range<u32>,
+    pub front: Range<u32>,
+    pub center: Vec3,
+    pub half: Vec3,
+}
+
+impl Part {
+    fn new(front: Range<u32>, end: u32, vertices: &[Vertex]) -> Self {
+        let mut low = Vec3::splat(f32::INFINITY);
+        let mut high = Vec3::splat(f32::NEG_INFINITY);
+        for v in vertices {
+            let [x, y, z, grid] = v.position;
+            let divisor = if grid == 1 { 2400. } else { 24. };
+            let p = vec3(x as f32, y as f32, z as f32) / divisor;
+            low = low.min(p);
+            high = high.max(p);
+        }
+        Self {
+            indices: front.start..end,
+            front,
+            center: (low + high) * 0.5,
+            half: (high - low) * 0.5,
+        }
+    }
+}
+
 pub struct Meshes {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
-    pub parts: HashMap<String, Range<u32>>,
+    pub parts: HashMap<String, Part>,
 }
 
 fn count(input: &mut &[u8]) -> usize {
@@ -31,7 +69,7 @@ fn count(input: &mut &[u8]) -> usize {
 }
 
 impl Meshes {
-    pub fn load() -> Self {
+    pub fn load(cull: bool) -> Self {
         let data =
             decompress_to_vec_zlib_with_limit(include_bytes!("../assets/toys.mesh"), 64 << 20)
                 .expect("embedded mesh archive");
@@ -42,6 +80,7 @@ impl Meshes {
             indices: Vec::with_capacity(data.len() / 7),
             parts: HashMap::new(),
         };
+        let mut back = Vec::new();
         for _ in 0..count(&mut input) {
             let key = input.split_off(..24).expect("mesh name");
             let name = std::str::from_utf8(key)
@@ -58,19 +97,47 @@ impl Meshes {
                 .vertices
                 .extend_from_slice(bytemuck::cast_slice(bytes));
             let bytes = input.split_off(..k * 4).expect("index span");
-            meshes.indices.extend(
-                bytemuck::cast_slice::<_, u32>(bytes)
-                    .iter()
-                    .map(|i| i + base),
-            );
-            meshes
-                .parts
-                .insert(name.to_owned(), start..meshes.indices.len() as u32);
+            // Blended stars, planets and steam need the original face order.
+            // The thin door leaf and bell cap expose both sides at their seams.
+            let two_sided = !cull
+                || matches!(
+                    name,
+                    "star"
+                        | "puff"
+                        | "moon"
+                        | "rk_planet"
+                        | "rk_world0"
+                        | "rk_world1"
+                        | "leaf"
+                        | "bellcap"
+                );
+            for face in bytemuck::cast_slice::<_, [u32; 3]>(bytes) {
+                let tri = face.map(|i| i + base);
+                if !two_sided && faces_away(tri.map(|i| &meshes.vertices[i as usize])) {
+                    back.extend(tri);
+                } else {
+                    meshes.indices.extend(tri);
+                }
+            }
+            // Upright parts draw just the prefix. A tilted part can expose the
+            // back too, so keep it in the same buffer, after the visible faces.
+            let end = meshes.indices.len() as u32;
+            meshes.indices.append(&mut back);
+            meshes.add_part(name, base, start..end);
         }
         assert!(input.is_empty());
         meshes.patch("plane", 1);
         meshes.patch("plush", 48);
         meshes
+    }
+
+    fn add_part(&mut self, name: &str, base: u32, front: Range<u32>) {
+        let part = Part::new(
+            front,
+            self.indices.len() as u32,
+            &self.vertices[base as usize..],
+        );
+        self.parts.insert(name.to_owned(), part);
     }
 
     // The fabric is stretched across a padded belly, head and muzzle. A regular
@@ -130,7 +197,6 @@ impl Meshes {
                 }
             }
         }
-        self.parts
-            .insert(name.to_owned(), start..self.indices.len() as u32);
+        self.add_part(name, base, start..self.indices.len() as u32);
     }
 }

@@ -1,5 +1,11 @@
-use crate::{marbles::NOTES, mechanisms::*, scene::*};
+use crate::{
+    marbles::NOTES,
+    mechanisms::*,
+    physics::{self, Ball},
+    scene::*,
+};
 use glam::{Vec2, vec2};
+use rapier2d::prelude::{ColliderBuilder, PhysicsWorld, Pose, RigidBodyBuilder, RigidBodyHandle};
 use std::f32::consts::PI;
 
 const WORLDS: [(f32, f32, f32, f32); 3] = [
@@ -8,11 +14,16 @@ const WORLDS: [(f32, f32, f32, f32); 3] = [
     (296., 27., 0.42, 620.),
 ];
 const HOME: [Vec2; 2] = [vec2(76., 84.), vec2(326., 196.)];
+const RADIUS: f32 = 13.;
+// A spinning saucer sweeps a 47-unit radius. Leave one ball diameter
+// between it and the window rim, even when the claw waves it around.
+const MARGIN: f32 = 47. + 2. * RADIUS + 4.;
 const LIGHTS: [u32; 4] = [0xff5038, 0x48a8ff, 0x70f060, 0xffc840];
 
 #[derive(Clone, Copy)]
 pub struct Flight {
     pub center: Vec2,
+    pub roll: f32,
     pub height: f32,
     pub drift: f32,
 }
@@ -36,6 +47,13 @@ pub struct Saucer {
     pub held: bool,
 }
 impl Saucer {
+    fn center(&self) -> Vec2 {
+        (self.pos - vec2(0., 14. * bounce(self.hop)))
+            .clamp(Vec2::splat(MARGIN), vec2(400., 414.) - MARGIN)
+    }
+    fn roll(&self) -> f32 {
+        360. * ease(self.turn)
+    }
     fn poke(&mut self, fx: &mut Sounds) {
         if self.wait > 0. {
             return;
@@ -48,61 +66,106 @@ impl Saucer {
 }
 
 pub struct Glow {
-    pub color: usize,
-    pub pos: Vec2,
-    pub velocity: Vec2,
+    pub ball: Ball,
     pub left: f32,
     wait: f32,
 }
-impl Glow {
-    fn fly(&mut self, dt: f32, depth: f32, fx: &mut Sounds) {
-        self.left -= dt;
-        fade(&mut self.wait, dt);
-        self.velocity.y += dt * 620. * (1. - depth);
-        self.velocity = self.velocity.clamp_length_max(520.);
-        self.pos += dt * self.velocity;
-        if !(16. ..=384.).contains(&self.pos.x) {
-            self.pos.x = self.pos.x.clamp(16., 384.);
-            self.velocity.x *= -1.;
+
+struct Sky {
+    ship: RigidBodyHandle,
+    saucers: [RigidBodyHandle; 2],
+    planets: [RigidBodyHandle; 3],
+    synced: bool,
+}
+
+impl Sky {
+    fn new(world: &mut PhysicsWorld) -> Self {
+        // Leave room for the controls beneath the window.
+        for (p, w, h) in [
+            (vec2(-47., 207.), 50., 250.),
+            (vec2(447., 207.), 50., 250.),
+            (vec2(200., -47.), 200., 50.),
+            (vec2(200., 461.), 200., 50.),
+        ] {
+            world.insert_collider(
+                ColliderBuilder::cuboid(w, h).translation(p).friction(0.),
+                None,
+            );
         }
-        if self.pos.y < 16. {
-            self.pos.y = 16.;
-            self.velocity.y = self.velocity.y.abs();
+
+        // The lathed hull and two fins turn together through the boost loop.
+        let profile = [
+            (-92., 2.),
+            (-66., 24.),
+            (-44., 35.),
+            (-16., 42.),
+            (14., 44.),
+            (46., 41.),
+            (76., 34.),
+            (94., 28.),
+        ];
+        let hull = profile
+            .map(|(y, x)| [vec2(x, y), vec2(-x, y)])
+            .as_flattened()
+            .to_vec();
+        let (ship, _) = world.insert(
+            RigidBodyBuilder::kinematic_position_based(),
+            ColliderBuilder::convex_hull(&hull).expect("solid rocket hull"),
+        );
+        for side in [-1., 1.] {
+            let fin =
+                [(30., 42.), (60., 82.), (60., 112.), (27., 96.)].map(|(x, y)| vec2(side * x, y));
+            world.insert_collider(
+                ColliderBuilder::convex_hull(&fin).expect("solid fin"),
+                Some(ship),
+            );
         }
-        if self.pos.y > 398. {
-            self.pos.y = 398.;
-            if self.velocity.y > 90. {
-                fx.play("tap");
-            }
-            self.velocity.y = if self.velocity.y < 40. && depth < 0.5 {
-                0.
-            } else {
-                -self.velocity.y.abs() * (0.72 + 0.28 * depth)
-            };
-            if depth < 0.5 {
-                self.velocity.x *= 0.9;
-            }
+        let saucers = HOME.map(|p| {
+            let (body, _) = world.insert(
+                RigidBodyBuilder::kinematic_position_based().translation(p),
+                ColliderBuilder::capsule_x(30., 15.).translation(vec2(0., 10.)),
+            );
+            world.insert_collider(
+                ColliderBuilder::ball(20.).translation(vec2(0., -14.)),
+                Some(body),
+            );
+            body
+        });
+        let planets = WORLDS.map(|(_, r, _, _)| {
+            world
+                .insert(
+                    RigidBodyBuilder::kinematic_position_based(),
+                    ColliderBuilder::ball(r),
+                )
+                .0
+        });
+        Self {
+            ship,
+            saucers,
+            planets,
+            synced: false,
         }
     }
-    fn bounce(&mut self, center: Vec2, r: f32, fx: &mut Sounds) -> bool {
-        let v = self.pos - center;
-        let d = v.length();
-        if d >= r || d < 0.01 {
-            return false;
+
+    fn follow(&mut self, world: &mut PhysicsWorld, ship: Flight, saucers: &[Saucer; 2]) {
+        let mut guide = |handle, pos, degrees: f32, active| {
+            let body = &mut world.bodies[handle];
+            let pose = Pose::new(pos, degrees.to_radians());
+            // Reappearing and wrapping at the edge must never sweep across the window.
+            if !self.synced || !body.is_enabled() || body.translation().distance(pos) > 100. {
+                body.set_position(pose, true);
+            }
+            body.set_enabled(active);
+            body.set_next_kinematic_position(pose);
+        };
+        guide(self.ship, ship.center, ship.roll, true);
+        for (body, ufo) in self.saucers.into_iter().zip(saucers) {
+            guide(body, ufo.center(), ufo.roll(), true);
         }
-        let normal = v / d;
-        self.pos = center + normal * r;
-        let into = -self.velocity.dot(normal);
-        if into <= 0. {
-            return false;
+        for (i, body) in self.planets.into_iter().enumerate() {
+            guide(body, ship.planet(i), 0., ship.depth() > 0.5);
         }
-        self.velocity += 1.8 * into * normal;
-        if into < 60. || self.wait > 0. {
-            return false;
-        }
-        self.wait = 0.25;
-        fx.play("tap");
-        true
+        self.synced = true;
     }
 }
 
@@ -113,6 +176,8 @@ pub struct Burst {
 }
 
 pub struct Space {
+    pub world: Box<PhysicsWorld>,
+    sky: Sky,
     pub saucers: [Saucer; 2],
     pub worlds: [Spring; 3],
     pub balls: Vec<Glow>,
@@ -130,7 +195,10 @@ pub struct Space {
 
 impl Default for Space {
     fn default() -> Self {
+        let mut world = physics::board(620.);
         Self {
+            sky: Sky::new(&mut world),
+            world,
             saucers: HOME.map(|pos| Saucer {
                 pos,
                 ..Default::default()
@@ -169,24 +237,23 @@ impl Space {
 
     pub fn touch(&mut self, p: Vec2, ship: Flight, fx: &mut Sounds) -> bool {
         for ball in &mut self.balls {
-            if ball.pos.distance(p) > 30. {
+            let pos = ball.ball.center(&self.world);
+            if pos.distance(p) > 30. {
                 continue;
             }
-            ball.velocity = vec2(
-                (ball.pos.x - p.x) * 6. + self.random.unit() * 120. - 60.,
-                -330.,
-            );
+            let vx = (pos.x - p.x) * 6. + self.random.unit() * 120. - 60.;
+            self.world.bodies[ball.ball.body].set_linvel(vec2(vx, -330.), true);
             self.sing(fx);
             return true;
         }
         for saucer in &mut self.saucers {
-            if saucer.pos.distance(p) > 48. {
+            if saucer.center().distance(p) > 48. {
                 continue;
             }
             saucer.poke(fx);
-            let pos = saucer.pos + vec2(0., 24.);
+            let pos = saucer.center() + vec2(0., 39.);
             let vx = self.random.unit() * 160. - 80.;
-            self.drop(pos, vec2(vx, 60.));
+            self.drop(ship, pos, vec2(vx, 60.));
             return true;
         }
         if ship.depth() > 0.4 {
@@ -206,29 +273,47 @@ impl Space {
         }
         self.twinkles.push((p, 1.));
     }
-    pub fn drop(&mut self, pos: Vec2, velocity: Vec2) {
+    pub fn drop(&mut self, ship: Flight, pos: Vec2, velocity: Vec2) {
+        let world = &mut *self.world;
+        if !self.sky.synced {
+            // The sky keeps moving while the empty physics world is asleep.
+            self.sky.follow(world, ship, &self.saucers);
+            world
+                .bodies
+                .propagate_modified_body_positions_to_colliders(&mut world.colliders);
+        }
+        let Some(pos) = physics::free_spot(world, pos, RADIUS, 8, |p| {
+            (16. ..=384.).contains(&p.x) && (16. ..=398.).contains(&p.y)
+        }) else {
+            return;
+        };
         if self.balls.len() >= 12 {
-            self.balls.remove(0);
+            let old = self.balls.remove(0);
+            world.remove_body(old.ball.body);
         }
         self.balls.push(Glow {
-            color: self.hue,
-            pos,
-            velocity,
+            ball: Ball::new(world, self.hue, pos, velocity, RADIUS, 0.86),
             left: 14.,
             wait: 0.,
         });
         self.hue = (self.hue + 1) % 4;
     }
     pub fn spill(&mut self, ship: Flight, fx: &mut Sounds) {
+        let axis = Vec2::from_angle(ship.roll.to_radians());
         for side in [-1., 1.] {
             let speed = 170. + 80. * self.random.unit();
             self.drop(
-                ship.center + vec2(side * 66., 0.),
-                vec2(side * speed, -120.),
+                ship,
+                ship.center + axis * (side * 66.),
+                axis.rotate(vec2(side * speed, -120.)),
             );
         }
         let vx = self.random.unit() * 120. - 60.;
-        self.drop(ship.center - vec2(0., 122.), vec2(vx, -210.));
+        self.drop(
+            ship,
+            ship.center - axis.perp() * 112.,
+            axis.rotate(vec2(vx, -210.)),
+        );
         fx.play("pop");
     }
 
@@ -294,7 +379,17 @@ impl Space {
                 fx.play("click");
             }
             self.length += (104. - self.length) * (1. - (-7. * dt).exp());
-            let delta = pivot + (self.length + 26.) * Vec2::from_angle(angle) - ufo.pos;
+            let direction = Vec2::from_angle(angle);
+            // Retract before the claw itself goes past the passenger.
+            let available = if direction.x > 0. {
+                400. - MARGIN - pivot.x
+            } else {
+                pivot.x - MARGIN
+            };
+            self.length = self
+                .length
+                .min((available / direction.x.abs().max(0.001) - 26.).max(0.));
+            let delta = pivot + (self.length + 26.) * direction - ufo.pos;
             ufo.away += delta;
             ufo.pos += delta;
         } else {
@@ -324,10 +419,11 @@ impl Space {
                 }
             }
             let shift = i as f32 * 0.2;
+            let sweep = 13. * (1. - (self.roam * (0.7 + shift)).cos());
             ufo.pos = HOME[i]
                 + ufo.away
                 + vec2(
-                    26. * (self.roam * (0.7 + shift)).sin(),
+                    if i == 0 { sweep } else { -sweep },
                     18. * (self.roam * (1.1 - shift)).sin(),
                 );
         }
@@ -354,32 +450,62 @@ impl Space {
                 }
             }
             for ball in &mut self.balls {
-                let v = ball.pos - burst.pos;
+                let v = ball.ball.center(&self.world) - burst.pos;
                 let d = v.length().max(20.);
                 if d <= 130. {
-                    ball.velocity += v / d * 260.;
+                    self.world.bodies[ball.ball.body].apply_impulse(v / d * 260., true);
                 }
             }
         }
         self.bursts.retain(|b| b.age <= 1.3);
-        for ball in &mut self.balls {
-            ball.fly(dt, ship.depth(), fx);
-            ball.bounce(ship.center - vec2(0., 42.), 48., fx);
-            ball.bounce(ship.center + vec2(0., 42.), 54., fx);
-            for ufo in &mut self.saucers {
-                if ball.bounce(ufo.pos, 42., fx) {
-                    ufo.poke(fx);
-                }
-            }
-            if ship.depth() > 0.5 {
-                for (i, w) in self.worlds.iter_mut().enumerate() {
-                    if ball.bounce(ship.planet(i), WORLDS[i].1 + 10., fx) {
-                        wobble(w, fx);
-                    }
-                }
-            }
+        self.collide(dt, ship, fx);
+    }
+
+    fn collide(&mut self, dt: f32, ship: Flight, fx: &mut Sounds) {
+        if self.balls.is_empty() || dt <= 0. {
+            self.sky.synced = false;
+            return;
         }
-        self.balls.retain(|b| b.left > 0.);
+        let world = &mut self.world;
+        self.sky.follow(world, ship, &self.saucers);
+        world.gravity.y = 620. * (1. - ship.depth());
+        world.integration_parameters.dt = dt;
+        world.step();
+        self.balls.retain_mut(|glow| {
+            glow.left -= dt;
+            let ball = &glow.ball;
+            if glow.left <= 0. {
+                world.remove_body(ball.body);
+                return false;
+            }
+            let body = &mut world.bodies[ball.body];
+            if body.linvel().length_squared() > 520. * 520. {
+                body.set_linvel(body.linvel().clamp_length_max(520.), true);
+            }
+            fade(&mut glow.wait, dt);
+            if glow.wait == 0. {
+                for (other, impulse) in ball.contacts(world) {
+                    if impulse < 70. {
+                        continue;
+                    }
+                    if let Some(parent) = world.colliders[other].parent() {
+                        if let Some(i) = self.sky.saucers.iter().position(|&h| h == parent) {
+                            self.saucers[i].poke(fx);
+                        } else if let Some(i) = self.sky.planets.iter().position(|&h| h == parent) {
+                            wobble(&mut self.worlds[i], fx);
+                        } else if world.bodies[parent].is_dynamic()
+                            && parent.into_raw_parts().0 < ball.body.into_raw_parts().0
+                        {
+                            continue; // One tap per pair.
+                        }
+                    }
+                    fx.play("tap");
+                    glow.wait = 0.25;
+                    break;
+                }
+            }
+            true
+        });
     }
     pub fn moving(&self) -> bool {
         self.grab >= 0.
@@ -492,7 +618,7 @@ impl Space {
             }
         }
         for (i, ufo) in self.saucers.iter().enumerate() {
-            let p = ufo.pos;
+            let p = ufo.center();
             s.glow(
                 LIGHTS[2 + i],
                 p.x,
@@ -503,7 +629,7 @@ impl Space {
             );
             s.put(
                 ["rk_ufo0", "rk_ufo1"][i],
-                at(p.x, p.y - 14. * bounce(ufo.hop), -32.) * spin(360. * ease(ufo.turn)),
+                at(p.x, p.y, -32.) * spin(ufo.roll()),
             );
         }
         if self.grab >= 0. {
@@ -522,14 +648,102 @@ impl Space {
 
     pub fn lights(&self, s: &mut Scene) {
         for b in &self.balls {
-            let r = 13. * clamp(b.left * 2.);
-            s.glow(LIGHTS[b.color], b.pos.x, b.pos.y, 110., 2.6 * r, 0.75);
-            s.marble(b.color, b.pos, 127., r);
+            let r = RADIUS * clamp(b.left * 2.);
+            let p = b.ball.center(&self.world);
+            s.glow(LIGHTS[b.ball.color], p.x, p.y, 110., 2.6 * r, 0.75);
+            s.marble(b.ball.color, p, 127., r);
         }
         for &(p, left) in &self.twinkles {
             let diameter = 30. * (PI * left).sin().max(0.);
             s.glow(0xffa02c, p.x, p.y, 144., diameter, 0.6 * left);
             s.put("star", at(p.x, p.y, 147.) * scale(diameter / 50.));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rocket::Rocket;
+
+    #[test]
+    fn climbing_activates_planet_contacts_and_removes_gravity() {
+        for height in [0., 1.] {
+            let mut space = Space::default();
+            let mut fx = Sounds::default();
+            let ship = Flight {
+                height,
+                ..Rocket::default().flight()
+            };
+            space.drop(ship, vec2(185., 110.), vec2(-230., 0.));
+            for _ in 0..24 {
+                space.advance(1. / 120., ship, &mut fx);
+            }
+            let v = space.world.bodies[space.balls[0].ball.body].linvel();
+            if height == 0. {
+                assert!(v.x < 0. && v.y > 100.);
+                assert!(!space.worlds[0].moving());
+            } else {
+                assert!(v.x > 0. && v.y.abs() < 1.);
+                assert!(space.worlds[0].moving());
+            }
+        }
+    }
+
+    #[test]
+    fn a_second_release_clears_the_first_balls() {
+        let mut rocket = Rocket::default();
+        let mut fx = Sounds::default();
+        for _ in 0..4 {
+            rocket.space.spill(rocket.flight(), &mut fx);
+            rocket.step(0.05, &mut fx);
+        }
+        let space = &rocket.space;
+        assert_eq!(space.balls.len(), 12);
+        for (i, a) in space.balls.iter().enumerate() {
+            let p = a.ball.center(&space.world);
+            for b in &space.balls[..i] {
+                let q = b.ball.center(&space.world);
+                assert!(p.distance(q) > 25., "overlap at {p} and {q}");
+            }
+        }
+    }
+
+    #[test]
+    fn spinning_hardware_cannot_drive_the_balls_out_of_the_window() {
+        for fps in [30, 60, 90, 120, 144] {
+            let mut rocket = Rocket::default();
+            let mut fx = Sounds::default();
+            let base = rocket.space.world.bodies.len();
+            rocket.lever.set(1.);
+            for frame in 0..1800 {
+                if frame % 42 == 0 {
+                    rocket.steer.target = if frame % 84 == 0 { 105. } else { -105. };
+                    rocket.space.spill(rocket.flight(), &mut fx);
+                    rocket.space.fireworks();
+                    rocket.space.reach(rocket.flight(), &mut fx);
+                }
+                if frame == 100 || frame == 340 {
+                    rocket.press(vec2(324., 584.), &mut fx);
+                    rocket.release(Touch::default(), false, &mut fx);
+                }
+                rocket.step(1. / fps as f32, &mut fx);
+                for glow in &rocket.space.balls {
+                    let p = glow.ball.center(&rocket.space.world);
+                    assert!(
+                        (8. ..392.).contains(&p.x) && (8. ..409.).contains(&p.y),
+                        "{fps} frame {frame}: {p}"
+                    );
+                }
+                assert_eq!(
+                    rocket.space.world.bodies.len(),
+                    base + rocket.space.balls.len()
+                );
+            }
+            rocket.lever.set(0.);
+            rocket.step(16., &mut fx);
+            assert!(!rocket.moving());
+            assert_eq!(rocket.space.world.bodies.len(), base);
         }
     }
 }

@@ -16,6 +16,7 @@ mod latches;
 mod lift;
 mod marbles;
 mod mechanisms;
+mod physics;
 mod pinball;
 mod railway;
 mod rocket;

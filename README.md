@@ -60,12 +60,12 @@ You can cancel a download before installation starts. An update check leaves the
 
 - **Door** — Slide the red bolt left, turn the blue key sideways and pull the yellow handle. Taps also work. Close the door for a different animal. Try the handle with either lock engaged to hear it rattle.
 - **Train** — Tap the signal lights to start or stop the train. Push the train in either direction, even on red. Lift the striped barrier by hand or use the yellow lever. Tap the engine for a whistle and the red button for a bell.
-- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Tap the gate to release the queue. Marbles spin the pinwheel and ring three bells on their way down. Sweep a finger across the bells to play them in either direction.
+- **Marbles** — Pick the next colour at the bottom, then press the red dispenser. Marbles roll together and bunch up against the gate. Tap it to let them through, or close it partway through the queue. They spin the pinwheel and ring three bells on their way down. Sweep a finger across the bells to play them in either direction.
 - **Ferris wheel** — Flip the switches to light the bulbs. Each colour plays its own note as it passes the bell. Turn the crank or spin the wheel by hand. Quick taps add speed and holding still brakes the ride. Tap a cabin to make its passenger hop. Light the whole border to ring the bell and make everyone jump.
 - **Lift** — Press a coloured button to send the lift to that floor. Whoever is riding gets off and whoever is waiting gets on. Press several buttons to queue the stops, or carry the cabin up and down by hand.
 - **Latches** — Lift the hook, turn the dial to the star, press all three buttons and steer the knob around its slot. Each door pops ajar when its latch is undone. Closing a door fastens it again, and the animals trade places. Open all four for a shower of stars.
-- **Rocket** — Slide the throttle to fly higher or come back down to land. Drag the sky to steer. Lift the striped guard and press the red button to launch straight into a loop. The other buttons work the lights, the landing legs, a horn, a robot arm that catches flying saucers, fireworks and a hatch full of glowing balls. Tap the saucers, planets and balls too. Each landing brings a new pilot.
-- **Chain reaction** — Press the star to set off everything at once, or tap each gadget individually. Fire the cannon, hit the bumpers, tip the seesaw, pop the toast, open the toy box, topple the dominoes, ring the bell, spin the fan or open the trapdoor. Rolling balls trigger them as well, so one shot can keep the wall busy for half a minute. Hold the cannon to keep firing, or touch bare wood to drop a ball there.
+- **Rocket** — Slide the throttle to fly higher or come back down to land. Drag the sky to steer. Lift the striped guard and press the red button to launch straight into a loop. The other buttons work the lights, the landing legs, a horn, a robot arm that catches flying saucers, fireworks and a hatch full of glowing balls. Tap a ball to bat it into another one. They bounce off the rocket, saucers and planets, and drift as gravity fades. Each landing brings a new pilot.
+- **Chain reaction** — Press the star to set off a sequence, or tap each gadget individually. Fire the cannon, hit the bumpers, tip the seesaw, pop the toast, open the toy box, topple the dominoes, ring the bell, spin the fan or open the trapdoor. Hold the cannon to keep firing, or touch bare wood to drop a ball. Try knocking over a domino in the middle of the row. Each falling tile has to reach the next one to ring the bell.
 
 # Configuration
 
@@ -87,4 +87,4 @@ See [Build and run](docs/development.md#build-and-run), [Artwork and rendering](
 
 # Licenses
 
-The APK includes notices for the [GPUI renderer](notices/gpui-wgpu.txt), [Android physics lab](notices/physics-lab.txt) and [mobile updater](https://github.com/alexgorbatchev/gpui-mobile-updater/blob/741e123a3b4b42f5488afd339ad7e96d530549e8/LICENSE).
+The APK includes notices for the [GPUI renderer](notices/gpui-wgpu.txt), [Android physics lab](notices/physics-lab.txt), [Rapier and Parry](notices/rapier2d.txt) and [mobile updater](https://github.com/alexgorbatchev/gpui-mobile-updater/blob/741e123a3b4b42f5488afd339ad7e96d530549e8/LICENSE).

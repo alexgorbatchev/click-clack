@@ -1,178 +1,295 @@
-use crate::mechanisms::{Spring, clamp};
+//! The chain wall. The pin, angle and dimensions of each moving part are in
+//! board coordinates so that drawing, tapping and collision all agree.
+use crate::physics::{self, Ball, Hinge, rail};
 use glam::{Vec2, vec2};
+use rapier2d::prelude::*;
 
 pub const SEE: Vec2 = vec2(215., 215.);
 pub const FAN: Vec2 = vec2(352., 440.);
 pub const BELL: Vec2 = vec2(280., 446.);
 pub const BUMPS: [Vec2; 3] = [vec2(150., 120.), vec2(235., 92.), vec2(318., 130.)];
 pub const RADIUS: f32 = 12.;
+pub const TILT: f32 = 15.;
+pub const TRAP: [Vec2; 2] = [vec2(195., 550.), vec2(297., 550.)];
+pub const FLAP: Vec2 = vec2(76., 24.);
+pub const ROW: Vec2 = vec2(78., 459.);
+pub const SLOPE: f32 = 6.;
+pub const TILE: Vec2 = vec2(-6., -25.);
 
-const SOLID: [(Vec2, Vec2, f32); 11] = [
-    (vec2(72., 158.), vec2(72., 594.), 5.),
-    (vec2(80., 292.), vec2(172., 292.), 6.),
-    (vec2(172., 292.), vec2(172., 356.), 6.),
-    (vec2(80., 356.), vec2(172., 356.), 6.),
-    (vec2(294., 306.), vec2(386., 306.), 6.),
-    (vec2(294., 306.), vec2(294., 376.), 6.),
-    (vec2(294., 376.), vec2(386., 376.), 6.),
-    (vec2(78., 464.), vec2(262., 483.3), 5.),
-    (vec2(386., 528.), vec2(300., 548.), 5.),
-    (vec2(189., 524.), vec2(189., 550.), 5.),
-    (vec2(300., 548.), vec2(300., 590.), 5.),
-];
+// The hinges support the tiles, which are slightly in front of the shelf.
+// Tiles collide with each other and shots. The return runs behind the doors.
+const HARDWARE: InteractionGroups =
+    InteractionGroups::new(Group::GROUP_2, Group::GROUP_1, InteractionTestMode::And);
+const DOORS: InteractionGroups =
+    InteractionGroups::new(Group::GROUP_4, Group::GROUP_1, InteractionTestMode::And);
+
+pub struct Shot {
+    pub ball: Ball,
+    pub idle: f32,
+    pub age: f32,
+    pub ringing: bool,
+    pub returning: bool,
+}
+
+pub struct Table {
+    pub world: Box<PhysicsWorld>,
+    pub seesaw: Hinge,
+    pub doors: [Hinge; 2],
+    pub flap: Hinge,
+    pub tiles: [Hinge; 6],
+    bumpers: [ColliderHandle; 3],
+    fan: ColliderHandle,
+    bell: ColliderHandle,
+    toaster: ColliderHandle,
+    jack: ColliderHandle,
+}
+
+fn rails(world: &mut PhysicsWorld) {
+    let mut mount = |shape: ColliderBuilder| {
+        world.insert_collider(shape.collision_groups(HARDWARE), None);
+    };
+    for (a, b) in [
+        (vec2(72., 158.), vec2(72., 594.)),
+        (vec2(78., 464.), vec2(262., 483.3)),
+        (vec2(386., 528.), vec2(300., 548.)),
+        (vec2(189., 524.), vec2(189., 550.)),
+        (vec2(300., 548.), vec2(300., 592.)),
+        (vec2(78., 648.), vec2(300., 592.)),
+    ] {
+        mount(rail(a, b, 5.));
+    }
+    mount(rail(vec2(391., 20.), vec2(391., 550.), 5.));
+    mount(rail(vec2(88., 15.), vec2(386., 15.), 5.));
+    // A polished quarter-circle turns shots out of the launch lane. The
+    // segments follow the same five-degree facets as the red rim.
+    let mut last = vec2(18., 650.);
+    for i in 0..=18 {
+        let next = vec2(88., 90.) - 70. * Vec2::from_angle((i as f32 * 5.).to_radians());
+        mount(
+            rail(last, next, 0.5)
+                .friction(0.)
+                .restitution(0.)
+                .friction_combine_rule(CoefficientCombineRule::Min)
+                .restitution_combine_rule(CoefficientCombineRule::Min),
+        );
+        last = next;
+    }
+}
+
+fn domino(world: &mut PhysicsWorld, i: usize) -> Hinge {
+    let axis = Vec2::from_angle(SLOPE.to_radians());
+    let pin = ROW + axis * (32. + 26. * i as f32);
+    let limit = SLOPE + if i == 5 { 84. } else { 66. };
+    let contacts = InteractionGroups::new(
+        Group::GROUP_3,
+        Group::GROUP_1 | Group::GROUP_3,
+        InteractionTestMode::And,
+    );
+    Hinge::new(
+        world,
+        pin,
+        RigidBodyBuilder::dynamic()
+            .rotation(SLOPE.to_radians())
+            .angular_damping(0.4),
+        ColliderBuilder::round_cuboid(4., 23., 2.)
+            .mass(0.28)
+            .translation(TILE)
+            .friction(0.22)
+            .collision_groups(contacts),
+        RevoluteJointBuilder::new().limits([SLOPE.to_radians(), limit.to_radians()]),
+    )
+}
+
+fn seesaw(world: &mut PhysicsWorld) -> Hinge {
+    Hinge::new(
+        world,
+        SEE,
+        RigidBodyBuilder::dynamic()
+            .rotation(-TILT.to_radians())
+            .gravity_scale(0.),
+        ColliderBuilder::capsule_x(82., 6.)
+            .mass(2.)
+            .collision_groups(HARDWARE),
+        RevoluteJointBuilder::new()
+            .limits([-TILT.to_radians(), TILT.to_radians()])
+            .motor_position(-TILT.to_radians(), 240., 16.)
+            .motor_max_force(350_000.),
+    )
+}
+
+impl Default for Table {
+    fn default() -> Self {
+        let mut world = physics::board(760.);
+        rails(&mut world);
+        let seesaw = seesaw(&mut world);
+        let doors = std::array::from_fn(|i| {
+            let side = if i == 0 { 1. } else { -1. };
+            let limit = side * 82_f32.to_radians();
+            Hinge::new(
+                &mut world,
+                TRAP[i],
+                RigidBodyBuilder::dynamic().gravity_scale(0.),
+                rail(vec2(side * 4., 0.), vec2(side * 44., 0.), 5.)
+                    .mass(1.5)
+                    .collision_groups(DOORS),
+                RevoluteJointBuilder::new()
+                    .limits([limit.min(0.), limit.max(0.)])
+                    .motor_position(0., 800., 44.)
+                    .motor_max_force(260_000.),
+            )
+        });
+        let flap = Hinge::new(
+            &mut world,
+            FLAP,
+            RigidBodyBuilder::dynamic(),
+            rail(vec2(0., 3.), vec2(0., 122.), 3.)
+                .mass(0.003)
+                .friction(0.)
+                .collision_groups(HARDWARE),
+            RevoluteJointBuilder::new()
+                .limits([-86_f32.to_radians(), 0.])
+                .motor_position(0., 80., 12.),
+        );
+        let tiles = std::array::from_fn(|i| domino(&mut world, i));
+        let mut mount =
+            |shape: ColliderBuilder| world.insert_collider(shape.collision_groups(HARDWARE), None);
+        let bumpers = BUMPS.map(|p| mount(ColliderBuilder::ball(27.).translation(p)));
+        let fan = mount(ColliderBuilder::ball(34.).translation(FAN));
+        let bell = mount(ColliderBuilder::ball(18.).translation(BELL).sensor(true));
+        let toaster =
+            mount(ColliderBuilder::round_cuboid(43., 27., 6.).translation(vec2(126., 325.)));
+        let jack = mount(ColliderBuilder::round_cuboid(40., 29., 6.).translation(vec2(340., 341.)));
+        Self {
+            world,
+            seesaw,
+            doors,
+            flap,
+            tiles,
+            bumpers,
+            fan,
+            bell,
+            toaster,
+            jack,
+        }
+    }
+}
 
 #[derive(Default)]
-pub struct Ball {
-    pub color: usize,
-    pub pos: Vec2,
-    pub velocity: Vec2,
-    pub rotation: f32,
-    pub idle: f32,
-    pub out: bool,
-    impact: f32,
+pub struct Hits {
+    pub loud: bool,
+    pub flip: Option<f32>,
+    pub bumped: [bool; 3],
+    pub fan: bool,
+    pub toast: bool,
+    pub jack: bool,
+    pub bell: bool,
 }
 
-impl Ball {
-    pub fn new(color: usize, pos: Vec2) -> Self {
-        Self {
-            color,
-            pos,
-            ..Default::default()
+impl Table {
+    pub fn moving(&self) -> bool {
+        self.tiles
+            .iter()
+            .chain(&self.doors)
+            .chain([&self.seesaw, &self.flap])
+            .any(|joint| joint.moving(&self.world))
+    }
+
+    pub fn leans(&self) -> [f32; 6] {
+        self.tiles.map(|tile| tile.degrees(&self.world) - SLOPE)
+    }
+
+    pub fn trap(&mut self, open: bool) {
+        let angle = if open { 82. } else { 0. };
+        self.doors[0].drive(&mut self.world, angle, 800., 44.);
+        self.doors[1].drive(&mut self.world, -angle, 800., 44.);
+    }
+
+    pub fn drop_point(&self, p: Vec2) -> Option<Vec2> {
+        // A finger can cover both the wood and a rail. Find a clear spot
+        // nearby instead of spawning a deeply overlapping pair of solids.
+        physics::free_spot(&self.world, p, RADIUS, 3, |p| {
+            (31. ..=374.).contains(&p.x)
+                && (33. ..=625.).contains(&p.y)
+                && (p.x >= 88. || p.y >= 90. || p.distance(vec2(88., 90.)) < 57.)
+                && p.y
+                    < if p.x > 300. {
+                        531. - 0.233 * (p.x - 300.)
+                    } else {
+                        575. + 0.252 * (300. - p.x)
+                    }
+        })
+    }
+
+    pub fn enter_return(&mut self, shot: &mut Shot) {
+        let p = shot.ball.center(&self.world);
+        // Clear the lip before dropping behind the hinges. Keep collisions
+        // with the other balls and the ramp as the doors swing shut.
+        if !shot.returning && p.y > TRAP[0].y + RADIUS + 5. && (188. ..300.).contains(&p.x) {
+            shot.returning = true;
+            self.world.colliders[shot.ball.collider].set_collision_groups(InteractionGroups::new(
+                Group::GROUP_1,
+                Group::ALL & !Group::GROUP_4,
+                InteractionTestMode::And,
+            ));
         }
     }
 
-    pub fn kick(&mut self, i: usize) {
-        let v = self.pos - BUMPS[i];
-        self.velocity = v / v.length().max(1.) * 400.;
-    }
-
-    pub fn travel(&mut self, dt: f32, fan: f32, trap: f32, flap: &mut f32) {
-        self.impact = 0.;
-        if fan > 0. && self.pos.y > 392. && self.pos.y < 486. && self.pos.x < 330. {
-            self.velocity.x -= dt * 1500. * clamp(fan) * (0.4 + 0.6 * self.pos.x / 330.);
-        }
-        self.velocity.y += dt * 760.;
-        self.velocity = self.velocity.clamp_length_max(1200.);
-        self.pos += dt * self.velocity;
-        self.rotation = (self.rotation + dt * self.velocity.x * 4.8) % 360.;
-        for (a, b, r) in SOLID {
-            self.hit(a, b, r);
-        }
-        if self.out {
-            self.hit(vec2(72., 158.), vec2(78., 18.), 2.);
-        } else if self.pos.x > 92. {
-            self.out = true;
-            *flap = 1.;
-        }
-        self.edges();
-        if trap < 0.3 {
-            self.hit(vec2(196., 550.), vec2(296., 550.), 5.);
-        }
-    }
-
-    fn edges(&mut self) {
-        if self.pos.x < 30. {
-            self.wall(Vec2::X, 30. - self.pos.x);
-        }
-        if self.pos.x > 374. {
-            self.wall(Vec2::NEG_X, self.pos.x - 374.);
-        }
-        if self.pos.y < 32. {
-            self.wall(Vec2::Y, 32. - self.pos.y);
-        }
-        let Vec2 { x, y } = self.pos;
-        if x > 76. && x < 172. && y > 292. && y < 356. {
-            self.pos.y = 274.;
-        }
-        if x > 294. && y > 306. && y < 376. {
-            self.pos.y = 288.;
-        }
-        let delta = vec2(88., 90.) - self.pos;
-        if delta.x > 0. && delta.y > 0. && delta.length() > 58. {
-            self.wall(delta.normalize(), delta.length() - 58.);
-        }
-        let x = self.pos.x;
-        let (floor, lean) = if x > 300. {
-            (548. - 0.2326 * (x - 300.), -0.2265)
-        } else {
-            (592. + 0.2523 * (300. - x), -0.2446)
-        };
-        let depth = (self.pos.y + RADIUS + 5. - floor) * 0.97;
-        if depth > 0. {
-            self.wall(vec2(lean, -0.97), depth);
-        }
-    }
-
-    fn wall(&mut self, normal: Vec2, depth: f32) -> f32 {
-        self.pos += normal * depth;
-        self.bounce(normal, 0.)
-    }
-
-    pub fn hit(&mut self, a: Vec2, b: Vec2, thickness: f32) -> f32 {
-        let line = b - a;
-        let length = line.length_squared();
-        let along = if length == 0. {
-            0.
-        } else {
-            clamp((self.pos - a).dot(line) / length)
-        };
-        let v = self.pos - a - along * line;
-        let gap = v.length();
-        if gap >= RADIUS + thickness || gap < 0.001 {
-            return 0.;
-        }
-        self.wall(v / gap, RADIUS + thickness - gap)
-    }
-
-    fn bounce(&mut self, normal: Vec2, push: f32) -> f32 {
-        let into = push - self.velocity.dot(normal);
-        if into <= 0. {
-            return 0.;
-        }
-        // The curved launch lane turns a shot without slowing it.
-        self.velocity += normal * into * if into > 60. && self.out { 1.42 } else { 1. };
-        self.impact = self.impact.max(into);
-        into
-    }
-    pub fn loud(&self) -> bool {
-        self.impact > 170.
-    }
-
-    pub fn seesaw(&mut self, tilt: Spring) -> Option<f32> {
-        let axis = Vec2::from_angle((15. * tilt.value).to_radians());
-        let normal = vec2(axis.y, -axis.x);
-        let along = (self.pos - SEE).dot(axis);
-        let above = (self.pos - SEE).dot(normal);
-        if along.abs() > 88. || above.abs() > RADIUS + 6. {
-            return None;
-        }
-        let side = above.signum();
-        self.pos += normal * (RADIUS + 6. - above.abs()) * side;
-        let turning = (15. * tilt.speed).to_radians() * along;
-        let into = self.bounce(normal * side, -side * turning);
-        (side > 0. && into > 130. && along * tilt.value < -20.).then_some(along.signum())
-    }
-}
-
-pub fn collide(balls: &mut [Ball]) {
-    for i in 1..balls.len() {
-        let (previous, tail) = balls.split_at_mut(i);
-        let a = &mut tail[0];
-        for b in previous {
-            let delta = a.pos - b.pos;
-            let gap = delta.length();
-            if !(0.001..2. * RADIUS).contains(&gap) {
+    pub fn hit(&self, shot: &mut Shot, tilt: f32, hits: &mut Hits) {
+        let ball = &shot.ball;
+        let p = ball.center(&self.world);
+        let ringing = self.world.intersection_pair(ball.collider, self.bell) == Some(true);
+        hits.bell |= ringing && !shot.ringing;
+        shot.ringing = ringing;
+        for (other, impulse) in ball.contacts(&self.world) {
+            hits.loud |= impulse > 210.;
+            if impulse < 24. {
                 continue;
             }
-            let n = delta / gap;
-            let push = n * (RADIUS - gap * 0.5);
-            let meet = (b.velocity - a.velocity).dot(n);
-            a.pos += push;
-            b.pos -= push;
-            if meet > 0. {
-                let impulse = n * meet * if meet > 40. { 0.68 } else { 0.5 };
-                a.velocity += impulse;
-                b.velocity -= impulse;
+            if let Some(i) = self.bumpers.iter().position(|&h| h == other) {
+                hits.bumped[i] = true;
+            } else if other == self.toaster && p.y < 292. {
+                hits.toast = true;
+            } else if other == self.jack && p.y < 306. {
+                hits.jack = true;
+            } else if other == self.fan {
+                hits.fan = true;
+            } else if self.world.colliders[other].parent() == Some(self.seesaw.body) {
+                let axis = Vec2::from_angle(self.seesaw.degrees(&self.world).to_radians());
+                let along = (p - SEE).dot(axis);
+                if impulse > 120. && (p - SEE).dot(axis.perp()) < 0. && along * tilt < -20. {
+                    hits.flip = Some(along.signum());
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dominoes_only_fall_across_a_gap_they_can_reach() {
+        // A 50-unit tile reaches across one missing tile (40 clear units),
+        // but cannot cross a double gap (66 clear units).
+        for gap in [1, 2] {
+            let mut table = Table::default();
+            for tile in &table.tiles[2..2 + gap] {
+                table.world.remove_body(tile.body);
+            }
+            table.world.bodies[table.tiles[0].body].apply_torque_impulse(1700., true);
+            table.world.integration_parameters.dt = 1. / 120.;
+            for _ in 0..240 {
+                table.world.step();
+            }
+            assert!(table.tiles[1].degrees(&table.world) > 40.);
+            for tile in &table.tiles[2 + gap..] {
+                let angle = tile.degrees(&table.world) - SLOPE;
+                assert!(if gap == 1 {
+                    angle > 40.
+                } else {
+                    angle.abs() < 1.
+                });
             }
         }
     }

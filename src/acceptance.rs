@@ -154,8 +154,8 @@ fn marbles() {
         run.step(1., &mut fx);
     }
     assert_eq!(run.balls.len(), 6);
-    assert_eq!(run.balls[0].color, 3);
-    assert!(run.balls.iter().all(|b| b.waiting));
+    assert_eq!(run.balls[0].ball.color, 3);
+    assert!(run.balls.iter().all(|b| run.resting(b)));
     assert!(!run.moving());
     board(&run, "queued");
     let reversed = run.angle;
@@ -276,6 +276,27 @@ fn latches() {
     assert!(!l.moving());
 }
 #[test]
+fn space_balls_transfer_momentum_on_contact() {
+    let mut rocket = crate::rocket::Rocket::default();
+    let mut fx = Sounds::default();
+    let ship = rocket.flight();
+    rocket.space.drop(ship, vec2(140., 115.), vec2(320., 0.));
+    rocket.space.drop(ship, vec2(255., 115.), vec2(-200., 0.));
+    rocket.step(0.25, &mut fx);
+    let balls = &rocket.space.balls;
+    let bodies = &rocket.space.world.bodies;
+    let a = &bodies[balls[0].ball.body];
+    let b = &bodies[balls[1].ball.body];
+    assert!(
+        a.translation().x + 25. <= b.translation().x,
+        "glowing balls crossed"
+    );
+    assert!(a.linvel().x < 0. && b.linvel().x > 0.);
+    assert!(a.linvel().y > 100. && b.linvel().y > 100.);
+    assert!(fx.cues.iter().any(|(cue, _)| *cue == "tap"));
+}
+
+#[test]
 fn rocket() {
     let mut toy = crate::rocket::Rocket::default();
     let mut fx = Sounds::default();
@@ -283,7 +304,12 @@ fn rocket() {
     tap(&mut toy, 76., 84., &mut fx);
     assert_eq!(toy.space.balls.len(), 1);
     tap(&mut toy, 76., 108., &mut fx);
-    assert!(toy.space.balls[0].velocity.y < 0.);
+    assert!(
+        toy.space.world.bodies[toy.space.balls[0].ball.body]
+            .linvel()
+            .y
+            < 0.
+    );
     tap(&mut toy, 324., 584., &mut fx);
     assert_eq!(toy.lever.target, 0.);
     toy.step(1., &mut fx);
@@ -358,7 +384,11 @@ fn wall() {
     tap(&mut toy, 104., 440., &mut fx);
     assert!(toy.moving());
     toy.step(1.5, &mut fx);
-    assert_eq!(toy.fallen, [1.; 6]);
+    let leans = toy.table.leans();
+    assert!(
+        leans.iter().all(|a| *a > 25.) && leans[5] > 65.,
+        "{leans:?}"
+    );
     assert!(fx.cues.contains(&("bell", true)));
     tap(&mut toy, 104., 440., &mut fx);
     toy.step(5., &mut fx);
@@ -366,10 +396,14 @@ fn wall() {
     tap(&mut toy, 344., 606., &mut fx);
     toy.step(1.2, &mut fx);
     assert!(toy.toast.value > 0. && toy.jack.value > 0. && toy.fan > 0.);
-    assert!(toy.balls.iter().any(|b| b.out));
+    assert!(
+        toy.balls
+            .iter()
+            .any(|b| b.ball.center(&toy.table.world).x > 92.)
+    );
     board(&toy, "chorus");
     toy.step(0.3, &mut fx);
-    assert!(toy.trap.value > 0.);
+    assert!(toy.table.doors[0].degrees(&toy.table.world) > 30.);
     for p in [
         vec2(130., 545.),
         vec2(350., 440.),
@@ -385,14 +419,18 @@ fn wall() {
     swipe(&mut toy, vec2(160., 42.), vec2(320., 42.), false, &mut fx);
     let p = vec2(43., 585.);
     toy.press(p, &mut fx);
-    toy.step(6., &mut fx);
+    let mut peak = 0;
+    for _ in 0..360 {
+        toy.step(1. / 60., &mut fx);
+        peak = peak.max(toy.balls.len());
+    }
     toy.release(Touch::new(p), false, &mut fx);
-    assert_eq!(toy.balls.len(), 12);
-    assert!(
-        toy.balls
-            .iter()
-            .all(|b| b.pos.is_finite() && b.velocity.is_finite())
-    );
+    // Balls drain during the volley, including on its last frame.
+    assert_eq!(peak, 12);
+    assert!(toy.balls.iter().all(|b| {
+        let body = &toy.table.world.bodies[b.ball.body];
+        body.translation().is_finite() && body.linvel().is_finite()
+    }));
     board(&toy, "pinball");
 }
 use crate::game::*;

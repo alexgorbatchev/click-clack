@@ -1,4 +1,4 @@
-use crate::{marbles::NOTES, mechanisms::*, pinball::*, scene::*, space::bounce};
+use crate::{marbles::NOTES, mechanisms::*, physics::Ball, pinball::*, scene::*, space::bounce};
 use glam::{Vec2, vec2};
 use std::f32::consts::PI;
 
@@ -18,24 +18,22 @@ struct Timers {
 }
 
 pub(crate) struct Wall {
-    pub balls: Vec<Ball>,
+    pub table: Table,
+    pub balls: Vec<Shot>,
     pub sparks: Vec<(Vec2, f32)>,
-    pub tilt: Spring,
+    tilt: f32,
     pub recoil: Spring,
     pub bell: Spring,
     pub toast: Spring,
     pub jack: Spring,
-    pub trap: Spring,
     pub star: Spring,
     pub bump: [f32; 3],
-    pub fallen: [f32; 6],
-    falling: [f32; 6],
+    resetting: bool,
     pub friend: usize,
     pub guest: usize,
     pub fan: f32,
     pub spin: f32,
     pub hop: f32,
-    pub flap: f32,
     pub wave: f32,
     random: Sequence,
     hue: usize,
@@ -47,24 +45,22 @@ pub(crate) struct Wall {
 impl Default for Wall {
     fn default() -> Self {
         Self {
+            table: Table::default(),
             balls: Vec::new(),
             sparks: Vec::new(),
-            tilt: Spring::new(-1.),
+            tilt: -1.,
             recoil: Spring::default(),
             bell: Spring::default(),
             toast: Spring::default(),
             jack: Spring::default(),
-            trap: Spring::default(),
             star: Spring::default(),
             bump: [0.; 3],
-            fallen: [0.; 6],
-            falling: [0.; 6],
+            resetting: false,
             friend: 2,
             guest: 0,
             fan: 0.,
             spin: 0.,
             hop: 0.,
-            flap: 0.,
             wave: -1.,
             random: Sequence::new(29),
             hue: 0,
@@ -78,21 +74,27 @@ impl Default for Wall {
 impl Wall {
     fn drop(&mut self, pos: Vec2, fx: &mut Sounds) {
         self.dropping = Some(pos);
-        let speed = self.random.unit() * 80. - 40.;
-        let b = self.add(pos);
-        b.velocity.x = speed;
-        b.out = pos.x > 76.;
-        fx.play("pop");
+        if let Some(p) = self.table.drop_point(pos) {
+            let speed = self.random.unit() * 80. - 40.;
+            self.add(p, vec2(speed, 0.));
+            fx.play("pop");
+        }
     }
 
-    pub fn add(&mut self, pos: Vec2) -> &mut Ball {
+    fn add(&mut self, pos: Vec2, velocity: Vec2) {
         if self.balls.len() >= 12 {
             let old = self.balls.remove(0);
-            self.spark(old.pos);
+            self.spark(old.ball.center(&self.table.world));
+            self.table.world.remove_body(old.ball.body);
         }
-        self.balls.push(Ball::new(self.hue, pos));
+        self.balls.push(Shot {
+            ball: Ball::new(&mut self.table.world, self.hue, pos, velocity, RADIUS, 0.42),
+            idle: 0.,
+            age: 0.,
+            ringing: false,
+            returning: false,
+        });
         self.hue = (self.hue + 1) % 4;
-        self.balls.last_mut().expect("just added ball")
     }
     fn spark(&mut self, pos: Vec2) {
         if self.sparks.len() >= 15 {
@@ -102,26 +104,37 @@ impl Wall {
     }
     fn fire(&mut self, fx: &mut Sounds) {
         self.wait.reload = 0.34;
+        // A tap and the star sequence can fire in the same frame.
+        let Some(start) = self.table.drop_point(MUZZLE) else {
+            return;
+        };
         self.recoil.speed = 16.;
         let speed = 945. + 150. * self.random.unit();
-        self.add(MUZZLE).velocity.y = -speed;
+        self.add(start, vec2(0., -speed));
         self.spark(MUZZLE - vec2(0., 14.));
         fx.play("boom");
     }
     fn flip(&mut self, side: f32, fx: &mut Sounds) {
-        if side == self.tilt.target {
+        if side == self.tilt {
             return;
         }
-        self.tilt.target = side;
+        self.tilt = side;
+        self.table
+            .seesaw
+            .drive(&mut self.table.world, side * TILT, 240., 16.);
         self.wait.tilt = 0.45;
         fx.play("slide");
     }
     fn thump(&mut self, i: usize, fx: &mut Sounds) {
         self.bump[i] = 1.;
         fx.play(NOTES[i]);
-        for b in &mut self.balls {
-            if b.pos.distance(BUMPS[i]) < 66. {
-                b.kick(i);
+        for shot in &self.balls {
+            let body = &mut self.table.world.bodies[shot.ball.body];
+            let offset = body.translation() - BUMPS[i];
+            if offset.length() < 66. {
+                let n = offset.normalize_or_zero();
+                let impulse = (400. - body.linvel().dot(n)).max(0.);
+                body.apply_impulse(impulse * n, true);
             }
         }
     }
@@ -149,12 +162,15 @@ impl Wall {
         self.throw_up(280., 386., 306., -80., -250.);
     }
     fn throw_up(&mut self, left: f32, right: f32, top: f32, slow: f32, fast: f32) {
-        for b in &mut self.balls {
-            if !(left..=right).contains(&b.pos.x) || !(top - 46. ..=top).contains(&b.pos.y) {
+        for shot in &self.balls {
+            let body = &mut self.table.world.bodies[shot.ball.body];
+            let p = body.translation();
+            if !(left..=right).contains(&p.x) || !(top - 46. ..=top).contains(&p.y) {
                 continue;
             }
-            b.velocity.y = -430. - 160. * self.random.unit();
-            b.velocity.x = slow + (fast - slow) * self.random.unit();
+            let vy = -430. - 160. * self.random.unit();
+            let vx = slow + (fast - slow) * self.random.unit();
+            body.apply_impulse(vec2(vx, vy) - body.linvel(), true);
         }
     }
     fn blow(&mut self, fx: &mut Sounds) {
@@ -176,10 +192,11 @@ impl Wall {
         self.cheer();
     }
     fn topple(&mut self, first: usize, fx: &mut Sounds) {
-        if self.fallen[first] > 0.9 {
+        if self.table.leans()[first] > 20. {
             self.wait.stand = 0.01;
-        } else if self.falling[first] == 0. {
-            self.falling[first] = 1.4;
+        } else if !self.resetting {
+            let tile = self.table.tiles[first];
+            self.table.world.bodies[tile.body].apply_torque_impulse(1700., true);
             fx.play("click");
         }
     }
@@ -188,7 +205,7 @@ impl Wall {
             return;
         }
         self.wait.trap = 0.9;
-        self.trap.target = 1.;
+        self.table.trap(true);
         fx.play("slide");
     }
 
@@ -203,7 +220,7 @@ impl Wall {
             self.fire(fx);
         }
         match now {
-            1 => self.flip(-self.tilt.target, fx),
+            1 => self.flip(-self.tilt, fx),
             2..=4 => self.thump(now - 2, fx),
             5 => self.pop_jack(fx),
             7 => self.push_toast(fx),
@@ -214,97 +231,133 @@ impl Wall {
             _ => {}
         }
     }
-    fn dominoes(&mut self, dt: f32, fx: &mut Sounds) {
-        let mut still = true;
-        for i in 0..6 {
-            if self.falling[i] <= 0. {
-                continue;
+    fn dominoes(&mut self, before: [f32; 6], dt: f32, fx: &mut Sounds) {
+        let angles = self.table.leans();
+        if self.resetting {
+            if angles.iter().all(|v| *v < 1.) {
+                for tile in self.table.tiles {
+                    tile.drive(&mut self.table.world, SLOPE, 0., 0.);
+                }
+                self.resetting = false;
             }
-            still = false;
-            let before = self.fallen[i];
-            self.falling[i] += dt * 30. * (0.25 + before);
-            self.fallen[i] = (before + dt * self.falling[i]).min(1.);
-            if before < 0.3 && self.fallen[i] >= 0.3 {
+            return;
+        }
+        // Only the tapped tile receives a push. A neighbour must actually
+        // knock the next tile over before its click (or the bell) sounds.
+        for (i, angle) in angles.into_iter().enumerate() {
+            // A glancing shot can leave a tile off its stop without
+            // knocking it over. Reset the row without ringing the bell.
+            if before[i] < 1. && angle >= 1. {
+                self.wait.stand = 1.8;
+            }
+            if before[i] < 18. && angle >= 18. {
+                self.wait.stand = 1.8;
                 if i == 5 {
                     self.ring(fx);
                 } else {
-                    self.topple(i + 1, fx);
+                    fx.play("click");
                 }
             }
-            if self.fallen[i] == 1. {
-                self.falling[i] = 0.;
-            }
         }
-        if self.fallen == [0.; 6] {
-            self.wait.stand = 0.;
-        } else if !still {
-            self.wait.stand = 1.8;
-        } else if self.wait.stand > 0. {
+        if self.wait.stand > 0. {
             fade(&mut self.wait.stand, dt);
-            if self.wait.stand == 0. {
+            if self.wait.stand == 0. && angles.iter().any(|angle| *angle >= 1.) {
+                self.resetting = true;
+                for tile in self.table.tiles {
+                    tile.drive(&mut self.table.world, SLOPE, 280., 31.);
+                }
                 fx.play("ratchet");
             }
-        } else if let Some(tile) = self.fallen.iter_mut().rev().find(|t| **t > 0.) {
-            fade(tile, dt * 7.);
         }
     }
-}
-impl Wall {
-    fn roll(&mut self, index: usize, dt: f32, fx: &mut Sounds) -> bool {
-        let ball = &mut self.balls[index];
-        ball.travel(dt, self.fan, self.trap.value, &mut self.flap);
-        if let Some(side) = ball.seesaw(self.tilt)
+
+    fn react(&mut self, hits: Hits, fx: &mut Sounds) {
+        if let Some(side) = hits.flip
             && self.wait.tilt == 0.
         {
             self.flip(side, fx);
         }
-        for (i, bumper) in BUMPS.iter().enumerate() {
-            if self.balls[index].pos.distance(*bumper) < 38. {
-                self.balls[index].kick(i);
-                if self.bump[i] < 0.7 {
-                    self.thump(i, fx);
-                }
+        for (i, hit) in hits.bumped.into_iter().enumerate() {
+            if hit && self.bump[i] < 0.7 {
+                self.thump(i, fx);
             }
         }
-        if self.balls[index].hit(FAN, FAN, 34.) > 0. && self.fan < 1. {
+        if hits.fan && self.fan < 1. {
             self.blow(fx);
         }
-        if self.balls[index].loud() && self.wait.quiet == 0. {
+        if hits.loud && self.wait.quiet == 0. {
             self.wait.quiet = 0.07;
             fx.play("tap");
         }
-        let pos = self.balls[index].pos;
-        if pos.distance(BELL) < 30. && self.wait.bell == 0. {
+        if hits.bell && self.wait.bell == 0. {
             self.ring(fx);
         }
-        let Vec2 { x, y } = pos;
-        if y > 420. && y < 480. && x > 92. && x < 246. {
-            let near = tile_at(x);
-            if self.fallen[near] == 0. && self.balls[index].velocity.length() > 30. {
-                self.topple(near, fx);
-            }
-        }
-        if y > 268. && y < 292. && x > 78. && x < 176. {
+        if hits.toast {
             self.push_toast(fx);
         }
-        if y > 282. && y < 306. && x > 290. {
+        if hits.jack {
             self.pop_jack(fx);
         }
-        let ball = &mut self.balls[index];
-        ball.idle = if ball.velocity.length() < 26. {
-            ball.idle + dt
-        } else {
-            0.
-        };
-        let pocket = y > 500. && x > 184. && x < 306. && self.trap.value < 0.3;
-        if ball.idle > 0.8 && !pocket {
-            ball.velocity = vec2(self.random.unit() * 260. - 130., -190.);
-            ball.idle = 0.;
+    }
+
+    fn roll(&mut self, dt: f32, fx: &mut Sounds) {
+        if dt <= 0.
+            || (self.balls.is_empty()
+                && !self.table.moving()
+                && self.wait.stand == 0.
+                && !self.resetting)
+        {
+            return;
         }
-        if x < 68. && y > MUZZLE.y - 6. && ball.velocity.y > 0. {
-            return false;
+        let angles = self.table.leans();
+        let world = &mut self.table.world;
+        if self.fan > 0. {
+            for shot in &self.balls {
+                let body = &mut world.bodies[shot.ball.body];
+                let p = body.translation();
+                if (392. ..486.).contains(&p.y) && p.x < 330. {
+                    let gust = dt * 1500. * clamp(self.fan) * (0.4 + 0.6 * p.x / 330.);
+                    body.apply_impulse(vec2(-gust, 0.), true);
+                }
+            }
         }
-        x > 92. || y < 612.
+        world.integration_parameters.dt = dt;
+        world.step();
+        self.dominoes(angles, dt, fx);
+        let mut hits = Hits::default();
+        let mut waiting = 0;
+        let mut late = false;
+        let closed = self.table.doors[0].degrees(&self.table.world) < 25.;
+        for i in (0..self.balls.len()).rev() {
+            let shot = &mut self.balls[i];
+            self.table.hit(shot, self.tilt, &mut hits);
+            self.table.enter_return(shot);
+            let body = &self.table.world.bodies[shot.ball.body];
+            let p = body.translation();
+            shot.age += dt;
+            let resting = body.linvel().length() < 26.;
+            shot.idle = if resting { shot.idle + dt } else { 0. };
+            let pocket = closed && (500. ..550.).contains(&p.y) && (188. ..306.).contains(&p.x);
+            if pocket && shot.idle > 0.2 {
+                waiting += 1;
+                late |= shot.idle > 2.5;
+            }
+            let returned = (p.x < 68. && p.y > MUZZLE.y - 6. && body.linvel().y > 0.)
+                || (p.x < 92. && p.y > 612.);
+            if returned || shot.age > 30. || (shot.idle > 3. && !pocket) {
+                self.table.world.remove_body(shot.ball.body);
+                self.balls.remove(i);
+                if returned {
+                    self.recoil.speed += 5.;
+                } else {
+                    self.spark(p);
+                }
+            }
+        }
+        if waiting >= 4 || late {
+            self.open_trap(fx);
+        }
+        self.react(hits, fx);
     }
 }
 fn tile_at(x: f32) -> usize {
@@ -338,7 +391,7 @@ impl Toy for Wall {
         } else if y > 410. && y < 490. {
             self.ring(fx);
         } else if (x - SEE.x).abs() < 92. && (y - SEE.y).abs() < 38. {
-            self.flip(-self.tilt.target, fx);
+            self.flip(-self.tilt, fx);
         } else if let Some(i) = BUMPS.iter().position(|b| p.distance(*b) < 38.) {
             self.thump(i, fx);
         } else {
@@ -363,18 +416,15 @@ impl Toy for Wall {
         self.star.target = 0.;
     }
     fn advance(&mut self, dt: f32, fx: &mut Sounds) {
-        self.tilt.advance(dt, 15., 0.5);
         self.recoil.advance(dt, 24., 0.4);
         self.bell.advance(dt, 16., 0.18);
         self.toast.advance(dt, 17., 0.36);
         self.jack.advance(dt, 15., 0.22);
-        self.trap.advance(dt, 17., 0.6);
         self.star.advance(dt, 25., 0.6);
         for b in &mut self.bump {
             fade(b, dt * 3.);
         }
         fade(&mut self.hop, dt * 1.4);
-        fade(&mut self.flap, dt * 2.5);
         for wait in [
             &mut self.wait.quiet,
             &mut self.wait.tilt,
@@ -389,7 +439,6 @@ impl Toy for Wall {
         for (wait, close, control) in [
             (&mut self.wait.toast, 0.4, &mut self.toast),
             (&mut self.wait.jack, 0.5, &mut self.jack),
-            (&mut self.wait.trap, 0.25, &mut self.trap),
         ] {
             if *wait > 0. {
                 fade(wait, dt);
@@ -398,56 +447,44 @@ impl Toy for Wall {
                 }
             }
         }
+        let open = self.wait.trap > 0.25;
+        fade(&mut self.wait.trap, dt);
+        if open && self.wait.trap <= 0.25 {
+            // A ball rolling off the hinge may trail the others. Let it
+            // clear the lip before the motor starts lifting the doors.
+            if self.balls.iter().any(|shot| {
+                let p = shot.ball.center(&self.table.world);
+                !shot.returning && (188. ..300.).contains(&p.x) && p.y >= 530.
+            }) {
+                self.wait.trap = 0.35;
+            } else {
+                self.table.trap(false);
+            }
+        }
         fade(&mut self.fan, dt);
         self.spin = (self.spin + dt * 900. * clamp(self.fan)) % 360.;
         self.sparks.retain_mut(|(_, left)| {
             *left -= dt * 2.2;
             *left > 0.
         });
-        self.dominoes(dt, fx);
-        if self.wave >= 0. {
+        if self.wave >= 0. && dt > 0. {
             self.chorus(dt, fx);
         }
-        let mut waiting = 0;
-        let mut late = false;
-        for i in (0..self.balls.len()).rev() {
-            if !self.roll(i, dt, fx) {
-                self.balls.remove(i);
-                self.recoil.speed += 5.;
-                continue;
-            }
-            let b = &self.balls[i];
-            if b.pos.y > 500. && b.pos.y < 550. && b.pos.x > 188. && b.idle > 0.2 {
-                waiting += 1;
-                late |= b.idle > 2.5;
-            }
-        }
-        if waiting >= 4 || late {
-            self.open_trap(fx);
-        }
-        collide(&mut self.balls);
+        self.roll(dt, fx);
     }
     fn moving(&self) -> bool {
         !self.balls.is_empty()
             || !self.sparks.is_empty()
             || self.firing
             || self.wave >= 0.
-            || self.fan + self.hop + self.flap > 0.
+            || self.fan + self.hop > 0.
             || self.bump != [0.; 3]
-            || self.fallen != [0.; 6]
-            || self.falling != [0.; 6]
-            || self.wait.toast + self.wait.jack + self.wait.trap > 0.
-            || [
-                self.tilt,
-                self.recoil,
-                self.bell,
-                self.toast,
-                self.jack,
-                self.trap,
-                self.star,
-            ]
-            .iter()
-            .any(Spring::moving)
+            || self.table.moving()
+            || self.resetting
+            || self.wait.stand + self.wait.toast + self.wait.jack + self.wait.trap > 0.
+            || [self.recoil, self.bell, self.toast, self.jack, self.star]
+                .iter()
+                .any(Spring::moving)
     }
     fn draw(&self, s: &mut Scene) {
         s.put("wl_back", at(0., 0., -32.));
@@ -458,15 +495,17 @@ impl Toy for Wall {
         s.put("wl_ring", at(128., 545., 20.));
         self.row(s);
         self.appliances(s);
-        for (x, side) in [(195., 1.), (297., -1.)] {
+        let world = &self.table.world;
+        for (i, p) in TRAP.into_iter().enumerate() {
+            let side = if i == 0 { 1. } else { -1. };
             s.put(
                 "wl_trap",
-                at(x, 550., 22.) * size(side, 1., 1.) * spin(82. * self.trap.value),
+                at(p.x, p.y, 22.) * spin(self.table.doors[i].degrees(world)) * size(side, 1., 1.),
             );
         }
         s.put(
             "wl_flap",
-            at(76., 24., 16.) * spin(-62. * self.flap * self.flap),
+            at(FLAP.x, FLAP.y, 16.) * spin(self.table.flap.degrees(world)),
         );
         for (i, p) in BUMPS.into_iter().enumerate() {
             let lit = self.bump[i];
@@ -480,14 +519,17 @@ impl Toy for Wall {
         }
         s.put(
             "wl_plank",
-            at(SEE.x, SEE.y, 24.) * spin(15. * self.tilt.value),
+            at(SEE.x, SEE.y, 24.) * spin(self.table.seesaw.degrees(world)),
         );
         s.put("pivot", at(SEE.x, SEE.y, 49.) * scale(0.62));
-        for b in &self.balls {
-            s.marble(b.color, b.pos, 120., RADIUS);
+        for shot in &self.balls {
+            let p = shot.ball.center(world);
+            let spin_deg = world.bodies[shot.ball.body].rotation().angle().to_degrees();
+            let z = if shot.returning { -7. } else { 120. };
+            s.marble(shot.ball.color, p, z, RADIUS);
             s.put(
                 "star",
-                at(b.pos.x, b.pos.y, 132.) * spin(b.rotation) * at(5., -1., 0.) * scale(0.16),
+                at(p.x, p.y, z + RADIUS) * spin(spin_deg) * at(5., -1., 0.) * scale(0.16),
             );
         }
         s.put(
@@ -517,13 +559,12 @@ impl Toy for Wall {
 }
 impl Wall {
     fn row(&self, s: &mut Scene) {
-        s.group(at(78., 459., 36.) * spin(6.), |s| {
-            for (i, &t) in self.fallen.iter().enumerate() {
-                let lean = if i == 5 { 84. } else { 66. };
+        s.group(at(ROW.x, ROW.y, 36.) * spin(SLOPE), |s| {
+            for (i, lean) in self.table.leans().into_iter().enumerate() {
                 let pivot = at(32. + 26. * i as f32, 0., -3. * i as f32);
                 s.put(
                     ["wl_tile0", "wl_tile1", "wl_tile2", "wl_tile3"][i % 4],
-                    pivot * spin(lean * t * t) * at(-6., -25., 0.),
+                    pivot * spin(lean) * at(TILE.x, TILE.y, 0.),
                 );
             }
         });
@@ -572,5 +613,161 @@ impl Wall {
             });
         }
         s.put("wl_box", at(340., 341., 67.));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_star_fires_three_shots_even_on_a_cold_start() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        wall.press(STAR, &mut fx);
+        wall.release(Touch::new(STAR), false, &mut fx);
+        wall.step(0., &mut fx);
+        wall.step(1., &mut fx);
+        assert_eq!(fx.cues.iter().filter(|cue| cue.0 == "boom").count(), 3);
+    }
+
+    #[test]
+    fn the_flap_lets_a_shot_leave_the_lane_then_swings_shut() {
+        for speed in [945., 1020., 1095.] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            assert!(!wall.moving());
+            wall.add(MUZZLE, vec2(0., -speed));
+            let mut angle: f32 = 0.;
+            let mut right: f32 = 0.;
+            for _ in 0..180 {
+                wall.step(1. / 120., &mut fx);
+                let world = &wall.table.world;
+                angle = angle.min(wall.table.flap.degrees(world));
+                if let Some(b) = wall.balls.first() {
+                    let p = b.ball.center(world);
+                    right = right.max(p.x);
+                    assert!((25. ..380.).contains(&p.x) && p.y > 23., "{p}");
+                }
+            }
+            assert!(
+                right > 125. && angle < -30.,
+                "speed {speed}, x {right}, flap {angle}"
+            );
+            wall.step(1., &mut fx);
+            assert!(wall.table.flap.degrees(&wall.table.world).abs() < 2.);
+        }
+    }
+
+    #[test]
+    fn repeated_shots_return_to_idle() {
+        for fps in [30, 60, 90, 120, 144] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            let base = wall.table.world.bodies.len();
+            wall.press(STAR, &mut fx);
+            wall.release(Touch::new(STAR), false, &mut fx);
+            wall.press(MUZZLE, &mut fx);
+            for frame in 0..fps * 50 {
+                if frame == fps * 6 {
+                    wall.release(Touch::new(MUZZLE), false, &mut fx);
+                }
+                wall.step(1. / fps as f32, &mut fx);
+                for shot in &wall.balls {
+                    let p = shot.ball.center(&wall.table.world);
+                    assert!(
+                        (21. ..382.).contains(&p.x) && (21. ..670.).contains(&p.y),
+                        "{fps} / {frame} at {p}"
+                    );
+                }
+                assert_eq!(wall.table.world.bodies.len(), base + wall.balls.len());
+                if !wall.moving() {
+                    break;
+                }
+            }
+            assert!(
+                !wall.moving() && wall.balls.is_empty(),
+                "{fps}: leans {:?}, remaining {}, resetting {}",
+                wall.table.leans(),
+                wall.balls.len(),
+                wall.resetting
+            );
+            let leans = wall.table.leans();
+            assert!(leans.iter().all(|v| v.abs() < 1.), "{fps}: {leans:?}");
+        }
+    }
+
+    #[test]
+    fn it_takes_a_hit_to_trigger_a_gadget() {
+        for (start, velocity, cue) in [
+            (vec2(235., 38.), vec2(0., 205.), "mid"),
+            (vec2(275., 140.), vec2(0., 300.), "slide"),
+            (vec2(126., 250.), vec2(0., 190.), "boing"),
+            (vec2(340., 248.), vec2(0., 190.), "boing"),
+            (vec2(280., 389.), vec2(0., 225.), "bell"),
+            (vec2(281., 418.), vec2(290., 0.), "whirr"),
+        ] {
+            let mut wall = Wall::default();
+            let mut fx = Sounds::default();
+            wall.add(start, velocity);
+            wall.step(0.025, &mut fx);
+            assert!(fx.cues.iter().all(|v| v.0 != cue));
+            wall.step(0.20, &mut fx);
+            assert!(
+                fx.cues.iter().any(|v| v.0 == cue),
+                "at {start}: {:?}",
+                fx.cues
+            );
+        }
+    }
+
+    #[test]
+    fn a_tap_empties_a_partly_filled_pocket() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        for x in [225., 250., 275.] {
+            let p = vec2(x, 505.);
+            wall.press(p, &mut fx);
+            wall.release(Touch::new(p), false, &mut fx);
+            wall.step(0.3, &mut fx);
+        }
+        assert_eq!(wall.balls.len(), 3);
+        wall.step(0.3, &mut fx);
+        let p = vec2(246., 552.);
+        wall.press(p, &mut fx);
+        wall.release(Touch::new(p), false, &mut fx);
+        wall.step(1.5, &mut fx);
+        assert!(wall.balls.iter().all(|s| s.returning));
+        wall.step(4., &mut fx);
+        assert!(!wall.moving() && wall.balls.is_empty());
+    }
+
+    #[test]
+    fn trapdoor_releases_the_waiting_balls_then_shuts() {
+        let mut wall = Wall::default();
+        let mut fx = Sounds::default();
+        for x in [207., 233., 259., 285.] {
+            wall.add(vec2(x, 508.), Vec2::ZERO);
+        }
+        wall.step(1.2, &mut fx);
+        let angles = wall.table.doors.map(|door| door.degrees(&wall.table.world));
+        assert!(angles[0] > 40. && angles[1] < -40., "{angles:?}");
+        wall.step(0.4, &mut fx);
+        assert!(wall.balls.iter().all(|shot| shot.returning));
+        for _ in 0..60 {
+            wall.step(0.1, &mut fx);
+            assert!(
+                wall.balls
+                    .iter()
+                    .all(|shot| shot.ball.center(&wall.table.world).y > 550.)
+            );
+        }
+        assert!(wall.balls.is_empty() && !wall.moving());
+        assert!(
+            wall.table
+                .doors
+                .iter()
+                .all(|d| d.degrees(&wall.table.world).abs() < 1.)
+        );
     }
 }

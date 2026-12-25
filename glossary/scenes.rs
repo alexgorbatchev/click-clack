@@ -185,12 +185,12 @@ pub fn prepare(name: &str) -> Result<(Game, Option<Shot>)> {
         "marbles-waiting" | "marbles-trip" | "marbles-catch" => {
             let m = &mut toys.marbles;
             if name == "marbles-catch" {
-                m.gate.set(1.);
+                m.toggle_gate();
                 tap(m, 212., 74.);
                 until(m, |m| {
                     m.balls
                         .first()
-                        .is_some_and(|b| b.segment >= 4 && b.distance >= 170.)
+                        .is_some_and(|b| m.center(b).y >= 480. && m.center(b).x >= 222.)
                 })?;
             } else {
                 for _ in 0..if name == "marbles-trip" { 1 } else { 3 } {

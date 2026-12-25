@@ -1,9 +1,9 @@
 # Run against a dedicated emulator under a separate application ID.
 fetch() {
-    local jar=.cache/$1.jar
+    local jar=.cache/$1-0.8.16.jar
     mkdir -p .cache
     if [[ ! -f $jar ]]; then
-        curl -fsSL "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.$1/0.8.13/org.jacoco.$1-0.8.13-$2.jar" -o "$work/$1.jar"
+        curl -fsSL "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.$1/0.8.16/org.jacoco.$1-0.8.16-$2.jar" -o "$work/$1.jar"
         mv "$work/$1.jar" "$jar"
     fi
     echo "$3  $jar" | shasum -a256 -c -
@@ -15,8 +15,8 @@ prepare() {
     if "${device[@]}" shell pm path "$package" | grep -q package:; then
         echo "Test package already exists on $1" >&2; exit 1
     fi
-    fetch cli nodeps 8f748683833d4dc4d72cea5d6b43f49344687b831e0582c97bcb9b984e3de0a3
-    fetch agent runtime 47e700ccb0fdb9e27c5241353f8161938f4e53c3561dd35e063c5fe88dc3349b
+    fetch cli nodeps 1f2a806225623fbd9f53d1ee0e42a6975323de0adebe01c12fc464ed147d756a
+    fetch agent runtime 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
     apk=$work/test.apk
     manifest=$work/AndroidManifest.xml
     sed -e "s/package=\"com.alexgorbatchev.clickclack\"/package=\"$package\"/" \
@@ -28,10 +28,10 @@ instrument() {
     local dir=com/alexgorbatchev/clickclack
     mkdir -p "$work/code/$dir" "$work/tests"
     find "$work/classes/$dir" -name "*.class" ! -name "R.class" ! -name 'R$*.class' -exec cp {} "$work/code/$dir/" \;
-    java -jar .cache/cli.jar instrument "$work/code" --dest "$work/instrumented"
-    javac --release 11 -classpath "$platform:$work/classes:.cache/agent.jar" -d "$work/tests" tests/*.java
+    java -jar .cache/cli-0.8.16.jar instrument "$work/code" --dest "$work/instrumented"
+    javac --release 11 -classpath "$platform:$work/classes:.cache/agent-0.8.16.jar" -d "$work/tests" tests/*.java
     local resources=("$work/classes/$dir/R.class" "$work/classes/$dir"/'R$'*.class)
-    inputs=("$work/instrumented/$dir"/*.class "${resources[@]}" "$work/tests/$dir"/*.class .cache/agent.jar)
+    inputs=("$work/instrumented/$dir"/*.class "${resources[@]}" "$work/tests/$dir"/*.class .cache/agent-0.8.16.jar)
 }
 run_tests() {
     "${device[@]}" install "$apk"
@@ -45,7 +45,7 @@ run_tests() {
     "${device[@]}" exec-out run-as "$package" cat files/result >"$work/result"
     cat "$work/result"
     "${device[@]}" exec-out run-as "$package" cat files/coverage.exec >"$work/coverage.exec"
-    java -jar .cache/cli.jar report "$work/coverage.exec" --classfiles "$work/code" --xml .state/coverage.xml --html .state/coverage
+    java -jar .cache/cli-0.8.16.jar report "$work/coverage.exec" --classfiles "$work/code" --xml .state/coverage.xml --html .state/coverage
     grep -qx PASS "$work/result"
     for type in LINE METHOD; do
         count="/report/counter[@type='$type']"

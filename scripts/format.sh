@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p .cache
-if [[ ! -f .cache/format.jar ]]; then
-    curl -fsSL https://repo.maven.apache.org/maven2/com/google/googlejavaformat/google-java-format/1.25.2/google-java-format-1.25.2-all-deps.jar -o .cache/format.jar
+if [[ ! -f .cache/format-2.0.0.jar ]]; then
+    curl -fsSL https://repo.maven.apache.org/maven2/com/google/googlejavaformat/google-java-format/2.0.0/google-java-format-2.0.0-all-deps.jar -o .cache/format-2.0.0.jar
 fi
-echo '25157797a0a972c2290b5bc71530c4f7ad646458025e3484412a6e5a9b8c9aa6  .cache/format.jar' | shasum -a256 -c -
-java -jar .cache/format.jar "$@" src/*.java tests/*.java scripts/*.java glossary/*.java
+echo 'c78feb48c549fa7114b7ea11db3b456808f7b371ffe84e6643a44dd2f9588639  .cache/format-2.0.0.jar' | shasum -a256 -c -
+java -jar .cache/format-2.0.0.jar "$@" src/*.java tests/*.java scripts/*.java glossary/*.java

@@ -683,12 +683,11 @@ public class Photos extends Game {
       if (i == 0) save(picture, size);
       File file = new File(frames, String.format("%04d.png", i));
       writing.add(
-          writers.submit(
-              () -> {
-                write(picture, file);
-                picture.recycle();
-                return null;
-              }));
+          writers.submit(() -> {
+            write(picture, file);
+            picture.recycle();
+            return null;
+          }));
       if (writing.size() > 8) writing.remove().get();
       toy.step(1f / fps);
     }

@@ -110,8 +110,8 @@
     "src/door.rs#fn draw(": "1783396a827a"
   },
   "G01": {
-    "src/game.rs#fn tick(": "6031dcd7a1db",
-    "src/game.rs#fn pointer(": "179e20e28dde",
+    "src/game.rs#fn tick(": "bd4a624dd351",
+    "src/game.rs#fn pointer(": "399455923c48",
     "src/shelf.rs#fn draw(": "b857ae8ca27a"
   },
   "G02": {
@@ -524,11 +524,12 @@
     "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
   "shared": {
-    "src/scene.rs": "ec014af4d108",
+    "src/scene.rs": "598ce8ab5458",
     "src/solid.wgsl": "963299f04be3",
-    "src/finish.wgsl": "6b0204355e9b",
-    "src/meshes.rs": "d8fe5bf91d09",
-    "src/renderer.rs": "923c793e63e2",
+    "src/finish.wgsl": "acac4034192e",
+    "src/damage.rs": "14b1aab5d6dc",
+    "src/meshes.rs": "024049240efb",
+    "src/renderer.rs": "c0c10e73a864",
     "src/mechanisms.rs": "8eab127f5fd0",
     "assets/toys.mesh": "b1f65f7e32cc",
     "src/shelf.rs#fn background(": "890c641fc2c7"

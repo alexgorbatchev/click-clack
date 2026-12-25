@@ -1,4 +1,5 @@
 //! Click Clack. A tactile, offline toy shelf for phones and foldables.
+mod damage;
 mod meshes;
 pub mod renderer;
 mod scene;

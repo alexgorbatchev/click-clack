@@ -522,7 +522,12 @@ fn outlines_follow_both_toys_without_changing_the_shelf_or_budget() {
     game.toys.door.swing.set(0.55);
     let (plain, before) = capture(&mut renderer, &mut game.scene(), "fold-plain");
     game.outlines = true;
-    let (ink, after) = capture(&mut renderer, &mut game.scene(), "fold-outlines");
+    let (ink, repaint) = capture(&mut renderer, &mut game.scene(), "fold-outlines");
+    let mut full = gpu();
+    let (_, after) = full.draw(&mut game.scene());
+    assert!(ink == full.photograph().unwrap());
+    assert_eq!(repaint.triangles, after.triangles);
+    assert!(repaint.draws <= after.draws);
     assert_eq!(
         (before.triangles, before.draws),
         (after.triangles, after.draws)
@@ -828,4 +833,120 @@ fn flight_and_lit_wheel_share_the_display() {
     assert_eq!((ship.space.balls.len(), ship.space.bursts.len()), (12, 12));
     let mut renderer = gpu();
     capture(&mut renderer, &mut game.scene(), "wheel-and-flight");
+}
+
+#[test]
+fn a_local_movement_does_not_redraw_both_boards() {
+    let mut renderer = gpu();
+    let mut game = Game::new(
+        Display {
+            pixels: [1280, 800],
+            density: 1.33,
+            insets: [0.; 3],
+        },
+        Selection {
+            focus: 0,
+            board: 7,
+            other: 3,
+        },
+    );
+    let (_, full) = renderer.draw(&mut game.scene());
+    let tile = vec2(104., 440.);
+    finger(&mut game, 0, Action::Press, tile);
+    finger(&mut game, 0, Action::Release, tile);
+    assert!(game.tick(Duration::ZERO));
+    assert!(game.tick(Duration::from_millis(32)));
+    let (_, motion) = renderer.draw(&mut game.scene());
+    assert!(motion.draws < full.draws / 2, "{motion:?} vs {full:?}");
+    assert!(motion.submitted < full.submitted / 4);
+    assert!(motion.shaded < full.shaded / 8);
+    assert_eq!(motion.triangles, full.triangles);
+    let (_, held) = renderer.draw(&mut game.scene());
+    assert_eq!((held.draws, held.submitted, held.shaded), (0, 0, 0));
+}
+
+#[test]
+fn slow_display_frames_keep_up_without_replaying_a_pause() {
+    let run = |millis: u64| {
+        let mut game = Game::new(
+            PHONE,
+            Selection {
+                board: 1,
+                ..Default::default()
+            },
+        );
+        for action in [Action::Press, Action::Release] {
+            finger(&mut game, 0, action, vec2(90., 158.));
+        }
+        for i in 0..=2000 / millis {
+            assert!(game.tick(Duration::from_millis(i * millis)));
+        }
+        game
+    };
+    let reference = run(20).toys.train.travel;
+    let mut slow = run(200);
+    let distance = slow.toys.train.travel;
+    assert!(
+        (distance - reference).abs() < 0.25,
+        "{distance} vs {reference}"
+    );
+
+    slow.playback(false, false);
+    slow.playback(true, false);
+    assert!(slow.tick(Duration::from_secs(120)));
+    assert_eq!(slow.toys.train.travel, distance);
+    assert!(slow.tick(Duration::from_secs(180)));
+    let extra = slow.toys.train.travel - distance;
+    assert!((extra - 126. * 0.25).abs() < 0.01, "{extra}");
+}
+
+#[test]
+fn slow_display_frames_still_drop_six_marbles() {
+    let mut game = Game::new(
+        PHONE,
+        Selection {
+            board: 2,
+            ..Default::default()
+        },
+    );
+    for frame in 0..=32 {
+        if frame < 24 && frame % 4 == 0 {
+            let pos = game.layout.shelves[0].origin + vec2(212., 74.) * game.layout.scale;
+            for action in [Action::Press, Action::Release] {
+                game.pointer(action, 0, pos, Duration::from_millis(frame * 200));
+            }
+            assert_eq!(game.toys.marbles.balls.len() as u64, 1 + frame / 4);
+        }
+        game.tick(Duration::from_millis(frame * 200));
+    }
+    assert_eq!(game.toys.marbles.balls.len(), 6);
+}
+
+#[test]
+fn two_moving_toys_leave_the_shelf_between_them_alone() {
+    let mut renderer = gpu();
+    let mut frame = |offset: f32| {
+        let mut scene = Scene::new([1280, 800], 1.);
+        scene.put("redball", at(100. + offset, 100., 0.) * scale(2.));
+        scene.put("blueball", at(1100. - offset, 700., 0.) * scale(2.));
+        renderer.draw(&mut scene).1
+    };
+    let full = frame(0.);
+    let moving = frame(12.);
+    assert!(moving.shaded < full.shaded / 10, "{moving:?}");
+    assert!(moving.submitted <= TRIANGLE_LIMIT);
+}
+
+#[test]
+fn catching_up_on_a_second_tap_does_not_commit_a_cancelled_gear_hold() {
+    let mut game = Game::new(OPEN, Selection::default());
+    let gear = game.layout.shelves[1].center(8);
+    finger(&mut game, 1, Action::Press, gear);
+    assert!(game.tick(Duration::from_secs(1)));
+    let at = Duration::from_millis(1820);
+    let pos = game.layout.shelves[0].origin + vec2(200., 182.) * game.layout.scale;
+    game.pointer(Action::Press, 0, pos, at);
+    game.pointer(Action::Cancel, 0, Vec2::ZERO, at);
+    game.tick(Duration::from_secs(2));
+    assert!(!game.show_settings);
 }

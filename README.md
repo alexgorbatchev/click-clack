@@ -33,7 +33,7 @@
 
 # How it Really Works
 
-- The phone draws the toys as you play. The two boards share a limit of two million triangles per frame. A still board stops requesting frames when its parts settle. A running train or a rocket in flight keeps drawing.
+- The phone draws the toys as you play. The two boards share a limit of two million triangles per frame. When a toy moves, the game redraws the area around it and reuses the rest of the picture. Once everything settles, it stops requesting frames.
 - The game stores your chosen toys, sound, vibration, object outlines, play length and timer deadline on the device. Hidden toys pause. The timer counts time away from the app.
 - Everything needed for play is in the APK. Only the update feature uses the internet. It checks GitHub when a grown-up asks and downloads a new version after they choose **Update**.
 

@@ -1,8 +1,9 @@
 //! A single GPU scene shared by GPUI, the Android glossary camera and host tests.
 pub use crate::scene::Scene;
 use crate::{
-    meshes::{Meshes, Vertex},
-    scene::Instance,
+    damage::{Placement, Rect, changed},
+    meshes::{Meshes, Part, Vertex},
+    scene::{Instance, Item},
 };
 use std::{collections::HashMap, ops::Range};
 use wgpu::{
@@ -24,38 +25,93 @@ struct Batch {
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Stats {
+    /// Total triangle cost of the visible scene, before reuse.
     pub triangles: u32,
     pub omitted: usize,
+    /// Commands, triangles and finish pixels for the actual repaint.
     pub draws: usize,
+    pub submitted: u32,
+    pub shaded: u32,
 }
 
 #[derive(Default)]
 struct Commands {
     batches: Vec<Batch>,
     data: Vec<Instance>,
+    placements: Vec<Placement>,
 }
 
 impl Commands {
-    fn encode(&mut self, scene: &mut Scene, parts: &HashMap<String, Range<u32>>) -> Stats {
+    fn encode(
+        &mut self,
+        scene: &mut Scene,
+        parts: &HashMap<String, Part>,
+        frame: &mut Frame,
+    ) -> (Stats, Rect, [Rect; 2]) {
         self.batches.clear();
         self.data.clear();
-        // Depth makes the solid parts order-independent. Preserve compositing order for lights.
-        scene
-            .items
-            .sort_by_key(|i| if i.blend { (true, "") } else { (false, i.name) });
-        // One triangle each for postprocess and underlay, two for the GPUI rim.
+        self.placements.clear();
+        scene.items.sort_by_key(Item::sort_key);
+        // Budget the complete scene before culling. Otherwise a part omitted
+        // on a full repaint could appear when only its neighbour moves.
         let mut stats = Stats {
-            triangles: 4,
+            triangles: 4, // finish, underlay and two triangles for the GPUI rim
             ..Default::default()
         };
-        for item in &scene.items {
-            let span = &parts[item.name];
-            let cost = span.len() as u32 / 3;
+        for &item in &scene.items {
+            let part = &parts[item.name];
+            let cost = part.indices.len() as u32 / 3;
             if stats.triangles + cost > TRIANGLE_LIMIT {
                 stats.omitted += 1;
                 continue;
             }
             stats.triangles += cost;
+            self.placements.push(Placement {
+                item,
+                bounds: Rect::project(part, &item.instance),
+            });
+        }
+
+        let screen = Rect::screen(scene.pixels);
+        let mut output = if frame.unit == Some(scene.unit) {
+            changed(&frame.previous, &self.placements, screen.max.x / 2)
+                .map(|bounds| bounds.padded(scene.unit, screen))
+        } else {
+            [screen, Rect::default()]
+        };
+        frame.unit = Some(scene.unit);
+        std::mem::swap(&mut frame.previous, &mut self.placements);
+        if output[0].empty() {
+            output.swap(0, 1);
+        }
+        if output[0].empty() {
+            return (stats, Rect::default(), output);
+        }
+        // The second finish triangle also counts toward the shared cap.
+        if output[0].intersects(output[1]) || stats.triangles == TRIANGLE_LIMIT {
+            output = [output[0].union(output[1]), Rect::default()];
+        }
+        let [left, right] = output.map(|area| area.padded(scene.unit, screen));
+        // Submit each mesh just once, even when both hands move over the same part.
+        let input = left.union(right);
+        stats.shaded = output
+            .iter()
+            .map(|area| (area.max - area.min).element_product())
+            .sum();
+        let extra = u32::from(!output[1].empty());
+        stats.submitted = 4 + extra;
+        for Placement { item, bounds } in &frame.previous {
+            if !bounds.intersects(left) && !bounds.intersects(right) {
+                continue;
+            }
+            let part = &parts[item.name];
+            let [x, y, z, _] = item.instance.model[2];
+            let span = if !item.blend && x == 0. && y == 0. && z > 0. {
+                &part.front
+            } else {
+                &part.indices
+            };
+            stats.submitted += span.len() as u32 / 3;
             if let Some(last) = self
                 .batches
                 .last_mut()
@@ -72,8 +128,8 @@ impl Commands {
             }
             self.data.push(item.instance);
         }
-        stats.draws = self.batches.len() + 2;
-        stats
+        stats.draws = self.batches.len() + 2 + extra as usize;
+        (stats, input, output)
     }
 }
 
@@ -88,12 +144,14 @@ pub struct Renderer {
     vertices: Buffer,
     indices: Buffer,
     instances: Buffer,
-    parts: HashMap<String, Range<u32>>,
+    parts: HashMap<String, Part>,
     commands: Commands,
     frame: Option<Frame>,
 }
 
 struct Frame {
+    previous: Vec<Placement>,
+    unit: Option<f32>,
     paint: TextureView,
     depth: TextureView,
     output: Texture,
@@ -296,13 +354,13 @@ fn pipeline(
     })
 }
 
-fn attachment(view: &TextureView) -> Option<RenderPassColorAttachment<'_>> {
+fn attachment(view: &TextureView, load: LoadOp<Color>) -> Option<RenderPassColorAttachment<'_>> {
     Some(RenderPassColorAttachment {
         view,
         depth_slice: None,
         resolve_target: None,
         ops: Operations {
-            load: LoadOp::Clear(Color::TRANSPARENT),
+            load,
             store: StoreOp::Store,
         },
     })
@@ -319,6 +377,10 @@ fn instance_buffer(device: &Device, bytes: u64) -> Buffer {
 
 impl Renderer {
     pub fn new(device: Device, queue: Queue) -> Self {
+        Self::build(device, queue, true)
+    }
+
+    fn build(device: Device, queue: Queue, cull: bool) -> Self {
         let solid_shader = device.create_shader_module(include_wgsl!("solid.wgsl"));
         let final_shader = device.create_shader_module(include_wgsl!("finish.wgsl"));
         let finish = pipeline(&device, &final_shader, None, true, false);
@@ -379,7 +441,7 @@ impl Renderer {
             BindingResource::TextureView(&atlas),
             BindingResource::Sampler(&sampler),
         );
-        let meshes = Meshes::load();
+        let meshes = Meshes::load(cull);
         let init = |usage, contents| {
             device.create_buffer_init(&BufferInitDescriptor {
                 label: None,
@@ -428,6 +490,8 @@ impl Renderer {
             BindingResource::TextureView(&depth),
         );
         self.frame = Some(Frame {
+            previous: Vec::new(),
+            unit: None,
             paint,
             depth,
             output,
@@ -449,8 +513,11 @@ impl Renderer {
         {
             self.resize(scene.pixels);
         }
-        let frame = self.frame.as_ref().expect("sized render target");
-        let stats = self.commands.encode(scene, &self.parts);
+        let frame = self.frame.as_mut().expect("sized render target");
+        let (stats, input, output) = self.commands.encode(scene, &self.parts, frame);
+        if input.empty() {
+            return (frame.display.clone(), stats);
+        }
         self.queue.write_buffer(
             &self.globals,
             0,
@@ -465,7 +532,7 @@ impl Renderer {
         {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("solid toys"),
-                color_attachments: &[attachment(&frame.paint)],
+                color_attachments: &[attachment(&frame.paint, LoadOp::Clear(Color::TRANSPARENT))],
                 depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
                     view: &frame.depth,
                     depth_ops: Some(Operations {
@@ -476,6 +543,8 @@ impl Renderer {
                 }),
                 ..Default::default()
             });
+            let size = input.max - input.min;
+            pass.set_scissor_rect(input.min.x, input.min.y, size.x, size.y);
             pass.set_pipeline(&self.solid);
             pass.set_bind_group(0, &self.material, &[]);
             pass.set_index_buffer(self.indices.slice(..), IndexFormat::Uint32);
@@ -491,14 +560,25 @@ impl Renderer {
             }
         }
         {
+            // Paint and depth are scratch targets. Only the finished image
+            // survives between frames, including the pixels outside the scissor.
+            let load = if output[0] == Rect::screen(scene.pixels) {
+                LoadOp::Clear(Color::TRANSPARENT)
+            } else {
+                LoadOp::Load
+            };
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("finish"),
-                color_attachments: &[attachment(&frame.display)],
+                color_attachments: &[attachment(&frame.display, load)],
                 ..Default::default()
             });
             pass.set_pipeline(&self.finish);
             pass.set_bind_group(0, &frame.source, &[]);
-            pass.draw(0..3, 0..1);
+            for area in output.into_iter().filter(|area| !area.empty()) {
+                let size = area.max - area.min;
+                pass.set_scissor_rect(area.min.x, area.min.y, size.x, size.y);
+                pass.draw(0..3, 0..1);
+            }
         }
         self.queue.submit([encoder.finish()]);
         (frame.display.clone(), stats)
@@ -545,5 +625,73 @@ impl Renderer {
             image::RgbaImage::from_raw(extent.width, extent.height, pixels)
                 .ok_or("invalid frame size")?,
         )
+    }
+}
+
+#[test]
+fn motion_matches_a_full_repaint() {
+    use crate::game::{Action, Display, Game, Selection};
+    use glam::vec2;
+    use std::time::Duration;
+
+    let mut retained = crate::acceptance::gpu();
+    // Preserve the archive order and repaint every pixel for the reference.
+    let mut reference = Renderer::build(retained.device.clone(), retained.queue.clone(), false);
+    let mut compare = |mut scene: Scene, board, time| {
+        if let Some(frame) = &mut reference.frame {
+            frame.unit = None;
+        }
+        retained.draw(&mut scene);
+        reference.draw(&mut scene);
+        let got = retained.photograph().unwrap();
+        let expected = reference.photograph().unwrap();
+        if got != expected {
+            let delta = got
+                .enumerate_pixels()
+                .filter(|(x, y, p)| *p != expected.get_pixel(*x, *y))
+                .map(|(x, y, _)| (x, y))
+                .collect::<Vec<_>>();
+            panic!(
+                "Board {board} at {time} ms changed {} pixels, first at {:?}",
+                delta.len(),
+                delta[0]
+            );
+        }
+    };
+    let display = Display {
+        pixels: [1280, 800],
+        density: 1.33,
+        insets: [0., 0., 73.],
+    };
+    for (board, other, left, right) in [
+        (2, 7, vec2(212., 74.), vec2(104., 440.)),
+        (1, 0, vec2(90., 158.), vec2(200., 182.)),
+        (3, 6, vec2(104., 533.), vec2(76., 612.)),
+        (4, 5, vec2(340., 152.), vec2(66., 532.)),
+    ] {
+        let mut game = Game::new(
+            display,
+            Selection {
+                board,
+                other,
+                focus: 0,
+            },
+        );
+        compare(game.scene(), board, 0);
+        for (side, point) in [left, right].into_iter().enumerate() {
+            let pos = game.layout.shelves[side].origin + point * game.layout.scale;
+            for action in [Action::Press, Action::Release] {
+                game.pointer(action, side as i32, pos, Duration::ZERO);
+            }
+        }
+        for t in [
+            0, 16, 81, 210, 402, 615, 859, 1000, 1250, 1499, 1700, 1945, 2164, 2350, 2587, 2830,
+        ] {
+            game.outlines = (210..2350).contains(&t);
+            game.tick(Duration::from_millis(t));
+            compare(game.scene(), board, t);
+        }
+        game.playback(true, true);
+        compare(game.scene(), board, 3000);
     }
 }

@@ -53,6 +53,7 @@ export default {
     "src/scene.rs",
     "src/solid.wgsl",
     "src/finish.wgsl",
+    "src/damage.rs",
     "src/meshes.rs",
     "src/renderer.rs",
     "src/mechanisms.rs",

@@ -32,16 +32,26 @@ fn contour(p:vec2i,part:f32,delta:vec2i)->f32 {
     let xy = vec2i(pos.xy);
     let z = textureLoad(depth,xy,0).r;
     // Sample the hemisphere and the denser penumbra below the overhead light.
-    let rays = array<vec2f,16>(
-        vec2f(-.1,-.62),vec2f(-.83,.4),vec2f(.82,-.52),vec2f(.63,1.24),
-        vec2f(-1.4,-1.6),vec2f(2.32,.61),vec2f(-2.22,1.8),vec2f(.75,-2.85),
-        vec2f(-3.71,-.66),vec2f(-.45,-4.5),vec2f(-3.74,-4.3),vec2f(2.3,-5.8),
-        vec2f(-5.95,-5.1),vec2f(-2.36,-8.6),vec2f(-7.2,-11.),vec2f(-3.6,-15.8)
-    );
+    // Constant offsets let mobile drivers fold each ray's length and avoid
+    // a dynamically indexed array for every pixel.
+    let p = pos.xy;
     var shadow = 0.;
-    for(var i=0; i<16; i++){
-        shadow+=occlusion(pos.xy,z,rays[i]);
-    }
+    shadow += occlusion(p,z,vec2f(-.1,-.62));
+    shadow += occlusion(p,z,vec2f(-.83,.4));
+    shadow += occlusion(p,z,vec2f(.82,-.52));
+    shadow += occlusion(p,z,vec2f(.63,1.24));
+    shadow += occlusion(p,z,vec2f(-1.4,-1.6));
+    shadow += occlusion(p,z,vec2f(2.32,.61));
+    shadow += occlusion(p,z,vec2f(-2.22,1.8));
+    shadow += occlusion(p,z,vec2f(.75,-2.85));
+    shadow += occlusion(p,z,vec2f(-3.71,-.66));
+    shadow += occlusion(p,z,vec2f(-.45,-4.5));
+    shadow += occlusion(p,z,vec2f(-3.74,-4.3));
+    shadow += occlusion(p,z,vec2f(2.3,-5.8));
+    shadow += occlusion(p,z,vec2f(-5.95,-5.1));
+    shadow += occlusion(p,z,vec2f(-2.36,-8.6));
+    shadow += occlusion(p,z,vec2f(-7.2,-11.));
+    shadow += occlusion(p,z,vec2f(-3.6,-15.8));
     let surface = textureLoad(paint,xy,0);
     let center = surface.rgb;
     let crosshair = (pigment(xy+vec2i(0,1))+pigment(xy-vec2i(0,1))+

@@ -66,7 +66,7 @@ export default {
       D02: box(76, 41, 247, 249),
       D03: box(48, 304, 281, 134),
       D05: box(53, 483, 126, 123),
-      G01: box(294, 793, 52, 53),
+      G01: box(334, 793, 52, 53),
     }),
     "Open door": screen("door-open"),
     "Door with outlines": screen("door-outlined"),
@@ -119,6 +119,14 @@ export default {
       C10: box(84, 501, 88, 88),
       C11: box(300, 562, 88, 92),
     }),
+    "Wrecking Yard": screen("yard-rest", {
+      Y02: box(19, 298, 92, 94),
+      Y03: box(132, 262, 170, 272),
+      Y04: box(26, 556, 106, 106),
+      Y05: box(147, 556, 106, 106),
+      Y06: box(268, 556, 106, 106),
+      Y07: box(17, 26, 123, 140),
+    }),
     "Phone on its side": screen("sideways"),
     "Unfolded phone": screen("unfolded"),
     "Grown-ups' panel": screen("panel"),
@@ -150,7 +158,7 @@ export default {
     }),
     S04: still(at("shelf", "draw", "icon", "slot"), "door-shut", box(10, 697, 378, 150)),
     S05: still([...at("shelf", "draw"), ...at("game", "select")], "door-shut", box(9, 698, 60, 56)),
-    S06: still(at("shelf", "draw"), "unfolded", { x: 310, y: 795, width: 24, height: 24 }),
+    S06: still(at("shelf", "draw"), "unfolded", { x: 350, y: 795, width: 24, height: 24 }),
     S07: view(["res/drawable-anydpi-v26/icon.xml", "res/drawable-nodpi/fox.png"], "icon"),
 
     D01: view(at("door", "draw"), "door-shut", whole),
@@ -243,6 +251,14 @@ export default {
     C10: clip(at("wall", "cheer", "draw"), "wall-window", 1.6, 0.3),
     C11: clip(at("wall", "chorus", "draw"), "wall-star", 5, 0.3),
     C12: clip([...at("wall", "drop", "add", "drag"), ...at("pinball", "drop_point")], "wall-drop", 2.4, 0.4),
+
+    Y01: view(at("yard", "draw"), "yard-rest", whole),
+    Y02: clip([...at("yard", "press", "drag", "release", "simulate", "draw"), "src/physics.rs"], "yard-swing", 2.6, 0.7),
+    Y03: clip(at("yard", "hit", "drag", "release", "simulate", "draw"), "yard-blocks", 2.8, 0.75),
+    Y04: clip(at("yard", "strike", "launch", "collisions", "advance", "draw"), "yard-star", 4.6, 0.55),
+    Y05: clip(at("yard", "press", "advance", "draw"), "yard-horn", 1.8, 0.35),
+    Y06: clip(at("yard", "rebuild", "next_stack", "advance", "draw"), "yard-stack", 2.8, 1.45),
+    Y07: clip(at("yard", "press", "advance", "draw"), "yard-cab", 2, 0.35),
 
     G01: clip([...at("game", "tick", "pointer"), ...at("shelf", "draw")], "gear", 2, 0.6),
     G02: view(panel("CheckBox toggle(", "void settings() {", "LinearLayout versionRow(", "final class DialogBody"), "panel", {

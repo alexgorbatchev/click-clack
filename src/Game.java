@@ -96,7 +96,7 @@ public class Game extends Activity {
       prefs.edit().putBoolean("starting", true).commit();
       started = true;
     }
-    ready = startHost(prefs.getInt("focus", 0), board, prefs.getInt("other", (board + 1) % 8), gl);
+    ready = startHost(prefs.getInt("focus", 0), board, prefs.getInt("other", board), gl);
     if (!ready) {
       gpuStatus(2);
       return;

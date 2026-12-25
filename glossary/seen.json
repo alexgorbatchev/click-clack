@@ -144,7 +144,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G08": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -153,7 +153,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G09": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -162,7 +162,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G10": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -171,7 +171,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G11": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -180,7 +180,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G12": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -189,7 +189,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G13": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -198,7 +198,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G14": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -207,7 +207,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G15": {
     "src/Game.java#final class UpdateDialog": "d8866a64c066",
@@ -216,7 +216,7 @@
     "src/updates.rs#fn panel(": "e78db67769e3",
     "src/updates.rs#fn size(": "ac9d55c67cde",
     "src/updates.rs#fn failure(": "b9dfce3112a9",
-    "glossary/driver.rs#fn update_example(": "60ee8ef4262c"
+    "glossary/driver.rs#fn update_example(": "3fd3cf52ba55"
   },
   "G16": {
     "src/Game.java#CheckBox toggle(": "5229e41724a2",
@@ -439,7 +439,7 @@
   },
   "S04": {
     "src/shelf.rs#fn draw(": "b857ae8ca27a",
-    "src/shelf.rs#fn icon(": "ccee27f55755",
+    "src/shelf.rs#fn icon(": "65b1f629a428",
     "src/shelf.rs#fn slot(": "4e781e3e057e"
   },
   "S05": {
@@ -523,15 +523,56 @@
     "src/wheel.rs#fn sway(": "6367e3800bba",
     "src/wheel.rs#fn draw(": "1a3e7e4ff79b"
   },
+  "Y01": {
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
+  "Y02": {
+    "src/yard.rs#fn press(": "4c639191b868",
+    "src/yard.rs#fn drag(": "557e1ff9580c",
+    "src/yard.rs#fn release(": "c0044ce41793",
+    "src/yard.rs#fn simulate(": "bdd24d83e947",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7",
+    "src/physics.rs": "ddaf4583d548"
+  },
+  "Y03": {
+    "src/yard.rs#fn hit(": "87e78ca0c629",
+    "src/yard.rs#fn drag(": "557e1ff9580c",
+    "src/yard.rs#fn release(": "c0044ce41793",
+    "src/yard.rs#fn simulate(": "bdd24d83e947",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
+  "Y04": {
+    "src/yard.rs#fn strike(": "96c32ab93ad2",
+    "src/yard.rs#fn launch(": "f6066c61c68d",
+    "src/yard.rs#fn collisions(": "6df8d3cda8e9",
+    "src/yard.rs#fn advance(": "67b6302fd823",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
+  "Y05": {
+    "src/yard.rs#fn press(": "4c639191b868",
+    "src/yard.rs#fn advance(": "67b6302fd823",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
+  "Y06": {
+    "src/yard.rs#fn rebuild(": "e4ca2101d3fc",
+    "src/yard.rs#fn next_stack(": "a4199f7be807",
+    "src/yard.rs#fn advance(": "67b6302fd823",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
+  "Y07": {
+    "src/yard.rs#fn press(": "4c639191b868",
+    "src/yard.rs#fn advance(": "67b6302fd823",
+    "src/yard.rs#fn draw(": "70a3dc49a2f7"
+  },
   "shared": {
     "src/scene.rs": "598ce8ab5458",
     "src/solid.wgsl": "963299f04be3",
     "src/finish.wgsl": "acac4034192e",
     "src/damage.rs": "14b1aab5d6dc",
     "src/meshes.rs": "024049240efb",
-    "src/renderer.rs": "c0c10e73a864",
+    "src/renderer.rs": "fcbe268e8fea",
     "src/mechanisms.rs": "8eab127f5fd0",
-    "assets/toys.mesh": "b1f65f7e32cc",
+    "assets/toys.mesh": "058429aad71d",
     "src/shelf.rs#fn background(": "890c641fc2c7"
   }
 }

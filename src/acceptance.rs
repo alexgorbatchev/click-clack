@@ -380,6 +380,20 @@ fn wall_guests_stay_inside_the_brass_ring() {
 }
 
 #[test]
+fn yard() {
+    let mut toy = crate::yard::Yard::default();
+    let mut fx = Sounds::default();
+    board(&toy, "yard");
+    tap(&mut toy, 79., 609., &mut fx);
+    toy.step(0.23, &mut fx);
+    assert!(toy.moving());
+    assert!(fx.cues.contains(&("boom", true)));
+    board(&toy, "yard-swing");
+    toy.step(0.4, &mut fx);
+    board(&toy, "yard-tumble");
+}
+
+#[test]
 fn wall() {
     let mut toy = crate::wall::Wall::default();
     let mut fx = Sounds::default();
@@ -560,10 +574,11 @@ fn shelf() {
     let mut game = Game::new(PHONE, Selection::default());
     assert!(!game.layout.dual);
     capture(&mut renderer, &mut game.scene(), "upright");
-    for i in 0..8 {
+    for i in 0..crate::shelf::GEAR {
         slot(&mut game, 0, i);
         assert_eq!(game.selection().board, i);
     }
+    slot(&mut game, 0, 7);
     game.resize(OPEN);
     assert!(game.layout.dual);
     slot(&mut game, 1, 3);
@@ -600,7 +615,7 @@ fn shelf() {
     game.playback(true, true);
     slot(&mut game, 1, 0);
     assert_eq!(game.selection().board, 4);
-    let p = game.layout.shelves[1].center(8);
+    let p = game.layout.shelves[1].center(crate::shelf::GEAR);
     finger(&mut game, 1, Action::Press, p);
     assert!(game.tick(Duration::from_secs(1)));
     capture(&mut renderer, &mut game.scene(), "resting");
@@ -637,8 +652,8 @@ fn rocket_returns_to_idle_if_boost_is_cut_short() {
 fn all_board_pairs_share_one_budget() {
     let mut renderer = gpu();
     let mut peak = (0, 0, 0);
-    for board in 0..8 {
-        for other in (board + 1)..8 {
+    for board in 0..crate::shelf::GEAR {
+        for other in (board + 1)..crate::shelf::GEAR {
             let mut game = Game::new(
                 OPEN,
                 Selection {
@@ -675,6 +690,7 @@ fn quiet_boards_stop_requesting_frames() {
         vec2(66., 532.),
         vec2(163., 586.),
         vec2(340., 606.),
+        vec2(79., 609.),
     ]
     .into_iter()
     .enumerate()
@@ -940,7 +956,7 @@ fn two_moving_toys_leave_the_shelf_between_them_alone() {
 #[test]
 fn catching_up_on_a_second_tap_does_not_commit_a_cancelled_gear_hold() {
     let mut game = Game::new(OPEN, Selection::default());
-    let gear = game.layout.shelves[1].center(8);
+    let gear = game.layout.shelves[1].center(crate::shelf::GEAR);
     finger(&mut game, 1, Action::Press, gear);
     assert!(game.tick(Duration::from_secs(1)));
     let at = Duration::from_millis(1820);

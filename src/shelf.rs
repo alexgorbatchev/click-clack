@@ -1,7 +1,7 @@
 use crate::{railway::Railway, scene::*};
 use glam::{Vec2, vec2};
 
-pub const GEAR: usize = 8;
+pub const GEAR: usize = 9;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Display {
     pub pixels: [u32; 2],
@@ -146,11 +146,7 @@ impl Layout {
 
 impl Shelf {
     pub fn center(self, index: usize) -> Vec2 {
-        let along = if index < 5 {
-            index as f32 - 2.
-        } else {
-            index as f32 - 6.5
-        };
+        let along = (index % 5) as f32 - 2.;
         let across = (index / 5) as f32 - 0.5;
         self.middle
             + self.step
@@ -208,10 +204,12 @@ fn icon(s: &mut Scene, i: usize) {
             s.pearl(0x175379, Vec2::ZERO, 0., 34.);
             s.put("rk_ship", at(0., 0., 0.));
         }),
-        _ => {
+        7 => {
             s.put("wl_star", at(0., -5., 0.) * scale(0.7));
             s.marble(2, vec2(24., -27.), 15., 9.);
             s.marble(1, vec2(-23., 18.), 15., 9.);
         }
+        8 => s.put("yd_icon", at(0., -3., 0.)),
+        _ => unreachable!("shelf button is not a toy"),
     }
 }

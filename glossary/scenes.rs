@@ -49,7 +49,7 @@ impl Shot {
                         (598. - along).max(370. + along).max(522.),
                     )
                 }
-                HoldGear => game.layout.shelves[0].center(8),
+                HoldGear => game.layout.shelves[0].center(crate::shelf::GEAR),
             };
             let p = game.layout.shelves[0].origin + local * game.layout.scale;
             let action = if index == frame(from) {
@@ -138,6 +138,7 @@ pub fn prepare(name: &str) -> Result<(Game, Option<Shot>)> {
         "latches" => 5,
         "rocket" => 6,
         "wall" => 7,
+        "yard" => 8,
         _ => return Err(format!("unknown board {group}").into()),
     };
     let display = Display {
@@ -267,8 +268,10 @@ fn clip(name: &str) -> Result<Option<Shot>> {
         "sideways" | "unfolded" | "moon" | "door-shut" | "door-open" | "door-outlined"
         | "train-stopped" | "train-coaches" | "marbles-waiting" | "wheel-lit" | "lift-called"
         | "latches-shut" | "latches-open" | "rocket-pad" | "rocket-lit" | "rocket-space"
-        | "wall-rest" | "wide" | "fold" | "rocket-demo" | "wall-demo" => return Ok(None),
-        "gear" => (2., [248, 752, 145, 145], &[HoldGear]),
+        | "wall-rest" | "yard-rest" | "wide" | "fold" | "rocket-demo" | "wall-demo" => {
+            return Ok(None);
+        }
+        "gear" => (2., [300, 754, 106, 106], &[HoldGear]),
         "door-peek" => (1.4, [50, 20, 300, 300], &[Tap(0.2, 200, 180)]),
         "door-bolt" => (
             2.6,
@@ -415,6 +418,32 @@ fn clip(name: &str) -> Result<Option<Shot>> {
             2.4,
             [70, 20, 320, 400],
             &[Drag(0.2, 1.2, [110, 180], [350, 240])],
+        ),
+        "yard-swing" => (
+            2.6,
+            [0, 104, 400, 450],
+            &[Drag(0.2, 1.45, [65, 345], [328, 345])],
+        ),
+        "yard-blocks" => (
+            2.8,
+            [0, 163, 400, 389],
+            &[Drag(0.2, 0.95, [217, 290], [327, 223]), Tap(1.6, 217, 344)],
+        ),
+        "yard-star" => (4.6, [0, 0, 400, 676], &[Tap(0.25, 79, 609)]),
+        "yard-horn" => (
+            1.8,
+            [0, 0, 400, 676],
+            &[Tap(0.25, 200, 609), Tap(1.0, 200, 609)],
+        ),
+        "yard-stack" => (
+            2.8,
+            [0, 0, 400, 676],
+            &[Tap(0.15, 79, 609), Tap(0.95, 321, 609), Tap(1.95, 321, 609)],
+        ),
+        "yard-cab" => (
+            2.,
+            [0, 0, 335, 185],
+            &[Tap(0.25, 78, 92), Tap(1.05, 291, 28)],
         ),
         _ => return Err(format!("unknown capture {name}").into()),
     };

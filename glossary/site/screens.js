@@ -78,7 +78,7 @@ export const screens = [
       },
       {
         "code": "G01",
-        "x": 299,
+        "x": 339,
         "y": 808.7,
         "width": 52,
         "height": 53
@@ -617,6 +617,63 @@ export const screens = [
     ]
   },
   {
+    "name": "Wrecking Yard",
+    "file": "wrecking-yard.webp",
+    "width": 409.99997,
+    "height": 889.0925,
+    "parts": [
+      {
+        "code": "Y01",
+        "x": 5,
+        "y": 15.7,
+        "width": 400,
+        "height": 676
+      },
+      {
+        "code": "Y02",
+        "x": 24,
+        "y": 313.7,
+        "width": 92,
+        "height": 94
+      },
+      {
+        "code": "Y03",
+        "x": 137,
+        "y": 277.7,
+        "width": 170,
+        "height": 272
+      },
+      {
+        "code": "Y04",
+        "x": 31,
+        "y": 571.7,
+        "width": 106,
+        "height": 106
+      },
+      {
+        "code": "Y05",
+        "x": 152,
+        "y": 571.7,
+        "width": 106,
+        "height": 106
+      },
+      {
+        "code": "Y06",
+        "x": 273,
+        "y": 571.7,
+        "width": 106,
+        "height": 106
+      },
+      {
+        "code": "Y07",
+        "x": 22,
+        "y": 41.7,
+        "width": 123,
+        "height": 140
+      }
+    ]
+  },
+  {
     "name": "Phone on its side",
     "file": "phone-on-its-side.webp",
     "width": 1483.2666,
@@ -646,7 +703,7 @@ export const screens = [
       },
       {
         "code": "S06",
-        "x": 310,
+        "x": 350,
         "y": 795,
         "width": 24,
         "height": 24

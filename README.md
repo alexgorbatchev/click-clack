@@ -1,4 +1,4 @@
-`Click Clack` is an offline 3D busy board for children. Eight wooden toys respond to taps, drags and spins. There are no scores, ads, accounts or puzzles to finish.
+`Click Clack` is an offline 3D busy board for children. Nine wooden toys respond to taps, drags and spins. There are no scores, ads, accounts or puzzles to finish.
 
 [Download Click Clack for Android](https://github.com/alexgorbatchev/click-clack/releases/latest/download/click-clack.apk) · Android 8.0 or later · 64-bit ARM
 
@@ -6,7 +6,7 @@
 
 # What It Does
 
-- **Explore eight toys.** Open a door, drive a train, release marbles, spin a Ferris wheel, operate a lift, undo latches, fly a rocket and set off a chain reaction.
+- **Explore nine toys.** Open a door, drive a train, release marbles, spin a Ferris wheel, operate a lift, undo latches, fly a rocket, set off a chain reaction and knock down a tower.
 - **Play with both hands.** Turn the phone sideways or open a large foldable to operate two different toys at once.
 - **Set up play.** Choose sounds, haptic clicks, object outlines and a play timer in the grown-ups’ panel.
 
@@ -19,16 +19,19 @@
 <img src="docs/sideways.png" width="100%" alt="A rocket in space beside a wall of gadgets on a phone held sideways">
 
 <p>
-  <img src="docs/door.png" width="24%" alt="An open wooden door with an animal looking out">
-  <img src="docs/train.png" width="24%" alt="Toy train at a night crossing with a barrier lever and a bell">
-  <img src="docs/marbles.png" width="24%" alt="Marble dispenser, pinwheel and three hanging bells">
-  <img src="docs/wheel.png" width="24%" alt="Four animals riding a Ferris wheel with a hand crank and three switches">
+  <img src="docs/door.png" width="32%" alt="An open wooden door with an animal looking out">
+  <img src="docs/train.png" width="32%" alt="Toy train at a night crossing with a barrier lever and a bell">
+  <img src="docs/marbles.png" width="32%" alt="Marble dispenser, pinwheel and three hanging bells">
 </p>
 <p>
-  <img src="docs/lift.png" width="24%" alt="Animals waiting for a lift with four coloured buttons">
-  <img src="docs/latches.png" width="24%" alt="Four small doors with different latches, one standing open with a fox behind it">
-  <img src="docs/rocket.png" width="24%" alt="Fox flying a rocket among fireworks, flying saucers and planets">
-  <img src="docs/wall.png" width="24%" alt="Balls bouncing around a wall with bumpers, a seesaw, a toaster, a toy box and falling dominoes">
+  <img src="docs/wheel.png" width="32%" alt="Four animals riding a Ferris wheel with a hand crank and three switches">
+  <img src="docs/lift.png" width="32%" alt="Animals waiting for a lift with four coloured buttons">
+  <img src="docs/latches.png" width="32%" alt="Four small doors with different latches, one standing open with a fox behind it">
+</p>
+<p>
+  <img src="docs/rocket.png" width="32%" alt="Fox flying a rocket among fireworks, flying saucers and planets">
+  <img src="docs/wall.png" width="32%" alt="Balls bouncing around a wall with bumpers, a seesaw, a toaster, a toy box and falling dominoes">
+  <img src="docs/yard.png" width="32%" alt="Bear driving a yellow crane with a wrecking ball and a tower of wooden blocks">
 </p>
 
 # How it Really Works
@@ -66,12 +69,13 @@ You can cancel a download before installation starts. An update check leaves the
 - **Latches** — Lift the hook, turn the dial to the star, press all three buttons and steer the knob around its slot. Each door pops ajar when its latch is undone. Closing a door fastens it again, and the animals trade places. Open all four for a shower of stars.
 - **Rocket** — Slide the throttle to fly higher or come back down to land. Drag the sky to steer. Lift the striped guard and press the red button to launch straight into a loop. The other buttons work the lights, the landing legs, a horn, a robot arm that catches flying saucers, fireworks and a hatch full of glowing balls. Tap a ball to bat it into another one. They bounce off the rocket, its folding feet, the saucers and the planets. They drift as gravity fades. Each landing brings a new pilot.
 - **Chain reaction** — Press the star to set off a sequence, or tap each gadget individually. Fire the cannon, hit the bumpers, tip the seesaw, pop the toast, open the toy box, topple the dominoes, ring the bell, spin the fan or open the trapdoor. Hold the cannon to keep firing, or touch bare wood to drop a ball. Try knocking over a domino in the middle of the row. The last tile hits the bell and swings it aside. Tap again as soon as the row stands up.
+- **Wrecking Yard** — Tap the red star, the ball or the sky to knock down a tower. Drag the ball by its chain or pick up a block and toss it. Tap the bear to honk the horn. A new tower builds itself after a short pause. Tap the blue button to bring it back sooner.
 
 # Configuration
 
 <img src="docs/grownups.png" width="24%" alt="Grown-ups' panel with sound, haptics, object outlines, play time, the installed version and Check for updates">
 
-Hold the gear for about two seconds to change the play settings. To make overlapping parts easier to see, tick **Object outlines** and tap **Start play**. Outlines are off by default. The light blue lines follow the moving parts on all eight toys and leave the picture buttons alone.
+Hold the gear for about two seconds to change the play settings. To make overlapping parts easier to see, tick **Object outlines** and tap **Start play**. Outlines are off by default. The light blue lines follow the moving parts on all nine toys and leave the picture buttons alone.
 
 Play is unlimited by default. A timed session ends on a moon screen. Hold the gear and choose **Start play** to begin again. The hold gesture discourages accidental changes.
 

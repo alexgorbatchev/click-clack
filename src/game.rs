@@ -2,7 +2,7 @@
 pub use crate::shelf::{Display, Layout};
 use crate::{
     door::Door, latches::Latches, lift::Lift, marbles::Marbles, mechanisms::*, railway::Railway,
-    rocket::Rocket, scene::Scene, shelf::GEAR, wall::Wall, wheel::Wheel,
+    rocket::Rocket, scene::Scene, shelf::GEAR, wall::Wall, wheel::Wheel, yard::Yard,
 };
 use glam::Vec2;
 use std::time::Duration;
@@ -17,6 +17,7 @@ pub(crate) struct Toys {
     pub latches: Latches,
     pub rocket: Rocket,
     pub wall: Wall,
+    pub yard: Yard,
 }
 
 impl Toys {
@@ -29,7 +30,9 @@ impl Toys {
             4 => &mut self.lift,
             5 => &mut self.latches,
             6 => &mut self.rocket,
-            _ => &mut self.wall,
+            7 => &mut self.wall,
+            8 => &mut self.yard,
+            _ => unreachable!("shelf button is not a toy"),
         }
     }
 }

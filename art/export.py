@@ -5,6 +5,7 @@ from pathlib import Path
 import boards  # noqa: F401
 import wall  # noqa: F401 (includes games)
 import wheel  # noqa: F401
+import yard  # noqa: F401
 from geometry import write
 from kit import ball, group, mat, star
 

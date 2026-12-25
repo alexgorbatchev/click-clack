@@ -1,14 +1,50 @@
-"""Parts for the chain-reaction wall. Usage: render wall <piece>...
+from math import cos, radians, sin
 
-Positions repeat the ones in src/Wall.java, where the balls meet them."""
-from games import *
+from games import (
+    charcoal,
+    coral,
+    corners,
+    hole,
+    indigo,
+    ivory,
+    leaf,
+    midnight,
+    rust,
+    sky,
+    steel,
+    sun,
+    violet,
+)
+from kit import (
+    ball,
+    bar,
+    bolt,
+    bright,
+    bronze,
+    brown,
+    cream,
+    disc,
+    gold,
+    group,
+    ink,
+    mat,
+    plate,
+    red,
+    rim,
+    ring,
+    shape,
+    shifted,
+    star,
+    twist,
+    wire,
+)
 
-paint = mat('Powder blue', 'A9CFDC', 0, .5, .1, .34)
-lane = mat('Lane blue', '3F7FA0', 0, .46, .12, .4, 'y')
-crust = mat('Crust', 'A65A22', 0, .6, .02, .4)
-crumb = mat('Crumb', 'F2C27A', 0, .62, .02, .3)
-chrome = mat('Chrome', 'C9D2DA', .85, .24, .2, .12)
-blush = mat('Blush', 'F07A62', 0, .5, .05, .1)
+paint = mat("Powder blue", "A9CFDC", 0, 0.5, 0.1, 0.34)
+lane = mat("Lane blue", "3F7FA0", 0, 0.46, 0.12, 0.4, "y")
+crust = mat("Crust", "A65A22", 0, 0.6, 0.02, 0.4)
+crumb = mat("Crumb", "F2C27A", 0, 0.62, 0.02, 0.3)
+chrome = mat("Chrome", "C9D2DA", 0.85, 0.24, 0.2, 0.12)
+blush = mat("Blush", "F07A62", 0, 0.5, 0.05, 0.1)
 SHELF = (78, 464, 262, 483.3)
 FLOOR = (78, 648, 300, 592)
 RAMP = (300, 548, 386, 528)
@@ -29,7 +65,11 @@ def back():
     face = plate(200, 338, -6, 398, 674, 34, 36, 9, coral)
     hole(face, 202, 335, 368, 630, 5)
     # The rim turns the corner where shots leave the lane.
-    corner = [(16, 18), (90, 18)] + [(88 - 70 * sin(radians(5 * i)), 90 - 70 * cos(radians(5 * i))) for i in range(19)] + [(16, 92)]
+    corner = (
+        [(16, 18), (90, 18)]
+        + [(88 - 70 * sin(radians(5 * i)), 90 - 70 * cos(radians(5 * i))) for i in range(19)]
+        + [(16, 92)]
+    )
     shape(0, 0, -7, corner, 34, 2, coral)
     rim(200, 338, 12, 388, 664, 31, 4, 3, 1.4, bright)
     # Solid wood below the floor, with a bay for the big button.
@@ -54,7 +94,7 @@ def back():
 def plank():
     plate(0, 0, 0, 176, 12, 22, 6, 3.4, coral)
     for x in (-60, -30, 30, 60):
-        plate(x, 0, 11, 13, 11.4, 2, 2, .8, ivory)
+        plate(x, 0, 11, 13, 11.4, 2, 2, 0.8, ivory)
     for x in (-82, 82):
         ball(x, 0, 6, 7.4, gold)
 
@@ -64,8 +104,9 @@ def bumper(m):
         disc(0, 0, 0, 27, 12, 4, bronze)
         disc(0, 0, 8, 26, 12, 5, m)
         ring(0, 0, 15, 20, 3, 4, 1.4, bright)
-        ball(0, 0, 13, 15, m, .6)
+        ball(0, 0, 13, 15, m, 0.6)
         star(0, 0, 22, 9, ivory)
+
     return build
 
 
@@ -87,10 +128,10 @@ def lever():
 def toast():
     slices = [(-15, 20), (-15, -4), (-19, -10), (-15, -19), (0, -22), (15, -19), (19, -10), (15, -4), (15, 20)]
     shape(0, 0, 0, slices, 9, 3.4, crust)
-    shape(0, 0, 4, [(x * .8, y * .82) for x, y in slices], 5, 2, crumb)
+    shape(0, 0, 4, [(x * 0.8, y * 0.82) for x, y in slices], 5, 2, crumb)
     for x in (-6, 6):
-        ball(x, -5, 7, 2.6, ink, .6)
-        ball(x * 1.7, 2, 6.4, 2.4, blush, .4)
+        ball(x, -5, 7, 2.6, ink, 0.6)
+        ball(x * 1.7, 2, 6.4, 2.4, blush, 0.4)
     wire(0, 3, 7, [(-5, 0, 0), (0, 4, 0), (5, 0, 0)], 1.3, ink)
 
 
@@ -117,7 +158,21 @@ def coil():
 
 def blades():
     for i in range(4):
-        shifted(lambda: shape(0, 0, 0, [(-4, -4), (-13, -20), (-9, -31), (3, -31), (8, -18), (4, -4)], 5, 2, (sun, coral, leaf, sky)[i]), 0, 0, 0, 90 * i)
+        shifted(
+            lambda i=i: shape(
+                0,
+                0,
+                0,
+                [(-4, -4), (-13, -20), (-9, -31), (3, -31), (8, -18), (4, -4)],
+                5,
+                2,
+                (sun, coral, leaf, sky)[i],
+            ),
+            0,
+            0,
+            0,
+            90 * i,
+        )
     disc(0, 0, 4, 9, 9, 3, gold)
 
 
@@ -125,18 +180,19 @@ def cage():
     ring(0, 0, 0, 39, 7, 22, 3, sky)
     ring(0, 0, 11, 37, 3, 5, 1.6, bright)
     for r in (13, 24):
-        ring(0, 0, 11, r, 1.8, 3, .8, chrome)
+        ring(0, 0, 11, r, 1.8, 3, 0.8, chrome)
     for i in range(6):
         a = radians(30 + 60 * i)
-        bar(8 * cos(a), 8 * sin(a), 11, 34 * cos(a), 34 * sin(a), 2, 3, .9, chrome)
-    ball(0, 0, 11, 7, coral, .6)
+        bar(8 * cos(a), 8 * sin(a), 11, 34 * cos(a), 34 * sin(a), 2, 3, 0.9, chrome)
+    ball(0, 0, 11, 7, coral, 0.6)
 
 
 def domino(m, pips):
     def build():
         plate(0, 0, 0, 12, 50, 26, 3, 2.4, m)
         for y in pips:
-            disc(0, y, 13, 2.8, 2, .7, ivory)
+            disc(0, y, 13, 2.8, 2, 0.7, ivory)
+
     return build
 
 
@@ -148,7 +204,7 @@ def flap():
 def leafdoor():
     plate(24, 0, 0, 50, 10, 24, 4, 3, coral)
     for x in (12, 26, 40):
-        twist(plate(x, 0, 12.5, 5, 9, 1.4, 1, .4, ivory), 28)
+        twist(plate(x, 0, 12.5, 5, 9, 1.4, 1, 0.4, ivory), 28)
 
 
 def cannon():
@@ -179,22 +235,22 @@ def porthole():
         bolt(38.4 * cos(a), 38.4 * sin(a), 11, 3)
 
 
-group('wl_back', back, BOARD, None, 2.75)
-group('wl_plank', plank, (-92, -12, 184, 24))
-for n, m in (('red', coral), ('sun', sun), ('sky', sky)):
-    group('wl_bump_' + n, bumper(m), (-29, -29, 58, 58), None, 4)
-group('wl_toaster', toaster, (-52, -38, 104, 78))
-group('wl_lever', lever, (-12, -7, 24, 14), None, 4)
-group('wl_toast', toast, (-22, -25, 44, 48), None, 4)
-group('wl_box', box, (-49, -40, 98, 80))
-group('wl_lid', lid, (-96, -12, 106, 24))
-group('wl_coil', coil, (-21, -45, 42, 90))
-group('wl_fan', blades, (-34, -34, 68, 68))
-group('wl_cage', cage, (-41, -41, 82, 82))
+group("wl_back", back)
+group("wl_plank", plank)
+for n, m in (("red", coral), ("sun", sun), ("sky", sky)):
+    group("wl_bump_" + n, bumper(m))
+group("wl_toaster", toaster)
+group("wl_lever", lever)
+group("wl_toast", toast)
+group("wl_box", box)
+group("wl_lid", lid)
+group("wl_coil", coil)
+group("wl_fan", blades)
+group("wl_cage", cage)
 for i, (m, pips) in enumerate(((coral, (-14, 0, 14)), (sun, (-10, 10)), (leaf, (-16, -5, 5, 16)), (sky, (0,)))):
-    group(f'wl_tile{i}', domino(m, pips), (-8, -28, 16, 56), None, 4)
-group('wl_flap', flap, (-8, -8, 16, 136))
-group('wl_trap', leafdoor, (-4, -8, 56, 16), None, 4)
-group('wl_cannon', cannon, (-29, -53, 58, 108))
-group('wl_star', bigstar, (-41, -41, 82, 86))
-group('wl_ring', porthole, (-46, -46, 92, 92))
+    group(f"wl_tile{i}", domino(m, pips))
+group("wl_flap", flap)
+group("wl_trap", leafdoor)
+group("wl_cannon", cannon)
+group("wl_star", bigstar)
+group("wl_ring", porthole)

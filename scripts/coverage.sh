@@ -34,19 +34,31 @@ instrument() {
     inputs=("$work/instrumented/$dir"/*.class "${resources[@]}" "$work/tests/$dir"/*.class .cache/agent.jar)
 }
 run_tests() {
+    before_size=$("${device[@]}" shell wm size | awk '/Override size:/ {print $3}')
+    before_density=$("${device[@]}" shell wm density | awk '/Override density:/ {print $3}')
     "${device[@]}" install "$apk"
-    trap '"${device[@]}" uninstall "$package"; rm -rf "$work"' EXIT
-    "${device[@]}" shell am start -W "$package/com.alexgorbatchev.clickclack.PlayTest"
-    for ((i=0;i<40;i++)); do
+    trap '"${device[@]}" uninstall "$package" || true; "${device[@]}" shell "wm size ${before_size:-reset}; wm density ${before_density:-reset}"; rm -rf "$work"' EXIT
+    "${device[@]}" shell "wm size 1080x2342; wm density 399; input keyevent WAKEUP; wm dismiss-keyguard"
+    playthrough false
+    "${device[@]}" shell run-as "$package" rm files/result
+    playthrough true
+    "${device[@]}" exec-out run-as "$package" cat files/coverage.exec >"$work/coverage.exec"
+    java -jar .cache/cli.jar report "$work/coverage.exec" --classfiles "$work/code" --xml .state/coverage.xml --html .state/coverage
+    check_coverage
+}
+playthrough() {
+    "${device[@]}" shell am start -W -n "$package/com.alexgorbatchev.clickclack.PlayTest" --ez fallback "${TEST_GL:-false}" --ez reopen "$1"
+    for ((i=0;i<160;i++)); do
+        if ! "${device[@]}" shell pidof "$package" >/dev/null; then break; fi
         if "${device[@]}" shell run-as "$package" test -f files/result; then break; fi
         sleep .25
     done
-    "${device[@]}" shell run-as "$package" test -f files/result || { echo "Playthrough did not finish" >&2; exit 1; }
+    "${device[@]}" shell run-as "$package" test -f files/result || { echo "Playthrough did not finish" >&2; "${device[@]}" logcat -d -t 100 -s AndroidRuntime gpui_mobile ClickClack; exit 1; }
     "${device[@]}" exec-out run-as "$package" cat files/result >"$work/result"
     cat "$work/result"
-    "${device[@]}" exec-out run-as "$package" cat files/coverage.exec >"$work/coverage.exec"
-    java -jar .cache/cli.jar report "$work/coverage.exec" --classfiles "$work/code" --xml .state/coverage.xml --html .state/coverage
     grep -qx PASS "$work/result"
+}
+check_coverage() {
     for type in LINE METHOD; do
         count="/report/counter[@type='$type']"
         percent=$(xmllint --xpath "floor(100 * $count/@covered div ($count/@missed + $count/@covered))" .state/coverage.xml)

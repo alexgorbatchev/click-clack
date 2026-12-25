@@ -5,3 +5,4 @@ dist/
 .state/
 *.sqlite-wal
 *.sqlite-shm
+/target/

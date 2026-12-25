@@ -1,0 +1,50 @@
+[package]
+name = "click-clack"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Only the dedicated, separately packaged emulator build contains the capture driver.
+glossary = []
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+glam = "0.33"
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+log = "0.4"
+miniz_oxide = "0.8"
+wgpu = "30"
+
+[target.'cfg(target_os = "android")'.dependencies]
+gpui = { package = "gpui-pre", version = "0.3", default-features = false }
+gpui_wgpu = { package = "gpui-pre-wgpu", version = "0.3" }
+gpui-mobile = { package = "gpui-pre-mobile", git = "https://github.com/alexgorbatchev/gpui-mobile.git", rev = "7548ebc4b24f00494af9976af8852c7163ded9ce", default-features = false }
+jni = "0.22"
+ndk = "0.9"
+async-channel = "2"
+android-activity = { version = "0.6", features = ["native-activity"] }
+
+[dev-dependencies]
+pollster = "0.4"
+
+[patch.crates-io]
+# Zed's 0.3.10 renderer, with the physics lab's shared texture underlay and an
+# Android GLES fix. See vendor/gpui-pre-wgpu/README.md for the exact upstream.
+gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+codegen-units = 16
+strip = "debuginfo"

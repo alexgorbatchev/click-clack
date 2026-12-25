@@ -1,24 +1,60 @@
-"""Parts for the lift, the four latches and the rocket. Usage: render games <piece>... | all"""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent))
-sys.dont_write_bytecode = True
-from kit import *
+from itertools import pairwise
+from math import cos, pi, radians, sin, sqrt
 
-ivory = mat('Ivory enamel', 'F6E8CC', .02, .3, .4, .16)
-shade = mat('Ivory edge', 'D8BE93', .03, .4, .2, .25)
-coral = mat('Coral', 'E8432C', .03, .3, .35, .28)
-sky = mat('Sky enamel', '1C7FCC', .04, .3, .35, .3)
-sun = mat('Sun enamel', 'FFB51C', .03, .32, .32, .28)
-leaf = mat('Leaf enamel', '3FA546', .02, .31, .3, .28)
-midnight = mat('Midnight', '16213F', .05, .42, .2, .4)
-indigo = mat('Indigo', '2B3C78', .05, .36, .25, .36)
-steel = mat('Steel', 'A9B4C2', .8, .3, .2, .2)
-violet = mat('Violet enamel', '6E3FB0', .04, .32, .32, .28)
-glasslit = mat('Lit lens', 'FFD25A', 0, .25, .3, .05, emission=1.1)
-HUES = {'red': coral, 'sun': sun, 'sky': sky, 'leaf': leaf}
-WALLS = [mat('Wall' + n, c, 0, .55, .05, .3) for n, c in
-         (('a', '8E3A33'), ('b', 'A77A2A'), ('c', '2F5F8F'), ('d', '3B7147'))]
+import bpy as B
+from kit import (
+    ball,
+    bar,
+    black,
+    bolt,
+    bright,
+    bronze,
+    brown,
+    chestnut,
+    cream,
+    cut,
+    disc,
+    gold,
+    group,
+    ink,
+    mat,
+    mesh,
+    orange,
+    pine,
+    plate,
+    red,
+    rim,
+    ring,
+    scene,
+    shape,
+    slab,
+    star,
+    turq,
+    twist,
+    umber,
+    walnut,
+    wire,
+    wood,
+    yellow,
+)
+from mathutils import Euler
+
+ivory = mat("Ivory enamel", "F6E8CC", 0.02, 0.3, 0.4, 0.16)
+shade = mat("Ivory edge", "D8BE93", 0.03, 0.4, 0.2, 0.25)
+coral = mat("Coral", "E8432C", 0.03, 0.3, 0.35, 0.28)
+sky = mat("Sky enamel", "1C7FCC", 0.04, 0.3, 0.35, 0.3)
+sun = mat("Sun enamel", "FFB51C", 0.03, 0.32, 0.32, 0.28)
+leaf = mat("Leaf enamel", "3FA546", 0.02, 0.31, 0.3, 0.28)
+midnight = mat("Midnight", "16213F", 0.05, 0.42, 0.2, 0.4)
+indigo = mat("Indigo", "2B3C78", 0.05, 0.36, 0.25, 0.36)
+steel = mat("Steel", "A9B4C2", 0.8, 0.3, 0.2, 0.2)
+violet = mat("Violet enamel", "6E3FB0", 0.04, 0.32, 0.32, 0.28)
+glasslit = mat("Lit lens", "FFD25A", 0, 0.25, 0.3, 0.05, emission=1.1)
+HUES = {"red": coral, "sun": sun, "sky": sky, "leaf": leaf}
+WALLS = [
+    mat("Wall" + n, c, 0, 0.55, 0.05, 0.3)
+    for n, c in (("a", "8E3A33"), ("b", "A77A2A"), ("c", "2F5F8F"), ("d", "3B7147"))
+]
 BOARD = (0, 0, 400, 676)
 
 
@@ -78,7 +114,7 @@ def liftfront():
     ring(SHAFT, 60, 24, 39, 4, 5, 1.6, gold)
     for i, m in enumerate(reversed(list(HUES.values()))):
         a = radians(-150 + 40 * i)
-        ball(SHAFT + 27 * cos(a), 60 + 27 * sin(a), 25, 4.8, m, .6)
+        ball(SHAFT + 27 * cos(a), 60 + 27 * sin(a), 25, 4.8, m, 0.6)
     # Marquee plate with a roof line of beads.
     plate(214, 50, 12, 150, 48, 14, 17, 5, bronze)
     plate(214, 48, 18, 146, 44, 12, 16, 4, coral)
@@ -119,7 +155,8 @@ def liftbutton(m, lit):
         disc(0, 0, 0, 37, 16, 5, m)
         ring(0, 0, 9, 34, 3, 4, 1.4, m)
         disc(0, 0, 9, 21, 5, 2, bronze)
-        ball(0, 0, 9, 18, glasslit if lit else ivory, .42)
+        ball(0, 0, 9, 18, glasslit if lit else ivory, 0.42)
+
     return build
 
 
@@ -162,11 +199,23 @@ def cubbyframe():
 
 def slot(r):
     """Outline of the knob's path up, across and down, r to either side."""
+
     def arc(x, y, start, end):
-        return [(x + r * cos(radians(start + (end - start) * i / 24)),
-                 y + r * sin(radians(start + (end - start) * i / 24))) for i in range(25)]
-    return (arc(38, 246, 0, 180) + arc(38, 170, 180, 270) + arc(112, 170, 270, 360) + arc(112, 246, 0, 180)
-            + [(112 - r, 170 + r), (38 + r, 170 + r)])
+        return [
+            (
+                x + r * cos(radians(start + (end - start) * i / 24)),
+                y + r * sin(radians(start + (end - start) * i / 24)),
+            )
+            for i in range(25)
+        ]
+
+    return (
+        arc(38, 246, 0, 180)
+        + arc(38, 170, 180, 270)
+        + arc(112, 170, 270, 360)
+        + arc(112, 246, 0, 180)
+        + [(112 - r, 170 + r), (38 + r, 170 + r)]
+    )
 
 
 def cubbyleaf(m, kind):
@@ -179,11 +228,11 @@ def cubbyleaf(m, kind):
         for i in range(6):
             a = radians(60 * i + 30)
             bolt(75 + 49 * cos(a), 70 + 49 * sin(a), 21, 3.6)
-        if kind == 'hook':
+        if kind == "hook":
             plate(68, 196, 12, 104, 54, 9, 17, 3.5, bronze)
             plate(68, 195, 16, 100, 50, 8, 16, 3, gold)
             star(75, 262, 13, 17, bright)
-        if kind == 'dial':
+        if kind == "dial":
             disc(75, 208, 12, 67, 10, 4, bronze)
             disc(75, 208, 17, 64, 8, 3, ivory)
             ring(75, 208, 21, 64, 4, 4, 1.4, gold)
@@ -193,27 +242,28 @@ def cubbyleaf(m, kind):
                     star(75, 208 - 54, 24, 8.5, coral)
                 else:
                     disc(75 + 54 * cos(a), 208 + 54 * sin(a), 22, 2.8 if i % 3 else 4.4, 3, 1, bronze)
-        if kind == 'buttons':
+        if kind == "buttons":
             plate(75, 208, 12, 134, 142, 9, 24, 4, bronze)
             plate(75, 207, 16, 130, 138, 8, 23, 3, midnight)
             rim(75, 207, 21, 122, 130, 20, 3, 2.4, 1, gold)
             for x, y in ((44, 180), (106, 180), (75, 234)):
                 disc(x, y, 20, 28, 7, 2.6, gold)
                 disc(x, y, 23, 25, 4, 1.5, ink)
-        if kind == 'maze':
+        if kind == "maze":
             plate(75, 208, 12, 134, 142, 9, 24, 4, bronze)
             plate(75, 207, 16, 130, 138, 8, 23, 3, ivory)
             shape(0, 0, 20, slot(17), 5, 2, bronze)
             shape(0, 0, 23.5, slot(12.5), 4, 1.2, ink)
             star(112, 266, 21, 7, coral)
+
     return build
 
 
 def cubbyhinge():
     plate(-5, 0, 6, 13, 52, 8, 4, 2.4, gold)
-    disc(3, 0, 13, 6, 56, 2, bronze, 'y')
+    disc(3, 0, 13, 6, 56, 2, bronze, "y")
     for y in (-18, 0, 18):
-        disc(3, y, 13.6, 6.6, 16, 1.6, gold, 'y')
+        disc(3, y, 13.6, 6.6, 16, 1.6, gold, "y")
 
 
 def hook():
@@ -236,14 +286,14 @@ def eye():
 def strike():
     plate(0, 0, 3, 27, 54, 10, 9, 3, bronze)
     plate(0, 0, 8, 24, 51, 7, 8, 2.4, gold)
-    disc(0, 0, 13, 13, 28, 3, gold, 'x')
+    disc(0, 0, 13, 13, 28, 3, gold, "x")
     for y in (-20, 20):
         bolt(0, y, 12, 4, 35)
 
 
 def tongue():
-    disc(0, 0, 0, 9, 50, 3, steel, 'x')
-    disc(22, 0, 0, 10, 5, 2, bright, 'x')
+    disc(0, 0, 0, 9, 50, 3, steel, "x")
+    disc(22, 0, 0, 10, 5, 2, bright, "x")
 
 
 def dialknob():
@@ -262,8 +312,9 @@ def dialknob():
 def press(m, lit):
     def build():
         disc(0, 0, 0, 26, 18, 5, m)
-        ball(0, 0, 7, 17, glasslit if lit else m, .5)
+        ball(0, 0, 7, 17, glasslit if lit else m, 0.5)
         ring(0, 0, 9, 19, 2.4, 4, 1.2, bright)
+
     return build
 
 
@@ -284,12 +335,13 @@ def ship():
         shape(0, 0, -6, [(side * 30, 42), (side * 60, 82), (side * 60, 112), (side * 27, 96)], 16, 5, coral)
         shape(0, 0, 4, [(side * 35, 56), (side * 54, 84), (side * 54, 99), (side * 34, 89)], 5, 1.6, red)
     prof = [(-92, 2), (-84, 11), (-66, 24), (-44, 35), (-16, 42), (14, 44), (46, 41), (76, 34), (94, 28)]
+
     def turned(rows, m):
         verts, faces, n = [], [], 96
         for y, r in rows:
             for i in range(n):
                 a = 2 * pi * i / n
-                verts.append((r * cos(a), -y, r * sin(a) * .8))
+                verts.append((r * cos(a), -y, r * sin(a) * 0.8))
         for j in range(len(rows) - 1):
             for i in range(n):
                 faces.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
@@ -298,21 +350,23 @@ def ship():
         o = mesh(0, 0, 0, verts, faces, 0, m)
         B.context.view_layer.objects.active = o
         o.select_set(True)
-        B.ops.object.mode_set(mode='EDIT')
-        B.ops.mesh.select_all(action='SELECT')
+        B.ops.object.mode_set(mode="EDIT")
+        B.ops.mesh.select_all(action="SELECT")
         B.ops.mesh.normals_make_consistent(inside=False)
-        B.ops.object.mode_set(mode='OBJECT')
+        B.ops.object.mode_set(mode="OBJECT")
         return o
+
     def smooth(a, b):
         rows = []
         for k in range(41):
             y = a + (b - a) * k / 40
-            for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+            for (y0, r0), (y1, r1) in pairwise(prof):
                 if y0 <= y <= y1:
                     rows.append((y, r0 + (r1 - r0) * (y - y0) / (y1 - y0)))
                     break
         return rows
-    nose = turned(smooth(-92, -46), coral)
+
+    turned(smooth(-92, -46), coral)
     body = turned(smooth(-46, 94), ivory)
     cut(body, disc(0, 0, 0, 31, 300, 0, None))
     for y, r in ((-46, 35.5), (60, 39)):
@@ -325,12 +379,12 @@ def ship():
         a = radians(45 * i + 22)
         bolt(34 * cos(a), 34 * sin(a), 42, 2.8)
     ball(0, -94, 0, 6, bright)
-    disc(0, 98, 0, 24, 11, 3, charcoal, 'y')
-    disc(0, 105, 0, 27, 5, 2, bronze, 'y')
+    disc(0, 98, 0, 24, 11, 3, charcoal, "y")
+    disc(0, 105, 0, 27, 5, 2, bronze, "y")
     shape(0, 0, 28, [(-5, 66), (5, 66), (7, 110), (0, 116), (-7, 110)], 12, 3, coral)
 
 
-charcoal = mat('Gunmetal', '323440', .5, .31, .2, .23)
+charcoal = mat("Gunmetal", "323440", 0.5, 0.31, 0.2, 0.23)
 
 
 def leg():
@@ -342,14 +396,24 @@ def leg():
 
 
 def flame():
-    hot = mat('Flame', 'FF7A10', 0, .5, 0, .02, emission=1.5)
-    mid = mat('Flame mid', 'FFB51E', 0, .5, 0, .02, emission=1.9)
-    core = mat('Flame core', 'FFF3B0', 0, .5, 0, .02, emission=2.4)
+    hot = mat("Flame", "FF7A10", 0, 0.5, 0, 0.02, emission=1.5)
+    mid = mat("Flame mid", "FFB51E", 0, 0.5, 0, 0.02, emission=1.9)
+    core = mat("Flame core", "FFF3B0", 0, 0.5, 0, 0.02, emission=2.4)
+
     def drop(w, h, z, m):
-        pts = [(w * sin(pi * min(1, t * 1.7) ** .8) if t < .3 else w * (1 - ((t - .3) / .7) ** 1.7) * 1., h * t)
-               for t in [i / 30 for i in range(31)]]
-        pts = [(max(.4, w * (sin(pi * (t ** .55)) ** .9 if 0 < t < 1 else 0)), h * t) for t in [i / 40 for i in range(41)]]
+        pts = [
+            (
+                w * sin(pi * min(1, t * 1.7) ** 0.8) if t < 0.3 else w * (1 - ((t - 0.3) / 0.7) ** 1.7) * 1.0,
+                h * t,
+            )
+            for t in [i / 30 for i in range(31)]
+        ]
+        pts = [
+            (max(0.4, w * (sin(pi * (t**0.55)) ** 0.9 if 0 < t < 1 else 0)), h * t)
+            for t in [i / 40 for i in range(41)]
+        ]
         shape(0, 0, z, [(x, y) for x, y in pts] + [(-x, y) for x, y in reversed(pts)], 8, 3, m)
+
     drop(24, 100, 0, hot)
     drop(16, 72, 8, mid)
     drop(9, 44, 16, core)
@@ -359,7 +423,7 @@ def pad():
     plate(200, 24, 0, 250, 20, 30, 7, 4, charcoal)
     plate(200, 17, 10, 238, 9, 22, 4, 3, steel)
     for i in range(9):
-        shape(96 + 26 * i, 27, 16, [(-8, 6), (2, -6), (11, -6), (1, 6)], 3, .8, sun)
+        shape(96 + 26 * i, 27, 16, [(-8, 6), (2, -6), (11, -6), (1, 6)], 3, 0.8, sun)
     for x in (106, 294):
         plate(x, 46, -4, 22, 34, 20, 4, 3, bronze)
 
@@ -391,60 +455,65 @@ def panel():
 
 def push(m, art, round=False):
     """A button that springs back up."""
+
     def build():
         if round:
             disc(0, 0, 0, 27, 14, 5, m)
         else:
             plate(0, 0, 0, 50, 62, 14, 11, 5, m)
         z = 9
-        if art == 'horn':
+        if art == "horn":
             shape(-3, -2, z, [(-14, -5), (-4, -5), (13, -16), (13, 16), (-4, 5), (-14, 5)], 7, 2.4, ivory)
-            ball(-15, -2, z, 6.5, coral, .7)
-        if art == 'arm':
+            ball(-15, -2, z, 6.5, coral, 0.7)
+        if art == "arm":
             wire(0, 0, z, [(0, 22, 0), (0, 4, 0)], 3.6, ivory)
             for s in (-1, 1):
                 wire(0, 0, z, [(0, 4, 0), (s * 14, -5, 0), (s * 7, -21, 0)], 3.6, ivory)
-            ball(0, 4, z, 6, sun, .7)
-        if art == 'burst':
+            ball(0, 4, z, 6, sun, 0.7)
+        if art == "burst":
             for i in range(8):
                 a = radians(45 * i)
                 k = (ivory, sun)[i % 2]
                 bar(8 * cos(a), 8 * sin(a), z, 16 * cos(a), 16 * sin(a), 4, 4, 1.6, k)
-                ball(20.5 * cos(a), 20.5 * sin(a), z, 2.4, k, .7)
+                ball(20.5 * cos(a), 20.5 * sin(a), z, 2.4, k, 0.7)
             star(0, 0, z, 6, ivory)
-        if art == 'balls':
+        if art == "balls":
             for x, y, k in ((-9, 6, coral), (9, 6, sun), (0, -9, leaf)):
-                ball(x, y, z, 8.6, k, .8)
+                ball(x, y, z, 8.6, k, 0.8)
+
     return build
 
 
 def saucer(m, skin):
     """A flying saucer with someone looking out of it."""
+
     def build():
-        ball(0, -14, -2, 21, skin, .8)
+        ball(0, -14, -2, 21, skin, 0.8)
         for s in (-1, 1):
-            ball(s * 8, -17, 13, 6.4, ivory, .5)
-            ball(s * 7, -16.4, 16.4, 3.2, ink, .5)
+            ball(s * 8, -17, 13, 6.4, ivory, 0.5)
+            ball(s * 7, -16.4, 16.4, 3.2, ink, 0.5)
             wire(0, 0, 0, [(s * 7, -31, 0), (s * 12, -40, 0)], 1.7, skin)
             ball(s * 12.6, -41, 0, 4, sun)
         wire(0, -9, 19, [(-5, 0, 0), (0, 3.4, 0), (5, 0, 0)], 1.4, ink)
-        o = ball(0, 10, 0, 46, m, .8)
-        o.scale.y = .34
-        o = ball(0, 5, 3, 33, chrome, .8)
-        o.scale.y = .3
+        o = ball(0, 10, 0, 46, m, 0.8)
+        o.scale.y = 0.34
+        o = ball(0, 5, 3, 33, chrome, 0.8)
+        o.scale.y = 0.3
         for i in range(5):
-            ball(-32 + 16 * i, 14, 36.8 * sqrt(.93 - ((-32 + 16 * i) / 46) ** 2), 4, glasslit, .7)
+            ball(-32 + 16 * i, 14, 36.8 * sqrt(0.93 - ((-32 + 16 * i) / 46) ** 2), 4, glasslit, 0.7)
+
     return build
 
 
-chrome = mat('Hull', 'C9D2DA', .7, .28, .2, .12)
+chrome = mat("Hull", "C9D2DA", 0.7, 0.28, 0.2, 0.12)
 
 
 def world(m, spots, patches):
     def build():
         ball(0, 0, 0, 30, m)
         for x, y, r in patches:
-            ball(x, y, sqrt(max(0, 900 - x * x - y * y)) - r * .55, r, spots, .7)
+            ball(x, y, sqrt(max(0, 900 - x * x - y * y)) - r * 0.55, r, spots, 0.7)
+
     return build
 
 
@@ -459,7 +528,7 @@ def claw():
 def reach():
     plate(0, 0, 0, 80, 11, 12, 3, 3, steel)
     for x in range(-32, 40, 16):
-        plate(x, 0, 6, 4, 11.6, 3, 1, .8, bronze)
+        plate(x, 0, 6, 4, 11.6, 3, 1, 0.8, bronze)
 
 
 def rocker(m, lit, art):
@@ -468,8 +537,8 @@ def rocker(m, lit, art):
         plate(0, 18 if lit else -18, 8, 56, 32, 6, 9, 3, m)
         z = 14
         glyph = glasslit if lit else ivory
-        if art == 'lamp':
-            ball(0, -8, z, 12, glyph, .5)
+        if art == "lamp":
+            ball(0, -8, z, 12, glyph, 0.5)
             for i in range(8):
                 a = radians(45 * i)
                 bar(17 * cos(a), -8 + 17 * sin(a), z, 22 * cos(a), -8 + 22 * sin(a), 4.4, 4, 1.4, glyph)
@@ -479,50 +548,68 @@ def rocker(m, lit, art):
                 bar(0, -10, z, s * 14, 7, 7, 5, 2, glyph)
                 bar(s * 9, 9, z, s * 20, 9, 6, 5, 2, glyph)
         disc(0, 26, z - 2, 5, 4, 1.4, glasslit if lit else ink)
+
     return build
 
 
 def launch():
     disc(0, 4, 0, 62, 22, 8, rust)
     disc(0, 0, 11, 62, 19, 8, red)
-    shape(0, 0, 21, [(0, -34), (17, -10), (17, 14), (30, 28), (14, 26), (0, 34), (-14, 26), (-30, 28), (-17, 14), (-17, -10)],
-          8, 2.6, cream)
+    shape(
+        0,
+        0,
+        21,
+        [
+            (0, -34),
+            (17, -10),
+            (17, 14),
+            (30, 28),
+            (14, 26),
+            (0, 34),
+            (-14, 26),
+            (-30, 28),
+            (-17, 14),
+            (-17, -10),
+        ],
+        8,
+        2.6,
+        cream,
+    )
     disc(0, -6, 26, 7.5, 5, 2, red)
 
 
-rust = mat('Oxblood', '8D210F', .09, .33, .25, .39)
+rust = mat("Oxblood", "8D210F", 0.09, 0.33, 0.25, 0.39)
 
 
 def cover():
     """Hinged at the top edge. Hazard cage over the launch button."""
     face = plate(0, 74, 0, 150, 148, 13, 34, 5, sun)
-    pieces = []
     hole(face, 0, 76, 92, 90, 44)
     for i in range(10):
         a = radians(36 * i)
-        shape(62 * cos(a), 76 + 61 * sin(a), 7, [(-7, 7), (0, -7), (7, -7), (0, 7)], 2.4, .7, ink)
+        shape(62 * cos(a), 76 + 61 * sin(a), 7, [(-7, 7), (0, -7), (7, -7), (0, 7)], 2.4, 0.7, ink)
     rim(0, 76, 7, 100, 98, 48, 5, 4, 1.6, bright)
     bar(-40, 76, 5, 40, 76, 8, 8, 3, steel)
     bar(0, 38, 5, 0, 114, 8, 8, 3, steel)
     plate(0, 141, 9, 62, 14, 14, 6, 4, coral)
-    disc(0, 2, 2, 9, 132, 3, gold, 'x')
+    disc(0, 2, 2, 9, 132, 3, gold, "x")
 
 
 def planet():
-    ball(0, 0, 0, 38, mat('Planet', 'D9628A', 0, .5, .1, .5))
+    ball(0, 0, 0, 38, mat("Planet", "D9628A", 0, 0.5, 0.1, 0.5))
     for y, r in ((-16, 34), (6, 38.4), (22, 31)):
-        disc(0, y, 0, r + .4, 7, 2, mat('Band', 'F0A0B0', 0, .5, .1, .4), 'y')
-    old = set(s.objects)
+        disc(0, y, 0, r + 0.4, 7, 2, mat("Band", "F0A0B0", 0, 0.5, 0.1, 0.4), "y")
+    old = set(scene.objects)
     ring(0, 0, 0, 68, 14, 4, 1.4, sun)
     ring(0, 0, 0, 51, 4, 4, 1.4, bright)
-    for o in set(s.objects) - old:
+    for o in set(scene.objects) - old:
         o.rotation_euler = Euler((radians(-72), radians(14), 0))
 
 
 # Shared ----------------------------------------------------------------------------------
 def widedeck():
-    oak = mat('Smoked oak', '613925', .015, .5, .12, .66)
-    tobacco = mat('Sandalwood', '89512D', .015, .43, .18, .73)
+    oak = mat("Smoked oak", "613925", 0.015, 0.5, 0.12, 0.66)
+    tobacco = mat("Sandalwood", "89512D", 0.015, 0.43, 0.18, 0.73)
     plate(420, 360, -60, 900, 780, 36, 15, 7, oak)
     plate(420, 360, -25, 838, 718, 37, 24, 6, tobacco)
     for x in (2, 838):
@@ -530,7 +617,7 @@ def widedeck():
 
 
 def boltrod():
-    disc(90, 0, 22, 22, 195, 6, gold, 'x')
+    disc(90, 0, 22, 22, 195, 6, gold, "x")
     disc(-4, 0, 42, 17, 22, 4, bronze)
     disc(-4, 0, 47, 15, 20, 4, bright)
 
@@ -564,54 +651,54 @@ def icon_latch():
     shape(0, 9, 18, [(-3.5, 0), (3.5, 0), (6, 17), (-6, 17)], 4, 1, ink)
 
 
-group('lift_back', liftback, BOARD, None, 2)
-group('lift_front', liftfront, BOARD, None, 2.75)
-group('lift_cabin', liftcabin, (-52, -58, 104, 116))
-group('lift_frame', liftframe, (-62, -76, 124, 142))
-group('lift_door', liftdoor, (-25, -52, 50, 104))
+group("lift_back", liftback)
+group("lift_front", liftfront)
+group("lift_cabin", liftcabin)
+group("lift_frame", liftframe)
+group("lift_door", liftdoor)
 for n, m in HUES.items():
     for lit in (0, 1):
-        group(f'lift_{n}{("off", "on")[lit]}', liftbutton(m, lit), (-39, -39, 78, 78))
-group('lift_needle', needle, (-9, -32, 18, 42), None, 4)
-group('lift_cable', cable, (-4, -28, 8, 56), None, 3)
-group('cub_frame', cubbyframe, BOARD, None, 2.75)
-for n, k in (('red', 'hook'), ('sun', 'dial'), ('leaf', 'buttons'), ('sky', 'maze')):
-    group('cub_' + k, cubbyleaf(HUES[n], k), (-1, -1, 152, 306))
-group('cub_hinge', cubbyhinge, (-13, -30, 25, 60))
-group('cub_arm', hook, (-22, -22, 146, 58))
-group('cub_eye', eye, (-15, -29, 30, 58), None, 4)
-group('cub_strike', strike, (-15, -29, 30, 58), None, 4)
-group('cub_tongue', tongue, (-27, -12, 54, 24), None, 4)
-group('cub_knob', dialknob, (-46, -46, 92, 92))
-for n, m in (('red', coral), ('sun', sun), ('sky', sky)):
+        group(f"lift_{n}{('off', 'on')[lit]}", liftbutton(m, lit))
+group("lift_needle", needle)
+group("lift_cable", cable)
+group("cub_frame", cubbyframe)
+for n, k in (("red", "hook"), ("sun", "dial"), ("leaf", "buttons"), ("sky", "maze")):
+    group("cub_" + k, cubbyleaf(HUES[n], k))
+group("cub_hinge", cubbyhinge)
+group("cub_arm", hook)
+group("cub_eye", eye)
+group("cub_strike", strike)
+group("cub_tongue", tongue)
+group("cub_knob", dialknob)
+for n, m in (("red", coral), ("sun", sun), ("sky", sky)):
     for lit in (0, 1):
-        group(f'cub_{n}{("off", "on")[lit]}', press(m, lit), (-28, -28, 56, 56))
-group('cub_slider', slider, (-26, -26, 52, 52))
-group('rk_frame', rocketframe, BOARD, None, 2.5)
-group('rk_ship', ship, (-66, -104, 132, 224), None, 4)
-group('rk_leg', leg, (-12, -12, 62, 66))
-group('rk_flame', flame, (-30, -4, 60, 108))
-group('rk_pad', pad, (60, 4, 280, 64))
-group('rk_panel', panel, (0, 412, 400, 264))
-for n, m in (('lamp', sky), ('leg', leaf)):
+        group(f"cub_{n}{('off', 'on')[lit]}", press(m, lit))
+group("cub_slider", slider)
+group("rk_frame", rocketframe)
+group("rk_ship", ship)
+group("rk_leg", leg)
+group("rk_flame", flame)
+group("rk_pad", pad)
+group("rk_panel", panel)
+for n, m in (("lamp", sky), ("leg", leaf)):
     for lit in (0, 1):
-        group(f'rk_{n}{("off", "on")[lit]}', rocker(m, lit, n), (-35, -41, 70, 82))
-group('rk_horn', push(sun, 'horn'), (-28, -34, 56, 68), None, 4)
-group('rk_grab', push(violet, 'arm'), (-28, -34, 56, 68), None, 4)
-group('rk_burst', push(coral, 'burst', True), (-30, -30, 60, 60), None, 4)
-group('rk_balls', push(sky, 'balls', True), (-30, -30, 60, 60), None, 4)
-group('rk_ufo0', saucer(violet, leaf), (-49, -48, 98, 78), None, 4)
-group('rk_ufo1', saucer(coral, sky), (-49, -48, 98, 78), None, 4)
-group('rk_world0', world(sky, leaf, ((-9, -9, 13), (12, 6, 11), (-6, 16, 8), (13, -15, 7))), (-32, -32, 64, 64), None, 4)
-group('rk_world1', world(orange, brown, ((-10, -6, 8), (9, -13, 5), (8, 9, 9), (-9, 14, 5))), (-32, -32, 64, 64), None, 4)
-group('rk_claw', claw, (-11, -21, 56, 42), None, 4)
-group('rk_reach', reach, (-42, -8, 84, 16), None, 4)
-group('rk_launch', launch, (-65, -65, 130, 134))
-group('rk_cover', cover, (-78, -10, 156, 162))
-group('rk_planet', planet, (-72, -46, 144, 92))
-group('walnutwide', widedeck, (0, 0, 840, 720), None, 1.6)
-group('boltrod', boltrod, (-48, -25, 240, 50))
-group('boltknob', boltknob, (-43, -43, 86, 86))
-group('strap', strap, (0, -64, 47, 128))
-group('icon_lift', icon_lift, (-38, -40, 76, 80))
-group('icon_latch', icon_latch, (-38, -44, 76, 88))
+        group(f"rk_{n}{('off', 'on')[lit]}", rocker(m, lit, n))
+group("rk_horn", push(sun, "horn"))
+group("rk_grab", push(violet, "arm"))
+group("rk_burst", push(coral, "burst", True))
+group("rk_balls", push(sky, "balls", True))
+group("rk_ufo0", saucer(violet, leaf))
+group("rk_ufo1", saucer(coral, sky))
+group("rk_world0", world(sky, leaf, ((-9, -9, 13), (12, 6, 11), (-6, 16, 8), (13, -15, 7))))
+group("rk_world1", world(orange, brown, ((-10, -6, 8), (9, -13, 5), (8, 9, 9), (-9, 14, 5))))
+group("rk_claw", claw)
+group("rk_reach", reach)
+group("rk_launch", launch)
+group("rk_cover", cover)
+group("rk_planet", planet)
+group("walnutwide", widedeck)
+group("boltrod", boltrod)
+group("boltknob", boltknob)
+group("strap", strap)
+group("icon_lift", icon_lift)
+group("icon_latch", icon_latch)

@@ -78,11 +78,11 @@ export const entries = [
   entry(
     "S05",
     "Chosen tab",
-    "The picture tab of the toy on screen. It turns from dark blue to yellow.",
+    "The picture tab for the toy on screen turns from dark blue to gold.",
     [
       ["Highlight", "Only the colour of the button changes; the chosen tab could also grow or sink in."],
     ],
-    "selected active current highlighted yellow tab",
+    "selected active current highlighted gold yellow tab",
   ),
   entry(
     "S06",
@@ -157,7 +157,7 @@ export const entries = [
   entry(
     "D06",
     "Lock light",
-    "The little padlock above the key. White means the key is locked, green means it is unlocked.",
+    "The little padlock above the key turns from cream to green when you unlock it.",
     [
       ["Sign", "A small padlock that changes colour; it could be a plain lamp, or as large as the key."],
     ],
@@ -197,12 +197,12 @@ export const entries = [
   entry(
     "D10",
     "Open doorway",
-    "What the open door shows: an animal resting its paws on the shelf, with brass stars above. Each closing brings another animal.",
+    "An animal rests its paws on the shelf under brass stars. Tap the double arrow below it or drag the door to the right to close it and change the animal.",
     [
       ["Animal", "It leans on the shelf and fills the width beside the door; it could be smaller, with its whole body showing."],
       ["Order", "A different animal comes after each closing; the same one could stay."],
     ],
-    "inside surprise reveal fox bunny bear raccoon shelf reward",
+    "inside surprise reveal fox bunny bear raccoon shelf reward double arrow close",
   ),
 
   entry(
@@ -496,7 +496,7 @@ export const entries = [
   entry(
     "L02",
     "Lift cabin",
-    "The red cabin on a cable with one animal in it. Drag it up or down by hand, or tap it to open or shut the doors.",
+    "The red and brass cabin hangs from a cable and carries one animal. Drag it up or down by hand, or tap it to open or shut the doors.",
     [
       ["Riders", "One animal at a time; two could ride together."],
       ["Doors", "A tap opens and shuts them; they could move only at a floor."],
@@ -614,9 +614,9 @@ export const entries = [
   entry(
     "K06",
     "Open cupboard",
-    "A small door standing open with its animal on the shelf inside.",
+    "A small door standing open with an animal on the shelf above a gold star.",
     [
-      ["Contents", "One animal and nothing else; there could be a toy beside it."],
+      ["Contents", "One animal sits alone. A small toy could sit beside it."],
       ["Opening angle", "The open door stands almost edge-on; it could fold right back."],
     ],
     "cubby inside revealed friend fox",

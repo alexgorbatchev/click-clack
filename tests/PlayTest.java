@@ -205,12 +205,11 @@ public class PlayTest extends Game {
   // Layout changes before the replacement surface presents. A focus change
   // during rotation cancels touches, including a hold on the settings gear.
   void rotate(int orientation, int width, int height) throws Exception {
-    ui(
-        () -> {
-          drawn = false;
-          focusReturned = false;
-          setRequestedOrientation(orientation);
-        });
+    ui(() -> {
+      drawn = false;
+      focusReturned = false;
+      setRequestedOrientation(orientation);
+    });
     await(
         "first frame after rotation",
         () -> view.getWidth() == width && view.getHeight() == height && drawn && hasWindowFocus());
@@ -271,13 +270,12 @@ public class PlayTest extends Game {
     for (int action : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
       ui(this::openPanel);
       await("outline settings", () -> dialog != null && dialog.isShowing());
-      ui(
-          () -> {
-            CheckBox edges = (CheckBox) setting("Object outlines");
-            check(!edges.isChecked(), "outlines default or cancel");
-            edges.performClick();
-            dialog.getButton(action).performClick();
-          });
+      ui(() -> {
+        CheckBox edges = (CheckBox) setting("Object outlines");
+        check(!edges.isChecked(), "outlines default or cancel");
+        edges.performClick();
+        dialog.getButton(action).performClick();
+      });
       await("return to door", () -> hasWindowFocus() && !dialog.isShowing());
       boolean saved = action == AlertDialog.BUTTON_POSITIVE;
       check(outlines == saved && prefs.getBoolean("outlines", false) == saved, "save outlines");
@@ -317,10 +315,9 @@ public class PlayTest extends Game {
           Rect visible = new Rect();
           return exit.getGlobalVisibleRect(visible) && visible.height() == exit.getHeight();
         });
-    ui(
-        () ->
-            window.setLayout(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT));
+    ui(() ->
+        window.setLayout(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT));
   }
 
   void exerciseUpdates() throws Exception {
@@ -351,13 +348,12 @@ public class PlayTest extends Game {
           () ->
               updates.message.getText().toString().endsWith("Last")
                   && updates.scroll.canScrollVertically(1));
-      ui(
-          () -> {
-            check(
-                updates.message.getText().toString().contains("31.0\u00a0MB download\n\nFirst\n• "),
-                "missing size or list");
-            updateAction();
-          });
+      ui(() -> {
+        check(
+            updates.message.getText().toString().contains("31.0\u00a0MB download\n\nFirst\n• "),
+            "missing size or list");
+        updateAction();
+      });
       await(
           "install permission",
           () ->
@@ -368,26 +364,24 @@ public class PlayTest extends Game {
                       .equals("Open settings")
                   && updates.scroll.getScrollY() == 0);
       closeUpdate();
-      ui(
-          () ->
-              check(
-                  ((RadioButton) dialog.findViewById(105)).isChecked() && before == deadline,
-                  "update lost pending settings or changed the timer"));
+      ui(() ->
+          check(
+              ((RadioButton) dialog.findViewById(105)).isChecked() && before == deadline,
+              "update lost pending settings or changed the timer"));
     }
   }
 
   void exercise() throws Exception {
     firstDraw();
     check(sounds.containsKey("click") && sounds.containsKey("bell"), "audio samples");
-    ui(
-        () -> {
-          onBackPressed();
-          check(!isFinishing(), "back stays in game");
-          if (Build.VERSION.SDK_INT >= 29)
-            check(
-                view.getSystemGestureExclusionRects().contains(new Rect(0, 0, 1080, 2342)),
-                "edge drags");
-        });
+    ui(() -> {
+      onBackPressed();
+      check(!isFinishing(), "back stays in game");
+      if (Build.VERSION.SDK_INT >= 29)
+        check(
+            view.getSystemGestureExclusionRects().contains(new Rect(0, 0, 1080, 2342)),
+            "edge drags");
+    });
     exerciseOutlines();
     Set<Integer> screens = new HashSet<>();
     for (int i = 0; i < 9; i++) {
@@ -407,28 +401,27 @@ public class PlayTest extends Game {
     check(cues.contains("click") && cues.contains("bell"), "native feedback " + cues);
     check(sounds.keySet().containsAll(cues), "missing samples for " + cues);
     rotate(SCREEN_ORIENTATION_LANDSCAPE, 2342, 1080);
-    ui(
-        () -> {
-          tap(430, 540);
-          tap(2100, 326);
-          event(ACTION_DOWN, 620, 915);
-          touch(
-              ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT),
-              new int[] {3, 9},
-              620,
-              915,
-              1300,
-              955);
-          touch(ACTION_MOVE, new int[] {3, 9}, 638, 948, 1300, 740);
-          touch(
-              ACTION_POINTER_UP | (1 << ACTION_POINTER_INDEX_SHIFT),
-              new int[] {3, 9},
-              638,
-              948,
-              1300,
-              740);
-          event(ACTION_UP, 638, 948);
-        });
+    ui(() -> {
+      tap(430, 540);
+      tap(2100, 326);
+      event(ACTION_DOWN, 620, 915);
+      touch(
+          ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT),
+          new int[] {3, 9},
+          620,
+          915,
+          1300,
+          955);
+      touch(ACTION_MOVE, new int[] {3, 9}, 638, 948, 1300, 740);
+      touch(
+          ACTION_POINTER_UP | (1 << ACTION_POINTER_INDEX_SHIFT),
+          new int[] {3, 9},
+          638,
+          948,
+          1300,
+          740);
+      event(ACTION_UP, 638, 948);
+    });
     await(
         "two hands",
         () ->
@@ -436,49 +429,44 @@ public class PlayTest extends Game {
                 && prefs.getInt("other", -1) == 7
                 && prefs.getInt("focus", -1) == 1);
     rotate(SCREEN_ORIENTATION_PORTRAIT, 1080, 2342);
-    ui(
-        () -> {
-          tap(962, 2214);
-          drag(962, 2214, 602, 2214);
-          event(ACTION_DOWN, 962, 2214);
-          event(ACTION_CANCEL, 962, 2214);
-        });
+    ui(() -> {
+      tap(962, 2214);
+      drag(962, 2214, 602, 2214);
+      event(ACTION_DOWN, 962, 2214);
+      event(ACTION_CANCEL, 962, 2214);
+    });
     Thread.sleep(160);
-    ui(
-        () -> {
-          check(!dialog.isShowing(), "short, moved and cancelled holds");
-          event(ACTION_DOWN, 962, 2214);
-        });
+    ui(() -> {
+      check(!dialog.isShowing(), "short, moved and cancelled holds");
+      event(ACTION_DOWN, 962, 2214);
+    });
     await("long press", () -> dialog != null && dialog.isShowing());
-    ui(
-        () -> {
-          event(ACTION_UP, 962, 2214);
-          check(((CheckBox) setting("Object outlines")).isChecked(), "outlines after rotation");
-          ((RadioButton) dialog.findViewById(105)).performClick();
-        });
+    ui(() -> {
+      event(ACTION_UP, 962, 2214);
+      check(((CheckBox) setting("Object outlines")).isChecked(), "outlines after rotation");
+      ((RadioButton) dialog.findViewById(105)).performClick();
+    });
     narrowPanel();
     exerciseUpdates();
     ui(() -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
     await(
         "play timer",
         () -> hasWindowFocus() && minutes == 5 && !resting() && view.getKeepScreenOn());
-    ui(
-        () -> {
-          check(prefs.getLong("deadline", 0) == deadline, "timer saved");
-          deadline = System.currentTimeMillis() + 120;
-          refresh();
-        });
+    ui(() -> {
+      check(prefs.getLong("deadline", 0) == deadline, "timer saved");
+      deadline = System.currentTimeMillis() + 120;
+      refresh();
+    });
     await("sleep", () -> resting() && !view.getKeepScreenOn());
     ui(() -> tap(120, 1970));
     Thread.sleep(180);
     check(prefs.getInt("board", -1) == 6, "sleep ignores tabs");
     ui(() -> event(ACTION_DOWN, 962, 2214));
     await("sleep gear", () -> dialog.isShowing());
-    ui(
-        () -> {
-          event(ACTION_UP, 962, 2214);
-          dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
-        });
+    ui(() -> {
+      event(ACTION_UP, 962, 2214);
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+    });
     await("parent exit", () -> destroyed && isFinishing());
   }
 

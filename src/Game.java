@@ -190,17 +190,16 @@ public class Game extends Activity {
   void gpuStatus(int status) {
     if (status == 2) {
       prefs.edit().remove("starting").remove("gl").apply();
-      runOnUiThread(
-          () -> {
-            if (isFinishing() || isDestroyed()) return;
-            new AlertDialog.Builder(this)
-                .setTitle("Click Clack")
-                .setMessage(
-                    "This device could not start the 3D renderer. Close the game and try again.")
-                .setPositiveButton("Close", (d, w) -> finish())
-                .setCancelable(false)
-                .show();
-          });
+      runOnUiThread(() -> {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Click Clack")
+            .setMessage(
+                "This device could not start the 3D renderer. Close the game and try again.")
+            .setPositiveButton("Close", (d, w) -> finish())
+            .setCancelable(false)
+            .show();
+      });
     } else if (status == 1) {
       prefs.edit().putBoolean("gl", true).apply();
     }
@@ -210,37 +209,34 @@ public class Game extends Activity {
     if (prefs.contains("starting")) prefs.edit().remove("starting").apply();
     // GPUI requests 120 Hz whenever a native window is attached. Prefer 60 Hz for play.
     if (Build.VERSION.SDK_INT >= 30) {
-      runOnUiThread(
-          () -> {
-            if (isDestroyed() || view == null) return;
-            Surface surface = view.getHolder().getSurface();
-            if (surface.isValid()) {
-              surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
-              android.util.Log.i("ClickClack", "Requested 60 Hz for the game surface");
-            }
-          });
+      runOnUiThread(() -> {
+        if (isDestroyed() || view == null) return;
+        Surface surface = view.getHolder().getSurface();
+        if (surface.isValid()) {
+          surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+          android.util.Log.i("ClickClack", "Requested 60 Hz for the game surface");
+        }
+      });
     }
   }
 
   void feedback(String name, boolean haptic) {
-    runOnUiThread(
-        () -> {
-          if (!resumed || !hasWindowFocus() || resting()) return;
-          Integer id = sounds.get(name);
-          if (audio && id != null) pool.play(id, .65f, .65f, 1, 0, 1);
-          if (vibration && haptic)
-            view.performHapticFeedback(
-                name.equals("ratchet")
-                    ? HapticFeedbackConstants.CLOCK_TICK
-                    : HapticFeedbackConstants.KEYBOARD_TAP);
-        });
+    runOnUiThread(() -> {
+      if (!resumed || !hasWindowFocus() || resting()) return;
+      Integer id = sounds.get(name);
+      if (audio && id != null) pool.play(id, .65f, .65f, 1, 0, 1);
+      if (vibration && haptic)
+        view.performHapticFeedback(
+            name.equals("ratchet")
+                ? HapticFeedbackConstants.CLOCK_TICK
+                : HapticFeedbackConstants.KEYBOARD_TAP);
+    });
   }
 
   void openPanel() {
-    runOnUiThread(
-        () -> {
-          if (resumed && hasWindowFocus() && (dialog == null || !dialog.isShowing())) settings();
-        });
+    runOnUiThread(() -> {
+      if (resumed && hasWindowFocus() && (dialog == null || !dialog.isShowing())) settings();
+    });
   }
 
   boolean resting() {
@@ -319,11 +315,10 @@ public class Game extends Activity {
     }
     Button check = new Button(this, null, android.R.attr.buttonBarButtonStyle);
     check.setText("Check for updates");
-    check.setOnClickListener(
-        v -> {
-          showUpdateDialog();
-          checkUpdates();
-        });
+    check.setOnClickListener(v -> {
+      showUpdateDialog();
+      checkUpdates();
+    });
     LinearLayout version =
         new LinearLayout(this) {
           @Override
@@ -438,19 +433,18 @@ public class Game extends Activity {
   }
 
   void updateStatus(String title, String text, String action, String dismiss, int percent) {
-    runOnUiThread(
-        () -> {
-          if (updates == null || !updates.isShowing()) return;
-          updates.setTitle(title);
-          updates.showMessage(text);
-          updates.scroll.scrollTo(0, 0);
-          updates.progress.setVisibility(percent < 0 ? View.GONE : View.VISIBLE);
-          if (percent >= 0) updates.progress.setProgress(percent);
-          Button button = updates.getButton(AlertDialog.BUTTON_POSITIVE);
-          button.setText(action);
-          button.setVisibility(action.isEmpty() ? View.GONE : View.VISIBLE);
-          updates.getButton(AlertDialog.BUTTON_NEGATIVE).setText(dismiss);
-        });
+    runOnUiThread(() -> {
+      if (updates == null || !updates.isShowing()) return;
+      updates.setTitle(title);
+      updates.showMessage(text);
+      updates.scroll.scrollTo(0, 0);
+      updates.progress.setVisibility(percent < 0 ? View.GONE : View.VISIBLE);
+      if (percent >= 0) updates.progress.setProgress(percent);
+      Button button = updates.getButton(AlertDialog.BUTTON_POSITIVE);
+      button.setText(action);
+      button.setVisibility(action.isEmpty() ? View.GONE : View.VISIBLE);
+      updates.getButton(AlertDialog.BUTTON_NEGATIVE).setText(dismiss);
+    });
   }
 
   final class Board extends SurfaceView implements SurfaceHolder.Callback {

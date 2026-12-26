@@ -417,7 +417,7 @@ def fuzzy():
         (-20, -5, 1, 9),
         (16, 5, 1, 10),
     ]:
-        o = ball(x, y, z, r, m)
+        o = ball(x, y, z, r, m, segs=12, rings=6)
         t = B.data.textures.new("Fleece", type="CLOUDS")
         t.noise_scale = 3.3
         t.noise_depth = 2

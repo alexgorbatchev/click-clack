@@ -1,6 +1,6 @@
 //! Model transforms use the original 400 × 676 workbench, with +z towards the player.
 use bytemuck::{Pod, Zeroable};
-use glam::{Mat4, Vec2, Vec3, Vec4, vec3, vec4};
+use glam::{Mat3, Mat4, Vec2, Vec3, Vec4, vec3, vec4};
 
 pub fn at(x: f32, y: f32, z: f32) -> Mat4 {
     Mat4::from_translation(vec3(x, y, z))
@@ -88,6 +88,16 @@ impl Scene {
         }
     }
 
+    pub fn reset(&mut self, pixels: [u32; 2], unit: f32) {
+        self.items.clear();
+        self.base = Mat4::IDENTITY;
+        self.clip = vec4(0., 0., pixels[0] as f32, pixels[1] as f32);
+        self.radius = 0.;
+        self.outline_id = 0;
+        self.unit = unit;
+        self.pixels = pixels;
+    }
+
     /// Reframe an emulator clip before rasterization, preserving all local clipping.
     #[cfg(all(target_os = "android", feature = "glossary"))]
     pub(crate) fn reframe(&mut self, origin: Vec2, pixels: [u32; 2], unit: f32) {
@@ -166,9 +176,25 @@ impl Scene {
         }
         // Normals are in board space. The camera's conversion to pixels is not a deformation.
         let model = self.base * transform;
-        let normal = (size(1. / self.unit, 1. / self.unit, 1.) * model)
-            .inverse()
-            .transpose();
+        let inv_unit = 1. / self.unit;
+        let m3 = Mat3::from_cols(
+            vec3(
+                model.x_axis.x * inv_unit,
+                model.x_axis.y * inv_unit,
+                model.x_axis.z,
+            ),
+            vec3(
+                model.y_axis.x * inv_unit,
+                model.y_axis.y * inv_unit,
+                model.y_axis.z,
+            ),
+            vec3(
+                model.z_axis.x * inv_unit,
+                model.z_axis.y * inv_unit,
+                model.z_axis.z,
+            ),
+        );
+        let normal = m3.inverse().transpose();
         let blend = tint.w < 1. || params.x >= 3. || (params.x == 1. && params.y > 0.);
         // The opaque pass has a spare byte per pixel. Label each visible part
         // within its toy, reserving zero for the shelf and disabled outlines.
@@ -184,9 +210,9 @@ impl Scene {
             instance: Instance {
                 model: model.to_cols_array_2d(),
                 normal: [
-                    normal.x_axis.to_array(),
-                    normal.y_axis.to_array(),
-                    normal.z_axis.to_array(),
+                    [normal.x_axis.x, normal.x_axis.y, normal.x_axis.z, 0.],
+                    [normal.y_axis.x, normal.y_axis.y, normal.y_axis.z, 0.],
+                    [normal.z_axis.x, normal.z_axis.y, normal.z_axis.z, 0.],
                 ],
                 clip: self.clip.to_array(),
                 tint: tint.to_array(),

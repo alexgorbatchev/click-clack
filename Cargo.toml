@@ -48,5 +48,6 @@ debug = false
 
 [profile.release]
 opt-level = 3
-codegen-units = 16
-strip = "debuginfo"
+lto = "thin"
+codegen-units = 4
+strip = "symbols"

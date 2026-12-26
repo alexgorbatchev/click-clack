@@ -670,7 +670,7 @@ fn all_board_pairs_share_one_budget() {
     println!("Largest starting pair: {peak:?}");
     assert!(peak.0 <= TRIANGLE_LIMIT);
     let mut scene = Scene::new([100, 100], 1.);
-    for _ in 0..200 {
+    for _ in 0..400 {
         scene.put("signal", at(0., 0., 0.));
     }
     let (_, stats) = renderer.draw(&mut scene);

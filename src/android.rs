@@ -1,12 +1,12 @@
 //! Android supplies a surface and raw pointers. The GPUI render thread owns the
 //! full game and the shared wgpu device, including across a surface replacement.
-use crate::{game::*, renderer::Renderer};
+use crate::{game::*, renderer::Renderer, scene::Scene};
 use async_channel::{Receiver, Sender};
 use glam::vec2;
 use gpui::{App, AppContext, Context, IntoElement, Render, Styled, Task, Window, canvas};
 use gpui_mobile::android::{host, jni as platform};
 use gpui_mobile_updater::{State, Updater};
-use gpui_wgpu::{Underlay, set_underlay};
+use gpui_wgpu::{Underlay, disable_font_loading, queue_underlay_work, set_underlay};
 use jni::{
     EnvUnowned,
     errors::{Result as JniResult, ThrowRuntimeExAndDefault},
@@ -15,6 +15,8 @@ use jni::{
 };
 use ndk::native_window::NativeWindow;
 use std::{
+    cell::RefCell,
+    rc::Rc,
     sync::{LazyLock, Mutex, Once, OnceLock},
     time::{Duration, Instant},
 };
@@ -221,7 +223,8 @@ fn gpu_status(outcome: host::GpuOutcome) {
 
 struct Play {
     game: Game,
-    renderer: Option<Renderer>,
+    scene: Scene,
+    renderer: Option<Rc<RefCell<Renderer>>>,
     saved: Selection,
     surface_attached: bool,
     _events: Task<()>,
@@ -264,6 +267,7 @@ impl Play {
         });
         let mut play = Self {
             game: Game::new(display, saved),
+            scene: Scene::new(display.pixels, 1.),
             renderer: None,
             saved,
             surface_attached: false,
@@ -320,23 +324,42 @@ impl Play {
         if self
             .renderer
             .as_ref()
-            .is_some_and(|r| r.device() != context.device.as_ref())
+            .is_some_and(|r| r.borrow().device() != context.device.as_ref())
         {
             set_underlay(None);
             self.renderer = None;
         }
         let first = self.renderer.is_none();
-        let renderer = self.renderer.get_or_insert_with(|| {
-            Renderer::new((*context.device).clone(), (*context.queue).clone())
-        });
+        let renderer = self
+            .renderer
+            .get_or_insert_with(|| {
+                let r = Renderer::new((*context.device).clone(), (*context.queue).clone());
+                // Ask Bionic's Scudo allocator to return freed startup pages (mesh/texture
+                // decode and skipped system-font reads) to the OS immediately.
+                unsafe extern "C" {
+                    fn mallopt(param: i32, value: i32) -> i32;
+                }
+                const M_PURGE: i32 = -101;
+                const M_PURGE_ALL: i32 = -104;
+                unsafe {
+                    if mallopt(M_PURGE_ALL, 0) == 0 {
+                        mallopt(M_PURGE, 0);
+                    }
+                }
+                Rc::new(RefCell::new(r))
+            })
+            .clone();
         #[cfg(feature = "glossary")]
         if let Some(request) = self.camera.take() {
             request.run((*context.device).clone(), (*context.queue).clone());
         }
-        let mut scene = self.game.scene();
-        let (view, stats) = renderer.draw(&mut scene);
+        self.game.fill_scene(&mut self.scene);
+        let (view, stats, has_work) = renderer.borrow_mut().prepare(&mut self.scene);
         if first || stats.omitted != 0 {
             log::info!("Click Clack {:?} {stats:?}", self.game.layout.display);
+        }
+        if has_work {
+            queue_underlay_work(move |encoder| renderer.borrow().record(encoder), None);
         }
         set_underlay(Some(Underlay { view, bounds: area }));
         if std::mem::take(&mut self.surface_attached) || first {
@@ -460,6 +483,7 @@ extern "system" fn Java_com_alexgorbatchev_clickclack_Game_startHost<'a>(
         });
         START.call_once(|| {
             platform::install_panic_hook();
+            disable_font_loading();
             host::set_gpu_backend(if gl {
                 host::GpuBackend::Gl
             } else {

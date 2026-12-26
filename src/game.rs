@@ -306,11 +306,17 @@ impl Game {
     }
 
     pub fn scene(&mut self) -> Scene {
+        let mut scene = Scene::new(self.layout.display.pixels, self.layout.scale);
+        self.fill_scene(&mut scene);
+        scene
+    }
+
+    pub fn fill_scene(&mut self, scene: &mut Scene) {
         let layout = self.layout;
-        let mut scene = Scene::new(layout.display.pixels, layout.scale);
-        layout.background(&mut scene, self.resting);
+        scene.reset(layout.display.pixels, layout.scale);
+        layout.background(scene, self.resting);
         for side in layout.sides(self.focus) {
-            layout.with_pane(&mut scene, side, |s, shelf| {
+            layout.with_pane(scene, side, |s, shelf| {
                 let index = self.boards[side];
                 if !self.resting {
                     s.with_outlines(self.outlines, |s| self.toys.get(index).draw(s));
@@ -324,6 +330,5 @@ impl Game {
                 );
             });
         }
-        scene
     }
 }

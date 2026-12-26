@@ -238,7 +238,7 @@ def glass(tint, lit):
         disc(0, 0, -1, 19, 5, 2, gold)
         ring(0, 0, 2, 19.4, 3.4, 6, 1.6, bright)
         if lit:
-            ball(0, 0, 0, 16, mat("Lit", on, 0, 0.3, 0.12, 0.02, emission=0.55), 0.82)
+            ball(0, 0, 0, 16, mat("Lit", on, 0, 0.3, 0.12, 0.02, emission=0.55), 0.82, 16, 8)
             for i in range(8):
                 a = radians(45 * i)
                 ball(
@@ -248,14 +248,25 @@ def glass(tint, lit):
                     2.1,
                     mat("Facet", core, 0, 0.2, 0.2, 0.02, emission=0.75),
                     0.5,
+                    6,
+                    4,
                 )
-            ball(0, 0, 9.6, 5.6, mat("Core", core, 0, 0.2, 0.2, 0.02, emission=1.9), 0.7)
+            ball(0, 0, 9.6, 5.6, mat("Core", core, 0, 0.2, 0.2, 0.02, emission=1.9), 0.7, 10, 5)
         else:
-            ball(0, 0, 0, 16, mat("Unlit", off, 0.1, 0.13, 0.8, 0.05), 0.82)
+            ball(0, 0, 0, 16, mat("Unlit", off, 0.1, 0.13, 0.8, 0.05), 0.82, 16, 8)
             for i in range(8):
                 a = radians(45 * i)
-                ball(9.3 * cos(a), 9.3 * sin(a), 10.4, 2.3, mat("Facet", off, 0.1, 0.12, 0.9, 0.02), 0.5)
-            ball(-5, -6, 11, 2.7, ivory, 0.4)
+                ball(
+                    9.3 * cos(a),
+                    9.3 * sin(a),
+                    10.4,
+                    2.3,
+                    mat("Facet", off, 0.1, 0.12, 0.9, 0.02),
+                    0.5,
+                    6,
+                    4,
+                )
+            ball(-5, -6, 11, 2.7, ivory, 0.4, 8, 4)
 
     return build
 

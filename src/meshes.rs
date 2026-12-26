@@ -26,6 +26,7 @@ fn faces_away(face: [&Vertex; 3]) -> bool {
 
 /// Local bounds include the exact quantized positions consumed by the vertex shader.
 pub struct Part {
+    pub vertex_offset: u64,
     pub indices: Range<u32>,
     pub front: Range<u32>,
     pub center: Vec3,
@@ -33,7 +34,7 @@ pub struct Part {
 }
 
 impl Part {
-    fn new(front: Range<u32>, end: u32, vertices: &[Vertex]) -> Self {
+    fn new(vertex_offset: u64, front: Range<u32>, end: u32, vertices: &[Vertex]) -> Self {
         let mut low = Vec3::splat(f32::INFINITY);
         let mut high = Vec3::splat(f32::NEG_INFINITY);
         for v in vertices {
@@ -44,6 +45,7 @@ impl Part {
             high = high.max(p);
         }
         Self {
+            vertex_offset,
             indices: front.start..end,
             front,
             center: (low + high) * 0.5,
@@ -52,9 +54,35 @@ impl Part {
     }
 }
 
+/// Advise the OS to drop clean file-backed pages for embedded assets once decoded.
+#[cfg(target_os = "android")]
+pub(crate) fn evict_rodata(bytes: &'static [u8]) {
+    unsafe extern "C" {
+        fn sysconf(name: i32) -> isize;
+        fn madvise(addr: *mut std::ffi::c_void, length: usize, advice: i32) -> i32;
+    }
+    const SC_PAGESIZE: i32 = 39; // Android Bionic _SC_PAGESIZE
+    const MADV_DONTNEED: i32 = 4;
+    let page = unsafe { sysconf(SC_PAGESIZE) };
+    if page <= 0 {
+        return;
+    }
+    let page = page as usize;
+    let start = (bytes.as_ptr() as usize).next_multiple_of(page);
+    let end = (bytes.as_ptr() as usize + bytes.len()) & !(page - 1);
+    if end > start {
+        unsafe {
+            madvise(start as *mut std::ffi::c_void, end - start, MADV_DONTNEED);
+        }
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+pub(crate) fn evict_rodata(_bytes: &'static [u8]) {}
+
 pub struct Meshes {
     pub vertices: Vec<Vertex>,
-    pub indices: Vec<u32>,
+    pub indices: Vec<u16>,
     pub parts: HashMap<String, Part>,
 }
 
@@ -70,16 +98,18 @@ fn count(input: &mut &[u8]) -> usize {
 
 impl Meshes {
     pub fn load(cull: bool) -> Self {
+        let compressed = include_bytes!("../assets/toys.mesh");
         let data =
-            decompress_to_vec_zlib_with_limit(include_bytes!("../assets/toys.mesh"), 64 << 20)
-                .expect("embedded mesh archive");
+            decompress_to_vec_zlib_with_limit(compressed, 64 << 20).expect("embedded mesh archive");
+        evict_rodata(compressed);
         let mut input = data.as_slice();
         assert_eq!(input.split_off(..4), Some(b"CC3D".as_slice()));
         let mut meshes = Self {
-            vertices: Vec::with_capacity(data.len() / 40),
-            indices: Vec::with_capacity(data.len() / 7),
+            vertices: Vec::with_capacity(data.len() / 28),
+            indices: Vec::with_capacity(data.len() / 6),
             parts: HashMap::new(),
         };
+        let mut chunk_start = 0usize;
         let mut back = Vec::new();
         for _ in 0..count(&mut input) {
             let key = input.split_off(..24).expect("mesh name");
@@ -88,7 +118,11 @@ impl Meshes {
                 .trim_end_matches('\0');
             let n = count(&mut input);
             let k = count(&mut input);
-            let base = meshes.vertices.len() as u32;
+            if meshes.vertices.len() - chunk_start + n > u16::MAX as usize + 1 {
+                chunk_start = meshes.vertices.len();
+            }
+            let global_base = meshes.vertices.len();
+            let base = (global_base - chunk_start) as u16;
             let start = meshes.indices.len() as u32;
             let bytes = input
                 .split_off(..n * size_of::<Vertex>())
@@ -96,7 +130,7 @@ impl Meshes {
             meshes
                 .vertices
                 .extend_from_slice(bytemuck::cast_slice(bytes));
-            let bytes = input.split_off(..k * 4).expect("index span");
+            let bytes = input.split_off(..k * 2).expect("index span");
             // Blended stars, planets and steam need the original face order.
             // The thin door leaf and bell cap expose both sides at their seams.
             let two_sided = !cull
@@ -111,9 +145,10 @@ impl Meshes {
                         | "leaf"
                         | "bellcap"
                 );
-            for face in bytemuck::cast_slice::<_, [u32; 3]>(bytes) {
+            for face in bytemuck::cast_slice::<_, [u16; 3]>(bytes) {
                 let tri = face.map(|i| i + base);
-                if !two_sided && faces_away(tri.map(|i| &meshes.vertices[i as usize])) {
+                if !two_sided && faces_away(tri.map(|i| &meshes.vertices[chunk_start + i as usize]))
+                {
                     back.extend(tri);
                 } else {
                     meshes.indices.extend(tri);
@@ -123,28 +158,36 @@ impl Meshes {
             // back too, so keep it in the same buffer, after the visible faces.
             let end = meshes.indices.len() as u32;
             meshes.indices.append(&mut back);
-            meshes.add_part(name, base, start..end);
+            let vertex_offset = (chunk_start * size_of::<Vertex>()) as u64;
+            meshes.add_part(name, vertex_offset, global_base, start..end);
         }
         assert!(input.is_empty());
-        meshes.patch("plane", 1);
-        meshes.patch("plush", 48);
+        meshes.patch("plane", 1, &mut chunk_start);
+        meshes.patch("plush", 16, &mut chunk_start);
         meshes
     }
 
-    fn add_part(&mut self, name: &str, base: u32, front: Range<u32>) {
+    fn add_part(&mut self, name: &str, vertex_offset: u64, base: usize, front: Range<u32>) {
         let part = Part::new(
+            vertex_offset,
             front,
             self.indices.len() as u32,
-            &self.vertices[base as usize..],
+            &self.vertices[base..],
         );
         self.parts.insert(name.to_owned(), part);
     }
 
     // The fabric is stretched across a padded belly, head and muzzle. A regular
     // grid keeps the cutout's UVs fixed while light and occlusion follow its relief.
-    fn patch(&mut self, name: &str, steps: u32) {
+    fn patch(&mut self, name: &str, steps: u32, chunk_start: &mut usize) {
+        let count = ((steps + 1) * (steps + 1)) as usize;
+        if self.vertices.len() - *chunk_start + count > u16::MAX as usize + 1 {
+            *chunk_start = self.vertices.len();
+        }
         let start = self.indices.len() as u32;
-        let base = self.vertices.len() as u32;
+        let global_base = self.vertices.len();
+        let base = (global_base - *chunk_start) as u16;
+        let stride = (steps + 1) as u16;
         let height = |x: f32, y: f32| {
             let mound = |cx: f32, cy: f32, w: f32, h: f32| {
                 (-((x - cx) / w).powi(2) - ((y - cy) / h).powi(2)).exp()
@@ -185,18 +228,18 @@ impl Meshes {
                     surface: [220, 0, 0, 0],
                 });
                 if row < steps && col < steps {
-                    let i = base + row * (steps + 1) + col;
-                    self.indices.extend([
-                        i,
-                        i + steps + 1,
-                        i + 1,
-                        i + 1,
-                        i + steps + 1,
-                        i + steps + 2,
-                    ]);
+                    let i = base + row as u16 * stride + col as u16;
+                    self.indices
+                        .extend([i, i + stride, i + 1, i + 1, i + stride, i + stride + 1]);
                 }
             }
         }
-        self.add_part(name, base, start..self.indices.len() as u32);
+        let vertex_offset = (*chunk_start * size_of::<Vertex>()) as u64;
+        self.add_part(
+            name,
+            vertex_offset,
+            global_base,
+            start..self.indices.len() as u32,
+        );
     }
 }

@@ -17,14 +17,52 @@ pub struct Underlay {
     pub bounds: [f32; 4],
 }
 
+pub(crate) struct UnderlayWork {
+    pub record: Box<dyn FnOnce(&mut wgpu::CommandEncoder)>,
+    pub after_submit: Option<Box<dyn FnOnce()>>,
+}
+
 thread_local! {
-    static UNDERLAY: RefCell<Option<Underlay>> = const { RefCell::new(None) };
+    static UNDERLAY: RefCell<Option<(u64, Underlay)>> = const { RefCell::new(None) };
+    static NEXT_ID: Cell<u64> = const { Cell::new(1) };
+    static PENDING_WORK: RefCell<Option<UnderlayWork>> = const { RefCell::new(None) };
     static DRAWN: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Draws `underlay` below every later frame on this thread, until replaced by `None`.
 pub fn set_underlay(underlay: Option<Underlay>) {
-    UNDERLAY.with(|slot| *slot.borrow_mut() = underlay);
+    UNDERLAY.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        match (slot.as_mut(), underlay) {
+            (Some((_, existing)), Some(next)) if existing.view == next.view => {
+                existing.bounds = next.bounds;
+            }
+            (_, Some(next)) => {
+                let id = NEXT_ID.get();
+                NEXT_ID.set(id + 1);
+                *slot = Some((id, next));
+            }
+            (_, None) => *slot = None,
+        }
+    });
+}
+
+/// Records underlay GPU passes directly into GPUI's single frame `CommandEncoder`,
+/// optionally running `after_submit` immediately after `queue.submit()`.
+pub fn queue_underlay_work(
+    record: impl FnOnce(&mut wgpu::CommandEncoder) + 'static,
+    after_submit: Option<Box<dyn FnOnce()>>,
+) {
+    PENDING_WORK.with(|slot| {
+        *slot.borrow_mut() = Some(UnderlayWork {
+            record: Box::new(record),
+            after_submit,
+        });
+    });
+}
+
+pub(crate) fn take_underlay_work() -> Option<UnderlayWork> {
+    PENDING_WORK.with(|slot| slot.borrow_mut().take())
 }
 
 /// How many frames drew an underlay on this thread.
@@ -36,10 +74,12 @@ pub(crate) struct UnderlayPipeline {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
+    view_srgb: bool,
+    cached: Option<(u64, wgpu::BindGroup)>,
 }
 
 impl UnderlayPipeline {
-    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat, view_srgb: bool) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("underlay_shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("underlay.wgsl").into()),
@@ -81,7 +121,11 @@ impl UnderlayPipeline {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: Some(if format.is_srgb() { "linear" } else { "encoded" }),
+                entry_point: Some(match (view_srgb, format.is_srgb()) {
+                    (true, false) => "encoded",
+                    (false, true) => "decoded",
+                    _ => "linear",
+                }),
                 targets: &[Some(format.into())],
                 compilation_options: Default::default(),
             }),
@@ -101,7 +145,24 @@ impl UnderlayPipeline {
             pipeline,
             layout,
             sampler,
+            view_srgb,
+            cached: None,
         }
+    }
+
+    /// True when the active underlay covers every pixel of `target`.
+    pub(crate) fn covers_full_target(target: wgpu::Extent3d) -> bool {
+        UNDERLAY.with(|slot| {
+            let slot = slot.borrow();
+            let Some((_, underlay)) = slot.as_ref() else {
+                return false;
+            };
+            let [left, top, w, h] = underlay.bounds;
+            left <= 0.0
+                && top <= 0.0
+                && left + w >= target.width as f32
+                && top + h >= target.height as f32
+        })
     }
 
     /// Draws the current underlay into `pass`, whose target is `target` pixels in size,
@@ -113,7 +174,7 @@ impl UnderlayPipeline {
         target: wgpu::Extent3d,
         pass: &mut wgpu::RenderPass<'_>,
     ) {
-        let Some(underlay) = UNDERLAY.with(|underlay| underlay.borrow().clone()) else {
+        let Some((id, underlay)) = UNDERLAY.with(|underlay| underlay.borrow().clone()) else {
             return;
         };
         let (width, height) = (target.width as f32, target.height as f32);
@@ -123,24 +184,34 @@ impl UnderlayPipeline {
         if w < 1.0 || h < 1.0 {
             return;
         }
-        let this = slot.get_or_insert_with(|| Self::new(device, format));
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("underlay_group"),
-            layout: &this.layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&underlay.view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&this.sampler),
-                },
-            ],
-        });
+        let view_srgb = underlay.view.texture().format().is_srgb();
+        if slot.as_ref().is_none_or(|p| p.view_srgb != view_srgb) {
+            *slot = Some(Self::new(device, format, view_srgb));
+        }
+        let this = slot.as_mut().expect("underlay pipeline");
+        let group = match &this.cached {
+            Some((cached_id, group)) if *cached_id == id => group,
+            _ => {
+                let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("underlay_group"),
+                    layout: &this.layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: wgpu::BindingResource::TextureView(&underlay.view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::Sampler(&this.sampler),
+                        },
+                    ],
+                });
+                &this.cached.insert((id, group)).1
+            }
+        };
         pass.set_viewport(x, y, w, h, 0.0, 1.0);
         pass.set_pipeline(&this.pipeline);
-        pass.set_bind_group(0, &group, &[]);
+        pass.set_bind_group(0, group, &[]);
         pass.draw(0..3, 0..1);
         pass.set_viewport(0.0, 0.0, width, height, 0.0, 1.0);
         DRAWN.set(DRAWN.get() + 1);

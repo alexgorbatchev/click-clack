@@ -20,7 +20,7 @@ def mat(name, c, metal=0, rough=0.36, coat=0.1, grain=0, axis="x", emission=0):
 
 
 def segments(r):
-    return 12 if r <= 3 else 16 if r <= 7 else 24 if r <= 14 else 36 if r <= 26 else 52 if r <= 48 else 72
+    return 10 if r <= 3 else 14 if r <= 7 else 20 if r <= 14 else 28 if r <= 26 else 40 if r <= 48 else 56
 
 
 gold = mat("Satin brass", "E6AC58", 0.88, 0.29, 0.12, 0.38)
@@ -56,10 +56,10 @@ def cube(x, y, z, w, h, d, b, m):
     return finish(o, m, b)
 
 
-def ball(x, y, z, r, m, dep=1):
-    B.ops.mesh.primitive_uv_sphere_add(
-        segments=min(40, segments(r)), ring_count=min(24, segments(r) // 2 + 1), radius=r, location=(x, -y, z)
-    )
+def ball(x, y, z, r, m, dep=1, segs=None, rings=None):
+    s = segs if segs is not None else min(24, segments(r))
+    rc = rings if rings is not None else min(14, max(7, s // 2))
+    B.ops.mesh.primitive_uv_sphere_add(segments=s, ring_count=rc, radius=r, location=(x, -y, z))
     o = B.context.object
     o.scale.z = dep
     return finish(o, m)
@@ -76,7 +76,9 @@ def disc(x, y, z, r, d, b, m, axis="z"):
     return finish(B.context.object, m, b)
 
 
-def outline(w, h, r):
+def outline(w, h, r, steps=None):
+    if steps is None:
+        steps = 4 if r <= 12 else 6
     pts = []
     for cx, cy, off in [
         (w / 2 - r, h / 2 - r, 0),
@@ -84,8 +86,8 @@ def outline(w, h, r):
         (-w / 2 + r, -h / 2 + r, 180),
         (w / 2 - r, -h / 2 + r, 270),
     ]:
-        for i in range(7):
-            a = radians(i * 90 / 6 + off)
+        for i in range(steps + 1):
+            a = radians(i * 90 / steps + off)
             pt = (cx + r * cos(a), cy + r * sin(a))
             if pts and (pt[0] - pts[-1][0]) ** 2 + (pt[1] - pts[-1][1]) ** 2 < 0.00001:
                 continue
@@ -135,7 +137,17 @@ def hollow(x, y, z, outer, inner, d, b, m):
 
 
 def rim(x, y, z, w, h, r, d, wall, b, m):
-    return hollow(x, y, z, outline(w, h, r), outline(w - 2 * wall, h - 2 * wall, max(0.1, r - wall)), d, b, m)
+    steps = 4 if r <= 12 else 6
+    return hollow(
+        x,
+        y,
+        z,
+        outline(w, h, r, steps),
+        outline(w - 2 * wall, h - 2 * wall, max(0.1, r - wall), steps),
+        d,
+        b,
+        m,
+    )
 
 
 def circle(r, n):
@@ -149,7 +161,7 @@ def ring(x, y, z, r, t, d, b, m):
 def wire(x, y, z, pts, r, m):
     curve = B.data.curves.new("Tube", "CURVE")
     curve.dimensions = "3D"
-    curve.resolution_u = 6
+    curve.resolution_u = 4
     curve.bevel_depth = r
     curve.bevel_resolution = 2
     curve.use_fill_caps = True

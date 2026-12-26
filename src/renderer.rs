@@ -1,11 +1,11 @@
 //! A single GPU scene shared by GPUI, the Android glossary camera and host tests.
 pub use crate::scene::Scene;
 use crate::{
-    damage::{Placement, Rect, changed},
+    damage::{MAX_RECTS, Placement, Rect, changed, coalesce, insert_rect},
     meshes::{Meshes, Part, Vertex},
     scene::{Instance, Item},
 };
-use std::{collections::HashMap, ops::Range};
+use std::{cell::Cell, cmp::Ordering, collections::HashMap, ops::Range};
 use wgpu::{
     util::{BufferInitDescriptor, DeviceExt},
     *,
@@ -13,14 +13,22 @@ use wgpu::{
 
 pub const TRIANGLE_LIMIT: u32 = 2_000_000;
 const PAINT: TextureFormat = TextureFormat::Rgba8Unorm;
-const DEPTH: TextureFormat = TextureFormat::Depth32Float;
-const OUTPUT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
+const DEPTH: TextureFormat = TextureFormat::Depth16Unorm;
+const OUTPUT: TextureFormat = TextureFormat::Rgba8Unorm;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PassKind {
+    Opaque,
+    Clipped,
+    Blend,
+}
 
 struct Batch {
+    vertex_offset: u64,
     indices: Range<u32>,
     start: u64,
     count: u32,
-    blend: bool,
+    kind: PassKind,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -34,74 +42,44 @@ pub struct Stats {
     pub shaded: u32,
 }
 
+struct ScissoredDraw {
+    rect: Rect,
+    batches: Range<usize>,
+}
+
 #[derive(Default)]
 struct Commands {
     batches: Vec<Batch>,
     data: Vec<Instance>,
     placements: Vec<Placement>,
+    out_rects: Vec<Rect>,
+    in_rects: Vec<Rect>,
+    kept_static: Vec<Placement>,
+    repair_rects: Vec<Rect>,
+    dynamic: Vec<Placement>,
+    repairs: Vec<ScissoredDraw>,
+    dynamic_draws: Vec<ScissoredDraw>,
+    full_static_batches: Range<usize>,
+    full_static_rebuild: bool,
+    direct_finish: bool,
 }
 
 impl Commands {
-    fn encode(
+    fn emit_batches(
         &mut self,
-        scene: &mut Scene,
+        items: &[Placement],
         parts: &HashMap<String, Part>,
-        frame: &mut Frame,
-    ) -> (Stats, Rect, [Rect; 2]) {
-        self.batches.clear();
-        self.data.clear();
-        self.placements.clear();
-        scene.items.sort_by_key(Item::sort_key);
-        // Budget the complete scene before culling. Otherwise a part omitted
-        // on a full repaint could appear when only its neighbour moves.
-        let mut stats = Stats {
-            triangles: 4, // finish, underlay and two triangles for the GPUI rim
-            ..Default::default()
-        };
-        for &item in &scene.items {
-            let part = &parts[item.name];
-            let cost = part.indices.len() as u32 / 3;
-            if stats.triangles + cost > TRIANGLE_LIMIT {
-                stats.omitted += 1;
-                continue;
-            }
-            stats.triangles += cost;
-            self.placements.push(Placement {
-                item,
-                bounds: Rect::project(part, &item.instance),
-            });
-        }
-
-        let screen = Rect::screen(scene.pixels);
-        let mut output = if frame.unit == Some(scene.unit) {
-            changed(&frame.previous, &self.placements, screen.max.x / 2)
-                .map(|bounds| bounds.padded(scene.unit, screen))
-        } else {
-            [screen, Rect::default()]
-        };
-        frame.unit = Some(scene.unit);
-        std::mem::swap(&mut frame.previous, &mut self.placements);
-        if output[0].empty() {
-            output.swap(0, 1);
-        }
-        if output[0].empty() {
-            return (stats, Rect::default(), output);
-        }
-        // The second finish triangle also counts toward the shared cap.
-        if output[0].intersects(output[1]) || stats.triangles == TRIANGLE_LIMIT {
-            output = [output[0].union(output[1]), Rect::default()];
-        }
-        let [left, right] = output.map(|area| area.padded(scene.unit, screen));
-        // Submit each mesh just once, even when both hands move over the same part.
-        let input = left.union(right);
-        stats.shaded = output
-            .iter()
-            .map(|area| (area.max - area.min).element_product())
-            .sum();
-        let extra = u32::from(!output[1].empty());
-        stats.submitted = 4 + extra;
-        for Placement { item, bounds } in &frame.previous {
-            if !bounds.intersects(left) && !bounds.intersects(right) {
+        region: Rect,
+        stats: &mut Stats,
+    ) -> Range<usize> {
+        let start_batch = self.batches.len();
+        for &Placement {
+            item,
+            bounds,
+            clipped,
+        } in items
+        {
+            if !bounds.intersects(region) {
                 continue;
             }
             let part = &parts[item.name];
@@ -111,51 +89,309 @@ impl Commands {
             } else {
                 &part.indices
             };
+            let kind = if item.blend {
+                PassKind::Blend
+            } else if !clipped && item.instance.params[0] == 0. && item.instance.params[2] == 0. {
+                PassKind::Opaque
+            } else {
+                PassKind::Clipped
+            };
             stats.submitted += span.len() as u32 / 3;
-            if let Some(last) = self
-                .batches
-                .last_mut()
-                .filter(|last| last.indices == *span && last.blend == item.blend)
-            {
+            if let Some(last) = self.batches[start_batch..].last_mut().filter(|last| {
+                last.vertex_offset == part.vertex_offset
+                    && last.indices == *span
+                    && last.kind == kind
+            }) {
                 last.count += 1;
             } else {
                 self.batches.push(Batch {
+                    vertex_offset: part.vertex_offset,
                     indices: span.clone(),
                     start: (self.data.len() * size_of::<Instance>()) as u64,
                     count: 1,
-                    blend: item.blend,
+                    kind,
                 });
             }
             self.data.push(item.instance);
         }
-        stats.draws = self.batches.len() + 2 + extra as usize;
-        (stats, input, output)
+        start_batch..self.batches.len()
+    }
+
+    fn encode(
+        &mut self,
+        scene: &mut Scene,
+        parts: &HashMap<String, Part>,
+        frame: &mut Frame,
+    ) -> Stats {
+        self.batches.clear();
+        self.data.clear();
+        self.placements.clear();
+        self.out_rects.clear();
+        self.in_rects.clear();
+        self.kept_static.clear();
+        self.repair_rects.clear();
+        self.dynamic.clear();
+        self.repairs.clear();
+        self.dynamic_draws.clear();
+        self.full_static_batches = 0..0;
+        self.full_static_rebuild = false;
+        self.direct_finish = false;
+
+        scene.items.sort_by_key(Item::sort_key);
+        // Budget the complete scene before culling. Otherwise a part omitted
+        // on a full repaint could appear when only its neighbour moves.
+        let mut stats = Stats {
+            triangles: 4, // finish, underlay and two triangles for the GPUI rim
+            ..Default::default()
+        };
+        let screen = Rect::screen(scene.pixels);
+        for &item in &scene.items {
+            let part = &parts[item.name];
+            let cost = part.indices.len() as u32 / 3;
+            if stats.triangles + cost > TRIANGLE_LIMIT {
+                stats.omitted += 1;
+                continue;
+            }
+            stats.triangles += cost;
+            let (bounds, clipped) = Rect::project_with_clip(part, &item.instance, screen);
+            self.placements.push(Placement {
+                item,
+                bounds,
+                clipped,
+            });
+        }
+
+        let full_reset = frame.unit != Some(scene.unit);
+        if full_reset {
+            self.out_rects.push(screen);
+            frame.static_valid = false;
+            frame.static_items.clear();
+        } else {
+            changed(
+                &frame.previous,
+                &self.placements,
+                scene.unit,
+                screen,
+                &mut self.out_rects,
+            );
+        }
+        frame.unit = Some(scene.unit);
+        std::mem::swap(&mut frame.previous, &mut self.placements);
+        if self.out_rects.is_empty() {
+            return stats;
+        }
+        let allowed = (TRIANGLE_LIMIT - stats.triangles) as usize + 1;
+        if self.out_rects.len() > allowed {
+            coalesce(&mut self.out_rects, allowed.min(MAX_RECTS));
+        }
+
+        stats.shaded = self.out_rects.iter().map(|r| r.area() as u32).sum();
+        let extra = self.out_rects.len().saturating_sub(1) as u32;
+        stats.submitted = 4 + extra;
+
+        let screen_area = screen.area();
+        if !frame.static_valid {
+            frame.static_items.clear();
+            for &p in &frame.previous {
+                if !p.item.blend {
+                    frame.static_items.push(p);
+                } else {
+                    self.dynamic.push(p);
+                }
+            }
+            frame.static_valid = true;
+            self.full_static_rebuild = true;
+            self.full_static_batches =
+                self.emit_batches(&frame.static_items, parts, screen, &mut stats);
+        } else {
+            let mut si = 0;
+            let mut ni = 0;
+            let mut removed_area = 0u64;
+            let static_slice = &frame.static_items;
+            let new_slice = &frame.previous;
+            while si < static_slice.len() && ni < new_slice.len() {
+                let s = static_slice[si];
+                let n = new_slice[ni];
+                if n.item.blend {
+                    self.dynamic.push(n);
+                    ni += 1;
+                    continue;
+                }
+                match s.item.sort_key().cmp(&n.item.sort_key()) {
+                    Ordering::Less => {
+                        removed_area += s.bounds.area();
+                        insert_rect(&mut self.repair_rects, s.bounds, MAX_RECTS);
+                        si += 1;
+                    }
+                    Ordering::Greater => {
+                        self.dynamic.push(n);
+                        ni += 1;
+                    }
+                    Ordering::Equal => {
+                        if s.item == n.item {
+                            self.kept_static.push(s);
+                        } else {
+                            insert_rect(&mut self.repair_rects, s.bounds, MAX_RECTS);
+                            self.dynamic.push(n);
+                        }
+                        si += 1;
+                        ni += 1;
+                    }
+                }
+            }
+            while si < static_slice.len() {
+                removed_area += static_slice[si].bounds.area();
+                insert_rect(&mut self.repair_rects, static_slice[si].bounds, MAX_RECTS);
+                si += 1;
+            }
+            while ni < new_slice.len() {
+                self.dynamic.push(new_slice[ni]);
+                ni += 1;
+            }
+
+            let repair_area: u64 = self.repair_rects.iter().map(|r| r.area()).sum();
+            if repair_area * 10 > screen_area * 4 {
+                if removed_area * 10 > screen_area * 3 || self.kept_static.is_empty() {
+                    // Whole board replaced (toy switch or resting screen): bake new opaque scene.
+                    frame.static_items.clear();
+                    self.dynamic.clear();
+                    self.repair_rects.clear();
+                    for &p in &frame.previous {
+                        if !p.item.blend {
+                            frame.static_items.push(p);
+                        } else {
+                            self.dynamic.push(p);
+                        }
+                    }
+                } else {
+                    // Large moving foreground (door leaf, Ferris wheel): keep only unchanged
+                    // backdrop in static cache so subsequent frames skip it completely.
+                    std::mem::swap(&mut frame.static_items, &mut self.kept_static);
+                    self.repair_rects.clear();
+                }
+                self.full_static_rebuild = true;
+                self.full_static_batches =
+                    self.emit_batches(&frame.static_items, parts, screen, &mut stats);
+            } else if !self.repair_rects.is_empty() {
+                std::mem::swap(&mut frame.static_items, &mut self.kept_static);
+                for idx in 0..self.repair_rects.len() {
+                    let rect = self.repair_rects[idx];
+                    let batches = self.emit_batches(&frame.static_items, parts, rect, &mut stats);
+                    stats.submitted += 1;
+                    self.repairs.push(ScissoredDraw { rect, batches });
+                }
+            }
+        }
+
+        // Compute disjoint padded input rects needed to shade out_rects.
+        for &out_r in &self.out_rects {
+            insert_rect(
+                &mut self.in_rects,
+                out_r.pad_input(scene.unit, screen),
+                MAX_RECTS,
+            );
+        }
+
+        // Check whether any dynamic item actually intersects any input rect.
+        let mut any_dynamic = false;
+        for idx in 0..self.in_rects.len() {
+            let rect = self.in_rects[idx];
+            let start_batch = self.batches.len();
+            for i in 0..self.dynamic.len() {
+                let Placement {
+                    item,
+                    bounds,
+                    clipped,
+                } = self.dynamic[i];
+                if !bounds.intersects(rect) {
+                    continue;
+                }
+                let part = &parts[item.name];
+                let [mx, my, mz, _] = item.instance.model[2];
+                let span = if !item.blend && mx == 0. && my == 0. && mz > 0. {
+                    &part.front
+                } else {
+                    &part.indices
+                };
+                let kind = if item.blend {
+                    PassKind::Blend
+                } else if !clipped && item.instance.params[0] == 0. && item.instance.params[2] == 0.
+                {
+                    PassKind::Opaque
+                } else {
+                    PassKind::Clipped
+                };
+                stats.submitted += span.len() as u32 / 3;
+                if let Some(last) = self.batches[start_batch..].last_mut().filter(|last| {
+                    last.vertex_offset == part.vertex_offset
+                        && last.indices == *span
+                        && last.kind == kind
+                }) {
+                    last.count += 1;
+                } else {
+                    self.batches.push(Batch {
+                        vertex_offset: part.vertex_offset,
+                        indices: span.clone(),
+                        start: (self.data.len() * size_of::<Instance>()) as u64,
+                        count: 1,
+                        kind,
+                    });
+                }
+                self.data.push(item.instance);
+            }
+            let batches = start_batch..self.batches.len();
+            any_dynamic |= !batches.is_empty();
+            self.dynamic_draws.push(ScissoredDraw { rect, batches });
+        }
+
+        if !any_dynamic {
+            self.direct_finish = true;
+            self.dynamic_draws.clear();
+            stats.draws = self.batches.len() + self.repairs.len() + self.out_rects.len() + 1;
+        } else {
+            stats.draws = self.batches.len()
+                + self.repairs.len()
+                + self.dynamic_draws.len()
+                + self.out_rects.len()
+                + 1;
+        }
+        stats
     }
 }
 
 pub struct Renderer {
     device: Device,
     queue: Queue,
-    solid: RenderPipeline,
+    solid_opaque: RenderPipeline,
+    solid_clip: RenderPipeline,
     lights: RenderPipeline,
+    clear_static: RenderPipeline,
+    seed_scratch: RenderPipeline,
     finish: RenderPipeline,
     material: BindGroup,
     globals: Buffer,
+    last_globals: [f32; 4],
     vertices: Buffer,
     indices: Buffer,
     instances: Buffer,
     parts: HashMap<String, Part>,
     commands: Commands,
+    recorded: Cell<bool>,
     frame: Option<Frame>,
 }
 
 struct Frame {
     previous: Vec<Placement>,
+    static_items: Vec<Placement>,
+    static_valid: bool,
     unit: Option<f32>,
-    paint: TextureView,
-    depth: TextureView,
+    static_paint_view: TextureView,
+    static_depth_view: TextureView,
+    paint_view: TextureView,
+    depth_view: TextureView,
     output: Texture,
     display: TextureView,
+    static_source: BindGroup,
     source: BindGroup,
 }
 
@@ -202,7 +438,12 @@ fn upload(device: &Device, queue: &Queue) -> TextureView {
         );
     };
     for (x, y, side, bytes) in [
-        (0, 0, 1254, include_bytes!("../assets/night.png").as_slice()),
+        (
+            0,
+            0,
+            1254,
+            include_bytes!("../assets/night.webp").as_slice(),
+        ),
         (1260, 0, 627, include_bytes!("../assets/pal0.webp")),
         (1260, 630, 627, include_bytes!("../assets/pal1.webp")),
         (0, 1260, 627, include_bytes!("../assets/pal2.webp")),
@@ -211,6 +452,7 @@ fn upload(device: &Device, queue: &Queue) -> TextureView {
         let img = image::load_from_memory(bytes)
             .expect("embedded texture")
             .into_rgba8();
+        crate::meshes::evict_rodata(bytes);
         assert_eq!(img.dimensions(), (side, side));
         blit(x, y, side, side, &img);
     }
@@ -306,6 +548,7 @@ fn pipeline(
     device: &Device,
     shader: &ShaderModule,
     layout: Option<&PipelineLayout>,
+    entry: &str,
     post: bool,
     blend: bool,
 ) -> RenderPipeline {
@@ -316,7 +559,7 @@ fn pipeline(
         } else if blend {
             "light"
         } else {
-            "wood and metal"
+            entry
         }),
         layout,
         vertex: VertexState {
@@ -327,7 +570,7 @@ fn pipeline(
         },
         fragment: Some(FragmentState {
             module: shader,
-            entry_point: Some("fragment"),
+            entry_point: Some(entry),
             targets: &[Some(ColorTargetState {
                 format: if post { OUTPUT } else { PAINT },
                 blend: blend.then_some(BlendState::ALPHA_BLENDING),
@@ -344,6 +587,83 @@ fn pipeline(
             format: DEPTH,
             depth_write_enabled: Some(!blend),
             depth_compare: Some(CompareFunction::LessEqual),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        primitive: Default::default(),
+        multisample: Default::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+fn seed_pipeline(
+    device: &Device,
+    shader: &ShaderModule,
+    layout: &PipelineLayout,
+) -> RenderPipeline {
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("seed_scratch"),
+        layout: Some(layout),
+        vertex: VertexState {
+            module: shader,
+            entry_point: Some("vertex"),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        fragment: Some(FragmentState {
+            module: shader,
+            entry_point: Some("seed"),
+            targets: &[Some(ColorTargetState {
+                format: PAINT,
+                blend: None,
+                write_mask: ColorWrites::ALL,
+            })],
+            compilation_options: Default::default(),
+        }),
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::Always),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        primitive: Default::default(),
+        multisample: Default::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+fn clear_pipeline(device: &Device, shader: &ShaderModule) -> RenderPipeline {
+    let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: Some("clear_layout"),
+        bind_group_layouts: &[],
+        ..Default::default()
+    });
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("clear_static"),
+        layout: Some(&layout),
+        vertex: VertexState {
+            module: shader,
+            entry_point: Some("clear_vertex"),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        fragment: Some(FragmentState {
+            module: shader,
+            entry_point: Some("clear_fragment"),
+            targets: &[Some(ColorTargetState {
+                format: PAINT,
+                blend: None,
+                write_mask: ColorWrites::ALL,
+            })],
+            compilation_options: Default::default(),
+        }),
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::Always),
             stencil: Default::default(),
             bias: Default::default(),
         }),
@@ -383,7 +703,7 @@ impl Renderer {
     fn build(device: Device, queue: Queue, cull: bool) -> Self {
         let solid_shader = device.create_shader_module(include_wgsl!("solid.wgsl"));
         let final_shader = device.create_shader_module(include_wgsl!("finish.wgsl"));
-        let finish = pipeline(&device, &final_shader, None, true, false);
+
         let visibility = ShaderStages::FRAGMENT;
         let group = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
@@ -416,16 +736,87 @@ impl Renderer {
                 },
             ],
         });
+        let finish_group = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[
+                BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: ShaderStages::VERTEX_FRAGMENT,
+                    ty: BindingType::Buffer {
+                        ty: BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility,
+                    ty: BindingType::Texture {
+                        sample_type: TextureSampleType::Float { filterable: false },
+                        view_dimension: TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility,
+                    ty: BindingType::Texture {
+                        sample_type: TextureSampleType::Float { filterable: false },
+                        view_dimension: TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
         let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             bind_group_layouts: &[Some(&group)],
             ..Default::default()
         });
-        let solid = pipeline(&device, &solid_shader, Some(&layout), false, false);
-        let lights = pipeline(&device, &solid_shader, Some(&layout), false, true);
+        let finish_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            bind_group_layouts: &[Some(&finish_group)],
+            ..Default::default()
+        });
+        let solid_opaque = pipeline(
+            &device,
+            &solid_shader,
+            Some(&layout),
+            "fragment_opaque",
+            false,
+            false,
+        );
+        let solid_clip = pipeline(
+            &device,
+            &solid_shader,
+            Some(&layout),
+            "fragment",
+            false,
+            false,
+        );
+        let lights = pipeline(
+            &device,
+            &solid_shader,
+            Some(&layout),
+            "fragment",
+            false,
+            true,
+        );
+        let clear_static = clear_pipeline(&device, &solid_shader);
+        let seed_scratch = seed_pipeline(&device, &final_shader, &finish_layout);
+        let finish = pipeline(
+            &device,
+            &final_shader,
+            Some(&finish_layout),
+            "fragment",
+            true,
+            false,
+        );
         let globals = device.create_buffer(&BufferDescriptor {
-            label: Some("camera"),
+            label: Some("view"),
             size: 16,
-            usage: BufferUsages::COPY_DST | BufferUsages::UNIFORM,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let sampler = device.create_sampler(&SamplerDescriptor {
@@ -441,30 +832,42 @@ impl Renderer {
             BindingResource::TextureView(&atlas),
             BindingResource::Sampler(&sampler),
         );
-        let meshes = Meshes::load(cull);
-        let init = |usage, contents| {
-            device.create_buffer_init(&BufferInitDescriptor {
-                label: None,
-                usage,
-                contents,
-            })
-        };
-        let vertices = init(BufferUsages::VERTEX, bytemuck::cast_slice(&meshes.vertices));
-        let indices = init(BufferUsages::INDEX, bytemuck::cast_slice(&meshes.indices));
+        let Meshes {
+            vertices: verts,
+            indices: inds,
+            parts,
+        } = Meshes::load(cull);
+        let vertices = device.create_buffer_init(&BufferInitDescriptor {
+            label: None,
+            usage: BufferUsages::VERTEX,
+            contents: bytemuck::cast_slice(&verts),
+        });
+        drop(verts);
+        let indices = device.create_buffer_init(&BufferInitDescriptor {
+            label: None,
+            usage: BufferUsages::INDEX,
+            contents: bytemuck::cast_slice(&inds),
+        });
+        drop(inds);
         let instances = instance_buffer(&device, 65536);
         Self {
             device,
             queue,
-            solid,
+            solid_opaque,
+            solid_clip,
             lights,
+            clear_static,
+            seed_scratch,
             finish,
             material,
             globals,
+            last_globals: [0.; 4],
             vertices,
             indices,
             instances,
-            parts: meshes.parts,
+            parts,
             commands: Commands::default(),
+            recorded: Cell::new(true),
             frame: None,
         }
     }
@@ -473,8 +876,10 @@ impl Renderer {
         let usage = TextureUsages::RENDER_ATTACHMENT;
         let target =
             |format| texture(&self.device, format, pixels, usage).create_view(&Default::default());
-        let paint = target(PAINT);
-        let depth = target(DEPTH);
+        let static_paint_view = target(PAINT);
+        let static_depth_view = target(DEPTH);
+        let paint_view = target(PAINT);
+        let depth_view = target(DEPTH);
         let output = texture(
             &self.device,
             OUTPUT,
@@ -482,20 +887,33 @@ impl Renderer {
             usage | TextureUsages::COPY_SRC,
         );
         let display = output.create_view(&Default::default());
+        let finish_layout = self.finish.get_bind_group_layout(0);
+        let static_source = bindings(
+            &self.device,
+            &finish_layout,
+            &self.globals,
+            BindingResource::TextureView(&static_paint_view),
+            BindingResource::TextureView(&static_depth_view),
+        );
         let source = bindings(
             &self.device,
-            &self.finish.get_bind_group_layout(0),
+            &finish_layout,
             &self.globals,
-            BindingResource::TextureView(&paint),
-            BindingResource::TextureView(&depth),
+            BindingResource::TextureView(&paint_view),
+            BindingResource::TextureView(&depth_view),
         );
         self.frame = Some(Frame {
             previous: Vec::new(),
+            static_items: Vec::new(),
+            static_valid: false,
             unit: None,
-            paint,
-            depth,
+            static_paint_view,
+            static_depth_view,
+            paint_view,
+            depth_view,
             output,
             display,
+            static_source,
             source,
         });
     }
@@ -504,7 +922,44 @@ impl Renderer {
         &self.device
     }
 
+    fn draw_batches<'a>(&'a self, pass: &mut RenderPass<'a>, range: Range<usize>) {
+        if range.is_empty() {
+            return;
+        }
+        pass.set_bind_group(0, &self.material, &[]);
+        pass.set_index_buffer(self.indices.slice(..), IndexFormat::Uint16);
+        let mut active: Option<PassKind> = None;
+        let mut vbo_offset: Option<u64> = None;
+        for batch in &self.commands.batches[range] {
+            if active != Some(batch.kind) {
+                let pipe = match batch.kind {
+                    PassKind::Opaque => &self.solid_opaque,
+                    PassKind::Clipped => &self.solid_clip,
+                    PassKind::Blend => &self.lights,
+                };
+                pass.set_pipeline(pipe);
+                active = Some(batch.kind);
+            }
+            if vbo_offset != Some(batch.vertex_offset) {
+                pass.set_vertex_buffer(0, self.vertices.slice(batch.vertex_offset..));
+                vbo_offset = Some(batch.vertex_offset);
+            }
+            pass.set_vertex_buffer(1, self.instances.slice(batch.start..));
+            pass.draw_indexed(batch.indices.clone(), 0, 0..batch.count);
+        }
+    }
+
     pub fn draw(&mut self, scene: &mut Scene) -> (TextureView, Stats) {
+        let (view, stats, has_work) = self.prepare(scene);
+        if has_work {
+            let mut encoder = self.device.create_command_encoder(&Default::default());
+            self.record(&mut encoder);
+            self.queue.submit([encoder.finish()]);
+        }
+        (view, stats)
+    }
+
+    pub fn prepare(&mut self, scene: &mut Scene) -> (TextureView, Stats, bool) {
         let [w, h] = scene.pixels;
         if self
             .frame
@@ -513,28 +968,52 @@ impl Renderer {
         {
             self.resize(scene.pixels);
         }
-        let frame = self.frame.as_mut().expect("sized render target");
-        let (stats, input, output) = self.commands.encode(scene, &self.parts, frame);
-        if input.empty() {
-            return (frame.display.clone(), stats);
-        }
-        self.queue.write_buffer(
-            &self.globals,
-            0,
-            bytemuck::cast_slice(&[w as f32, h as f32, scene.unit, 0.]),
-        );
-        let data = bytemuck::cast_slice(&self.commands.data);
-        if self.instances.size() < data.len() as u64 {
-            self.instances = instance_buffer(&self.device, data.len() as u64);
-        }
-        self.queue.write_buffer(&self.instances, 0, data);
-        let mut encoder = self.device.create_command_encoder(&Default::default());
+        if !self.recorded.get()
+            && let Some(frame) = &mut self.frame
         {
+            frame.unit = None;
+        }
+        let stats = {
+            let frame = self.frame.as_mut().expect("sized render target");
+            self.commands.encode(scene, &self.parts, frame)
+        };
+        if self.commands.out_rects.is_empty() {
+            let view = self.frame.as_ref().expect("frame").display.clone();
+            return (view, stats, false);
+        }
+        self.recorded.set(false);
+
+        let globals = [w as f32, h as f32, scene.unit, 0.];
+        if globals != self.last_globals {
+            self.queue
+                .write_buffer(&self.globals, 0, bytemuck::cast_slice(&globals));
+            self.last_globals = globals;
+        }
+        let data = bytemuck::cast_slice(&self.commands.data);
+        if !data.is_empty() {
+            let len = data.len() as u64;
+            if self.instances.size() < len {
+                self.instances = instance_buffer(&self.device, len);
+            }
+            self.queue.write_buffer(&self.instances, 0, data);
+        }
+        let view = self.frame.as_ref().expect("frame").display.clone();
+        (view, stats, true)
+    }
+
+    pub fn record(&self, encoder: &mut CommandEncoder) {
+        self.recorded.set(true);
+        let frame = self.frame.as_ref().expect("frame");
+
+        if self.commands.full_static_rebuild {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("solid toys"),
-                color_attachments: &[attachment(&frame.paint, LoadOp::Clear(Color::TRANSPARENT))],
+                label: Some("static bake"),
+                color_attachments: &[attachment(
+                    &frame.static_paint_view,
+                    LoadOp::Clear(Color::TRANSPARENT),
+                )],
                 depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                    view: &frame.depth,
+                    view: &frame.static_depth_view,
                     depth_ops: Some(Operations {
                         load: LoadOp::Clear(1.),
                         store: StoreOp::Store,
@@ -543,45 +1022,79 @@ impl Renderer {
                 }),
                 ..Default::default()
             });
-            let size = input.max - input.min;
-            pass.set_scissor_rect(input.min.x, input.min.y, size.x, size.y);
-            pass.set_pipeline(&self.solid);
-            pass.set_bind_group(0, &self.material, &[]);
-            pass.set_index_buffer(self.indices.slice(..), IndexFormat::Uint32);
-            pass.set_vertex_buffer(0, self.vertices.slice(..));
-            let mut lights = false;
-            for batch in &self.commands.batches {
-                if batch.blend && !lights {
-                    pass.set_pipeline(&self.lights);
-                    lights = true;
-                }
-                pass.set_vertex_buffer(1, self.instances.slice(batch.start..));
-                pass.draw_indexed(batch.indices.clone(), 0, 0..batch.count);
+            self.draw_batches(&mut pass, self.commands.full_static_batches.clone());
+        } else if !self.commands.repairs.is_empty() {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("static repair"),
+                color_attachments: &[attachment(&frame.static_paint_view, LoadOp::Load)],
+                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                    view: &frame.static_depth_view,
+                    depth_ops: Some(Operations {
+                        load: LoadOp::Load,
+                        store: StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            for repair in &self.commands.repairs {
+                let sz = repair.rect.max - repair.rect.min;
+                pass.set_scissor_rect(repair.rect.min.x, repair.rect.min.y, sz.x, sz.y);
+                pass.set_pipeline(&self.clear_static);
+                pass.draw(0..3, 0..1);
+                self.draw_batches(&mut pass, repair.batches.clone());
             }
         }
-        {
-            // Paint and depth are scratch targets. Only the finished image
-            // survives between frames, including the pixels outside the scissor.
-            let load = if output[0] == Rect::screen(scene.pixels) {
-                LoadOp::Clear(Color::TRANSPARENT)
-            } else {
-                LoadOp::Load
-            };
+
+        if !self.commands.direct_finish {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("finish"),
-                color_attachments: &[attachment(&frame.display, load)],
+                label: Some("dynamic toys"),
+                color_attachments: &[attachment(
+                    &frame.paint_view,
+                    LoadOp::DontCare(unsafe { LoadOpDontCare::enabled() }),
+                )],
+                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                    view: &frame.depth_view,
+                    depth_ops: Some(Operations {
+                        load: LoadOp::DontCare(unsafe { LoadOpDontCare::enabled() }),
+                        store: StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            for draw in &self.commands.dynamic_draws {
+                let sz = draw.rect.max - draw.rect.min;
+                pass.set_scissor_rect(draw.rect.min.x, draw.rect.min.y, sz.x, sz.y);
+                pass.set_pipeline(&self.seed_scratch);
+                pass.set_bind_group(0, &frame.static_source, &[]);
+                pass.draw(0..3, 0..1);
+                self.draw_batches(&mut pass, draw.batches.clone());
+            }
+        }
+
+        {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("contact shadows"),
+                color_attachments: &[attachment(&frame.display, LoadOp::Load)],
                 ..Default::default()
             });
             pass.set_pipeline(&self.finish);
-            pass.set_bind_group(0, &frame.source, &[]);
-            for area in output.into_iter().filter(|area| !area.empty()) {
+            pass.set_bind_group(
+                0,
+                if self.commands.direct_finish {
+                    &frame.static_source
+                } else {
+                    &frame.source
+                },
+                &[],
+            );
+            for area in &self.commands.out_rects {
                 let size = area.max - area.min;
                 pass.set_scissor_rect(area.min.x, area.min.y, size.x, size.y);
                 pass.draw(0..3, 0..1);
             }
         }
-        self.queue.submit([encoder.finish()]);
-        (frame.display.clone(), stats)
     }
 
     /// Only the test camera ever takes a frame off the device.
@@ -651,10 +1164,13 @@ fn motion_matches_a_full_repaint() {
                 .filter(|(x, y, p)| *p != expected.get_pixel(*x, *y))
                 .map(|(x, y, _)| (x, y))
                 .collect::<Vec<_>>();
+            let (fx, fy) = delta[0];
             panic!(
-                "Board {board} at {time} ms changed {} pixels, first at {:?}",
+                "Board {board} at {time} ms changed {} pixels, first at {:?}: got={:?} exp={:?}",
                 delta.len(),
-                delta[0]
+                delta[0],
+                got.get_pixel(fx, fy),
+                expected.get_pixel(fx, fy),
             );
         }
     };
@@ -694,5 +1210,53 @@ fn motion_matches_a_full_repaint() {
         }
         game.playback(true, true);
         compare(game.scene(), board, 3000);
+    }
+}
+
+#[test]
+fn offscreen_and_edge_repair_matches_a_full_repaint() {
+    use crate::game::{Action, Display, Game, Selection};
+    use glam::vec2;
+    use std::time::Duration;
+
+    let mut retained = crate::acceptance::gpu();
+    let mut reference = Renderer::build(retained.device.clone(), retained.queue.clone(), false);
+    // Zoomed portrait viewport where parts touch and extend past the screen edge.
+    let display = Display {
+        pixels: [360, 420],
+        density: 1.0,
+        insets: [0., 0., 0.],
+    };
+    let mut game = Game::new(
+        display,
+        Selection {
+            board: 6,
+            other: 0,
+            focus: 0,
+        },
+    );
+    let pos = game.layout.shelves[0].origin + vec2(76., 612.) * game.layout.scale;
+    for action in [Action::Press, Action::Release] {
+        game.pointer(action, 0, pos, Duration::ZERO);
+    }
+    for t in [0, 16, 120, 400, 900, 1600] {
+        game.tick(Duration::from_millis(t));
+        let mut scene = game.scene();
+        // Shift half the board past the bottom/right edges so placements clip to the target.
+        for item in &mut scene.items {
+            item.instance.model[3][0] += 80.;
+            item.instance.model[3][1] += 180.;
+            item.instance.clip = [0., 0., 440., 600.];
+        }
+        if let Some(frame) = &mut reference.frame {
+            frame.unit = None;
+        }
+        retained.draw(&mut scene);
+        reference.draw(&mut scene);
+        assert_eq!(
+            retained.photograph().unwrap(),
+            reference.photograph().unwrap(),
+            "mismatch at {t} ms"
+        );
     }
 }

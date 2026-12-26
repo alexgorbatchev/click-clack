@@ -131,7 +131,7 @@
   },
   "G05": {
     "src/Game.java#boolean resting() {": "0fb4459ec5ab",
-    "src/game.rs#fn scene(": "bc9012fd6040",
+    "src/game.rs#fn scene(": "3d2e2eddcae3",
     "src/shelf.rs#fn background(": "890c641fc2c7"
   },
   "G06": {
@@ -224,7 +224,7 @@
     "src/Game.java#void refresh() {": "258872da3261"
   },
   "G17": {
-    "src/game.rs#fn scene(": "bc9012fd6040",
+    "src/game.rs#fn scene(": "3d2e2eddcae3",
     "src/door.rs#fn draw(": "1783396a827a"
   },
   "K01": {
@@ -391,13 +391,13 @@
   "R12": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
     "src/space.rs#fn startle(": "925dd8f0ace9",
-    "src/space.rs#fn draw(": "1e16e51debf9"
+    "src/space.rs#fn draw(": "371d499c0dc3"
   },
   "R13": {
     "src/rocket.rs#fn play(": "04e15fa2e9bc",
     "src/space.rs#fn reach(": "6bef6b65642d",
     "src/space.rs#fn arm(": "82841ee88671",
-    "src/space.rs#fn draw(": "1e16e51debf9"
+    "src/space.rs#fn draw(": "371d499c0dc3"
   },
   "R14": {
     "src/space.rs#fn fireworks(": "fbdb449fa4fc",
@@ -414,7 +414,7 @@
   "R16": {
     "src/space.rs#fn poke(": "89c88bdf5344",
     "src/space.rs#fn touch(": "f147767b5acd",
-    "src/space.rs#fn draw(": "1e16e51debf9"
+    "src/space.rs#fn draw(": "371d499c0dc3"
   },
   "R17": {
     "src/space.rs#fn planet(": "c93ed1b6f7f8",
@@ -565,14 +565,14 @@
     "src/yard.rs#fn draw(": "70a3dc49a2f7"
   },
   "shared": {
-    "src/scene.rs": "598ce8ab5458",
-    "src/solid.wgsl": "963299f04be3",
-    "src/finish.wgsl": "acac4034192e",
-    "src/damage.rs": "14b1aab5d6dc",
-    "src/meshes.rs": "024049240efb",
-    "src/renderer.rs": "fcbe268e8fea",
+    "src/scene.rs": "7fb9dbf3d5c6",
+    "src/solid.wgsl": "a1595efb034e",
+    "src/finish.wgsl": "462544c1e01d",
+    "src/damage.rs": "34dc9973d7a6",
+    "src/meshes.rs": "c47557ec67f9",
+    "src/renderer.rs": "e1d54121638a",
     "src/mechanisms.rs": "8eab127f5fd0",
-    "assets/toys.mesh": "058429aad71d",
+    "assets/toys.mesh": "07f9d8cc1358",
     "src/shelf.rs#fn background(": "890c641fc2c7"
   }
 }

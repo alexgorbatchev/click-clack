@@ -8,7 +8,7 @@ mod wgpu_renderer;
 
 pub use cosmic_text_system::*;
 pub use gpu_timer::{GpuTimer, TIMER_FEATURES, gpu_seconds};
-pub use underlay::{Underlay, set_underlay, underlay_frames};
+pub use underlay::{Underlay, queue_underlay_work, set_underlay, underlay_frames};
 pub use wgpu;
 pub use wgpu_atlas::*;
 pub use wgpu_context::*;

@@ -91,6 +91,15 @@ impl FontMatchProperties {
     }
 }
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static SKIP_FONTS: AtomicBool = AtomicBool::new(false);
+
+/// Ignore subsequent `add_fonts` calls for apps that render no GPUI text.
+pub fn disable_font_loading() {
+    SKIP_FONTS.store(true, Ordering::Relaxed);
+}
+
 impl CosmicTextSystem {
     /// Returns the selected face's weight and style, which may differ from the request.
     pub fn font_weight_and_style(
@@ -129,6 +138,9 @@ impl CosmicTextSystem {
     }
 
     pub fn new(system_font_fallback: &str) -> Self {
+        if SKIP_FONTS.load(Ordering::Relaxed) {
+            return Self::new_without_system_fonts(system_font_fallback);
+        }
         let font_system = FontSystem::new();
 
         Self(RwLock::new(CosmicTextSystemState {
@@ -327,6 +339,9 @@ impl CosmicTextSystemState {
 
     #[profiling::function]
     fn add_fonts(&mut self, fonts: Vec<Cow<'static, [u8]>>) -> Result<()> {
+        if SKIP_FONTS.load(Ordering::Relaxed) {
+            return Ok(());
+        }
         self.font_ids_by_family_cache.clear();
         let db = self.font_system.db_mut();
         for bytes in fonts {

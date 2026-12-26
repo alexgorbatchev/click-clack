@@ -27,3 +27,12 @@ fn encoded(in: Corner) -> @location(0) vec4<f32> {
     let high = 1.055 * pow(color, vec3<f32>(1.0 / 2.4)) - 0.055;
     return vec4<f32>(select(high, low, color <= vec3<f32>(0.0031308)), 1.0);
 }
+
+// The underlay is already sRGB-encoded and the target encodes sRGB itself.
+@fragment
+fn decoded(in: Corner) -> @location(0) vec4<f32> {
+    let color = textureSample(image, image_sampler, in.uv).rgb;
+    let low = color / 12.92;
+    let high = pow((color + 0.055) / 1.055, vec3<f32>(2.4));
+    return vec4<f32>(select(high, low, color <= vec3<f32>(0.04045)), 1.0);
+}

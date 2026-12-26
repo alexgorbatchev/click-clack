@@ -667,13 +667,17 @@ impl Space {
                     13. - 6. * t,
                     fade,
                 );
-                if i % 2 == 0 {
-                    s.tint(
-                        "star",
-                        at(p.x, p.y, -82.) * scale((11. - 5. * t) / 50.),
-                        color(0xffffff, fade),
-                    );
-                }
+            }
+            for i in (0..18).step_by(2) {
+                let ring = if i % 3 == 0 { 0.55 } else { 1. };
+                let p = b.pos
+                    + Vec2::from_angle(PI * i as f32 / 9.) * (78. * out * ring)
+                    + vec2(0., 34. * t * t);
+                s.tint(
+                    "star",
+                    at(p.x, p.y, -82.) * scale((11. - 5. * t) / 50.),
+                    color(0xffffff, fade),
+                );
             }
         }
         for (i, ufo) in self.saucers.iter().enumerate() {

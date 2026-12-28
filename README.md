@@ -91,4 +91,4 @@ See [Build and run](docs/development.md#build-and-run), [Artwork and rendering](
 
 # Licenses
 
-The APK includes notices for the [GPUI renderer](notices/gpui-wgpu.txt), [Android physics lab](notices/physics-lab.txt), [Rapier and Parry](notices/rapier2d.txt) and [mobile updater](https://github.com/alexgorbatchev/gpui-mobile-updater/blob/741e123a3b4b42f5488afd339ad7e96d530549e8/LICENSE).
+The APK includes notices for the [GPUI renderer](notices/gpui-wgpu.txt), [Android physics lab](notices/physics-lab.txt), [Rapier and Parry](notices/rapier2d.txt) and [mobile updater](https://github.com/alexgorbatchev/android-updater-kit/blob/95dd1982ffc7bf4a28c6a30eb1dcdfd9901c4088/LICENSE).

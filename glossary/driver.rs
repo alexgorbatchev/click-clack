@@ -9,8 +9,8 @@ use std::{fs, io::Write, path::PathBuf, time::Duration};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 // Exercise the real dialogs without contacting a release server or queuing an install.
-pub fn update_example(scene: &str) -> gpui_mobile_updater::State {
-    use gpui_mobile_updater::{Notes, Reason, State, Update};
+pub fn update_example(scene: &str) -> android_updater_kit::State {
+    use android_updater_kit::{Notes, Reason, State, Update};
 
     let sample = Update {
         version: "2.5.0".into(),

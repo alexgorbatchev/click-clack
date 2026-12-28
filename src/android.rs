@@ -1,11 +1,11 @@
 //! Android supplies a surface and raw pointers. The GPUI render thread owns the
 //! full game and the shared wgpu device, including across a surface replacement.
 use crate::{game::*, renderer::Renderer, scene::Scene};
+use android_updater_kit::{State, Updater};
 use async_channel::{Receiver, Sender};
 use glam::vec2;
 use gpui::{App, AppContext, Context, IntoElement, Render, Styled, Task, Window, canvas};
 use gpui_mobile::android::{host, jni as platform};
-use gpui_mobile_updater::{State, Updater};
 use gpui_wgpu::{Underlay, disable_font_loading, queue_underlay_work, set_underlay};
 use jni::{
     EnvUnowned,

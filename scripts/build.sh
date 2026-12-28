@@ -31,7 +31,7 @@ sources+=("$updater"/android/java/io/github/alexgorbatchev/updater/*.java)
 "$llvm/llvm-strip" -o "$work/lib/$abi/libclick_clack.so" "target/$target/release/libclick_clack.so"
 java scripts/Sounds.java "$work/assets"
 cp -R notices "$work/assets/"
-cp "$updater/LICENSE" "$work/assets/notices/gpui-mobile-updater.txt"
+cp "$updater/LICENSE" "$work/assets/notices/android-updater-kit.txt"
 "$tools/aapt2" compile --dir res -o "$work/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" -A "$work/assets" --custom-package com.alexgorbatchev.clickclack --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
 javac --release 11 -g -classpath "$platform" -d "$work/classes" "${sources[@]}" "$work"/gen/com/alexgorbatchev/clickclack/R.java

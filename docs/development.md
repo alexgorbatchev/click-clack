@@ -19,7 +19,7 @@ Replace `emulator-5554` with your ARM64 device or emulator serial. The APK is `d
 
 ## Publishing an Android update
 
-The build takes the Rust crate, Java bridge and release tools from the same pinned [gpui-mobile-updater](https://github.com/alexgorbatchev/gpui-mobile-updater) revision. The game creates one updater per process when a grown-up first asks to check. Android manages downloads and installation. The updater verifies the file digest, app identity, newer version and signing certificate before installation.
+The build takes the Rust crate, Java bridge and release tools from the same pinned [android-updater-kit](https://github.com/alexgorbatchev/android-updater-kit) revision. The game creates one updater per process when a grown-up first asks to check. Android manages downloads and installation. The updater verifies the file digest, app identity, newer version and signing certificate before installation.
 
 Install unzip, xmllint, OpenSSL, shasum and sha256sum. Set `RELEASE_KEYSTORE` to the original Click Clack keystore. Its certificate must match `release-signing-cert.pem` so Android can update installed copies in place. Increase Android's version code and set the same new version name in the Android manifest and Cargo package. Write the changes for players in a Markdown file.
 

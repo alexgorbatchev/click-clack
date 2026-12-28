@@ -1,5 +1,5 @@
 //! The grown-ups' update dialog. The updater owns the download and installation.
-use gpui_mobile_updater::{Reason, State};
+use android_updater_kit::{Reason, State};
 
 pub(crate) struct Panel {
     pub title: String,
@@ -98,7 +98,7 @@ pub(crate) fn panel(state: &State) -> Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_mobile_updater::{Notes, Update};
+    use android_updater_kit::{Notes, Update};
 
     fn release() -> Update {
         Update {

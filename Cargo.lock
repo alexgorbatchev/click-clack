@@ -102,6 +102,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "android-updater-kit"
+version = "0.6.0"
+source = "git+https://github.com/alexgorbatchev/android-updater-kit.git?rev=95dd1982ffc7bf4a28c6a30eb1dcdfd9901c4088#95dd1982ffc7bf4a28c6a30eb1dcdfd9901c4088"
+dependencies = [
+ "jni 0.22.5",
+ "log",
+]
+
+[[package]]
 name = "android_log-sys"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -427,10 +436,10 @@ name = "click-clack"
 version = "2.4.1"
 dependencies = [
  "android-activity",
+ "android-updater-kit",
  "async-channel",
  "bytemuck",
  "glam 0.33.12",
- "gpui-mobile-updater",
  "gpui-pre",
  "gpui-pre-mobile",
  "gpui-pre-wgpu",
@@ -1246,15 +1255,6 @@ dependencies = [
  "presser",
  "thiserror 2.0.24",
  "windows",
-]
-
-[[package]]
-name = "gpui-mobile-updater"
-version = "0.5.0"
-source = "git+https://github.com/alexgorbatchev/gpui-mobile-updater.git?rev=741e123a3b4b42f5488afd339ad7e96d530549e8#741e123a3b4b42f5488afd339ad7e96d530549e8"
-dependencies = [
- "jni 0.22.5",
- "log",
 ]
 
 [[package]]
